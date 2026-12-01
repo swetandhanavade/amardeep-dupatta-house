@@ -13,7 +13,6 @@ export default function ProductDetails() {
   const [product, setProduct] = useState(null);
   const [related, setRelated] = useState([]);
   const [error, setError] = useState("");
-
   const [selectedVariationId, setSelectedVariationId] = useState("");
 
   const { addToCart, wishlist, toggleWishlist } = useStore();
@@ -35,7 +34,6 @@ export default function ProductDetails() {
     api.get(`/products/${id}`)
       .then(r => {
         const currentProduct = r.data.product;
-
         setProduct(currentProduct);
 
         const activeVariations = (currentProduct.variations || [])
@@ -74,22 +72,22 @@ export default function ProductDetails() {
     return <div className="notice">Loading product...</div>;
   }
 
-  // Use variation information when available.
   const displayPrice = selectedVariation
-    ? selectedVariation.price
-    : product.price;
+    ? Number(selectedVariation.price)
+    : Number(product.price);
 
   const displayComparePrice = selectedVariation
-    ? selectedVariation.compareAtPrice
-    : product.compareAtPrice;
+    ? Number(selectedVariation.compareAtPrice || 0)
+    : Number(product.compareAtPrice || 0);
 
   const displayStock = selectedVariation
-    ? selectedVariation.stock
-    : product.stock;
+    ? Number(selectedVariation.stock || 0)
+    : Number(product.stock || 0);
 
-  const displayImage = selectedVariation?.image || product.image;
+  const displayImage =
+    selectedVariation?.image || product.image;
 
-  // Select a variation while preserving the other selections
+  // Select Colour or Size while keeping the other selection
   const updateVariation = (field, value) => {
     const current = selectedVariation || variations[0];
 
@@ -101,23 +99,14 @@ export default function ProductDetails() {
 
     if (!candidates.length) return;
 
-    const matching = candidates.find(variation =>
-      Object.keys(current).every(key => {
-        if (
-          key === "_id" ||
-          key === field ||
-          key === "createdAt" ||
-          key === "updatedAt"
-        ) {
-          return true;
-        }
-
-        if (["color", "fabric", "size"].includes(key)) {
-          return variation[key] === current[key];
-        }
-
-        return true;
-      })
+    const matching = candidates.find(
+      variation =>
+        variation.color === (
+          field === "color" ? value : current.color
+        ) &&
+        variation.size === (
+          field === "size" ? value : current.size
+        )
     );
 
     setSelectedVariationId(
@@ -125,7 +114,7 @@ export default function ProductDetails() {
     );
   };
 
-  // Add the selected variation to cart
+  // Add selected variation to cart
   const handleAddToCart = () => {
     if (variations.length > 0 && !selectedVariation) {
       alert("Please select a product variation.");
@@ -143,14 +132,12 @@ export default function ProductDetails() {
       compareAtPrice: displayComparePrice,
       stock: displayStock,
       image: displayImage,
-      fabric: selectedVariation?.fabric || product.fabric,
 
-      // Keep selected variation information
       variationId: selectedVariation?._id || null,
+
       selectedVariation: selectedVariation
         ? {
             color: selectedVariation.color,
-            fabric: selectedVariation.fabric,
             size: selectedVariation.size,
             sku: selectedVariation.sku,
             image: selectedVariation.image
@@ -200,6 +187,7 @@ export default function ProductDetails() {
 
               <h3>Select Product Variation</h3>
 
+              {/* COLOUR */}
               <div className="variation-field">
                 <label>Colour</label>
 
@@ -217,23 +205,7 @@ export default function ProductDetails() {
                 </select>
               </div>
 
-              <div className="variation-field">
-                <label>Fabric</label>
-
-                <select
-                  value={selectedVariation?.fabric || ""}
-                  onChange={e =>
-                    updateVariation("fabric", e.target.value)
-                  }
-                >
-                  {[...new Set(variations.map(v => v.fabric))].map(fabric => (
-                    <option key={fabric} value={fabric}>
-                      {fabric}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
+              {/* SIZE / LENGTH */}
               <div className="variation-field">
                 <label>Size / Length</label>
 
@@ -253,6 +225,7 @@ export default function ProductDetails() {
 
               {selectedVariation && (
                 <div className="selected-variation-info">
+
                   {selectedVariation.sku && (
                     <p>
                       <b>SKU:</b> {selectedVariation.sku}
@@ -262,21 +235,19 @@ export default function ProductDetails() {
                   <p>
                     <b>Selected:</b>{" "}
                     {selectedVariation.color} ·{" "}
-                    {selectedVariation.fabric} ·{" "}
                     {selectedVariation.size}
                   </p>
+
                 </div>
               )}
 
             </div>
           ) : (
-            <>
-              {product.fabric && (
-                <p>
-                  <b>Fabric:</b> {product.fabric}
-                </p>
-              )}
-            </>
+            product.fabric && (
+              <p>
+                <b>Fabric:</b> {product.fabric}
+              </p>
+            )
           )}
 
           <p>
@@ -290,7 +261,10 @@ export default function ProductDetails() {
 
             <button
               className="btn btn-dark"
-              disabled={displayStock < 1 || (variations.length > 0 && !selectedVariation)}
+              disabled={
+                displayStock < 1 ||
+                (variations.length > 0 && !selectedVariation)
+              }
               onClick={handleAddToCart}
             >
               <ShoppingBag size={17} />
