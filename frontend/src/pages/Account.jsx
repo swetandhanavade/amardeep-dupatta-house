@@ -1,3 +1,4 @@
+
 import "./Account.css";
 
 import React, { useEffect, useState } from "react";
@@ -43,9 +44,9 @@ export default function Account() {
   });
 
   const [profile, setProfile] = useState({
-    name: user?.name || "",
-    email: user?.email || "",
-    phone: user?.phone || ""
+    name: "",
+    email: "",
+    phone: ""
   });
 
   const [passwordForm, setPasswordForm] = useState({
@@ -65,14 +66,10 @@ export default function Account() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
-  // LOAD CUSTOMER DATA
+  // LOAD CUSTOMER DATA ONLY
   useEffect(() => {
-    if (!user) return;
-
-    if (user.role === "admin") {
-      nav("/admin", { replace: true });
-      return;
-    }
+    // Admin should never load customer dashboard data
+    if (!user || user.role === "admin") return;
 
     setProfile({
       name: user.name || "",
@@ -81,10 +78,14 @@ export default function Account() {
     });
 
     api.get("/orders/my")
-      .then((r) => setOrders(r.data.orders || []))
-      .catch(() => setError("Could not load your orders."));
+      .then((r) => {
+        setOrders(r.data.orders || []);
+      })
+      .catch(() => {
+        setError("Could not load your orders.");
+      });
 
-  }, [user, nav]);
+  }, [user]);
 
   // CUSTOMER LOGIN / REGISTER
   const submit = async (e) => {
@@ -100,13 +101,11 @@ export default function Account() {
         email: form.email.trim().toLowerCase()
       });
 
-      // ADMIN CANNOT USE CUSTOMER LOGIN
+      // ADMIN LOGIN NOT ALLOWED FROM CUSTOMER ACCOUNT PAGE
       if (r.data.user?.role === "admin") {
         setError(
-          "This is an administrator account. Please sign in using the separate Admin Login page."
+          "This is an administrator account. Please use the separate Admin Login page."
         );
-
-        // Do not save admin credentials in customer session
         return;
       }
 
@@ -217,8 +216,8 @@ export default function Account() {
     }
   };
 
-  // CUSTOMER LOGIN / REGISTER PAGE
-  if (!user) {
+  // ADMIN OR LOGGED-OUT USER: SHOW CUSTOMER LOGIN PAGE
+  if (!user || user.role === "admin") {
     return (
       <main className="account-card">
 
@@ -325,6 +324,7 @@ export default function Account() {
         </form>
 
         <button
+          type="button"
           className="switch-mode"
           onClick={() => {
             setMode(mode === "login" ? "register" : "login");
@@ -341,7 +341,7 @@ export default function Account() {
     );
   }
 
-  // SIDEBAR ITEMS
+  // CUSTOMER SIDEBAR ITEMS
   const navItems = [
     ["dashboard", LayoutDashboard, "Dashboard"],
     ["profile", UserRound, "My Profile"],
@@ -351,7 +351,6 @@ export default function Account() {
     ["password", KeyRound, "Change Password"]
   ];
 
-  // PRICE FORMAT
   const money = (n) =>
     `₹${Number(n || 0).toLocaleString("en-IN")}`;
 
@@ -380,6 +379,7 @@ export default function Account() {
 
         {navItems.map(([key, Icon, label]) => (
           <button
+            type="button"
             key={key}
             className={tab === key ? "active" : ""}
             onClick={() => {
@@ -394,6 +394,7 @@ export default function Account() {
         ))}
 
         <button
+          type="button"
           className="account-logout"
           onClick={() => {
             logout();
@@ -422,6 +423,7 @@ export default function Account() {
           </div>
 
           <button
+            type="button"
             className="account-shop-link"
             onClick={() => nav("/products")}
           >
@@ -463,6 +465,7 @@ export default function Account() {
               </p>
 
               <button
+                type="button"
                 className="btn btn-dark"
                 onClick={() => nav("/products")}
               >
@@ -473,7 +476,10 @@ export default function Account() {
 
             <div className="account-summary-grid">
 
-              <button onClick={() => setTab("orders")}>
+              <button
+                type="button"
+                onClick={() => setTab("orders")}
+              >
                 <Package />
 
                 <b>
@@ -486,7 +492,10 @@ export default function Account() {
                 <span>Active orders</span>
               </button>
 
-              <button onClick={() => setTab("history")}>
+              <button
+                type="button"
+                onClick={() => setTab("history")}
+              >
                 <History />
 
                 <b>{orders.length}</b>
@@ -494,7 +503,10 @@ export default function Account() {
                 <span>Order history</span>
               </button>
 
-              <button onClick={() => setTab("wishlist")}>
+              <button
+                type="button"
+                onClick={() => setTab("wishlist")}
+              >
                 <Heart />
 
                 <b>{wishlist.length}</b>
@@ -628,6 +640,7 @@ export default function Account() {
                       <span>{money(p.price)}</span>
 
                       <button
+                        type="button"
                         onClick={() => {
                           addToCart(p);
                           toggleWishlist(p);
@@ -637,6 +650,7 @@ export default function Account() {
                       </button>
 
                       <button
+                        type="button"
                         className="remove-wish"
                         onClick={() => toggleWishlist(p)}
                       >
@@ -660,6 +674,7 @@ export default function Account() {
                 </p>
 
                 <button
+                  type="button"
                   className="btn btn-dark"
                   onClick={() => nav("/products")}
                 >
@@ -686,7 +701,6 @@ export default function Account() {
               Amardeep account secure.
             </p>
 
-            {/* CURRENT PASSWORD */}
             <label>
               Current Password
 
@@ -721,7 +735,6 @@ export default function Account() {
               </div>
             </label>
 
-            {/* NEW PASSWORD */}
             <label>
               New Password
 
@@ -757,7 +770,6 @@ export default function Account() {
               </div>
             </label>
 
-            {/* CONFIRM PASSWORD */}
             <label>
               Confirm New Password
 

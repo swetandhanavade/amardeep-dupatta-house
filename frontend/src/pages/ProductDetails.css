@@ -2,3 +2,62 @@
    Shared design tokens and existing layout rules are maintained in ../styles/global.css.
    Keep styles specific to this page in this file. */
 
+
+/* PRODUCT VARIATIONS */
+
+.product-variation-section {
+  margin: 25px 0;
+  padding: 22px;
+  border: 1px solid #e6dcd2;
+  background: #fffdfb;
+}
+
+.product-variation-section h3 {
+  font-size: 21px;
+  margin-bottom: 20px;
+  color: #35131f;
+}
+
+.variation-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.variation-field label {
+  font-size: 13px;
+  color: #755c60;
+  font-weight: 600;
+}
+
+.variation-field select {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #dfd2c8;
+  background: white;
+  color: #35131f;
+  font-size: 14px;
+  outline: none;
+}
+
+.variation-field select:focus {
+  border-color: #b58a45;
+}
+
+.selected-variation-info {
+  padding: 13px;
+  background: #f8f1e9;
+  margin-top: 10px;
+  color: #54313b;
+  font-size: 13px;
+}
+
+.selected-variation-info p {
+  margin: 5px 0;
+}
+
+.detail-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

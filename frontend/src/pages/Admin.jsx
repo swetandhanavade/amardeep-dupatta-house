@@ -1,5 +1,5 @@
-import "./Admin.css";
 
+import "./Admin.css";
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
@@ -28,15 +28,29 @@ import "./admin-profile.css";
 
 const blank = {
   name: "",
-  category: "Sarees",
+  category: "Dupattas",
   collection: "New Arrivals",
   description: "",
   price: "",
   compareAtPrice: "",
   image: "",
+  images: [],
   fabric: "",
   stock: "0",
+  variations: [],
   featured: false,
+  isActive: true
+};
+
+const blankVariation = {
+  color: "",
+  fabric: "",
+  size: "",
+  price: "",
+  compareAtPrice: "",
+  stock: "0",
+  image: "",
+  sku: "",
   isActive: true
 };
 
@@ -172,7 +186,16 @@ export default function Admin() {
   // EDIT PRODUCT
   const startEdit = (p) => {
     setEditing(p._id);
-    setForm({ ...p });
+
+    setForm({
+      ...blank,
+      ...p,
+      variations: (p.variations || []).map((v) => ({
+        ...blankVariation,
+        ...v
+      }))
+    });
+
     setTab("form");
     setMessage("");
   };
@@ -180,7 +203,101 @@ export default function Admin() {
   // RESET PRODUCT FORM
   const reset = () => {
     setEditing(null);
-    setForm(blank);
+    setForm({
+      ...blank,
+      variations: []
+    });
+  };
+
+  // ADD VARIATION
+  const addVariation = () => {
+    setForm((old) => ({
+      ...old,
+      variations: [
+        ...(old.variations || []),
+        { ...blankVariation }
+      ]
+    }));
+  };
+
+  // UPDATE VARIATION
+  const updateVariation = (index, field, value) => {
+    setForm((old) => ({
+      ...old,
+      variations: old.variations.map((variation, i) =>
+        i === index
+          ? { ...variation, [field]: value }
+          : variation
+      )
+    }));
+  };
+
+  // DELETE VARIATION
+  const deleteVariation = (index) => {
+    if (!window.confirm("Delete this product variation?")) return;
+
+    setForm((old) => ({
+      ...old,
+      variations: old.variations.filter((_, i) => i !== index)
+    }));
+  };
+
+  // UPLOAD MAIN PRODUCT IMAGE
+  const upload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const data = new FormData();
+    data.append("image", file);
+
+    try {
+      const r = await api.post("/upload", data, {
+        headers: {
+          "Content-Type": "multipart/form-data"
+        }
+      });
+
+      setForm((old) => ({
+        ...old,
+        image: r.data.url
+      }));
+
+      setMessage("Product image uploaded successfully.");
+    } catch (e) {
+      setMessage(
+        e.response?.data?.message ||
+        "Image upload failed."
+      );
+    } finally {
+      e.target.value = "";
+    }
+  };
+
+  // UPLOAD VARIATION IMAGE
+  const uploadVariationImage = async (e, index) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const data = new FormData();
+    data.append("image", file);
+
+    try {
+      const r = await api.post("/upload", data, {
+        headers: {
+          "Content-Type": "multipart/form-data"
+        }
+      });
+
+      updateVariation(index, "image", r.data.url);
+      setMessage(`Variation ${index + 1} image uploaded successfully.`);
+    } catch (e) {
+      setMessage(
+        e.response?.data?.message ||
+        "Variation image upload failed."
+      );
+    } finally {
+      e.target.value = "";
+    }
   };
 
   // SAVE PRODUCT
@@ -190,10 +307,53 @@ export default function Admin() {
     setMessage("");
 
     try {
+      if (!form.name.trim()) {
+        setMessage("Please enter product name.");
+        setBusy(false);
+        return;
+      }
+
+      if (!form.image.trim()) {
+        setMessage("Please add a main product image.");
+        setBusy(false);
+        return;
+      }
+
+      if (
+        form.variations.some(
+          (v) =>
+            !v.color?.trim() ||
+            !v.fabric?.trim() ||
+            !v.size?.trim() ||
+            v.price === "" ||
+            Number(v.price) < 0
+        )
+      ) {
+        setMessage(
+          "Please complete colour, fabric, size and selling price for every variation."
+        );
+        setBusy(false);
+        return;
+      }
+
+      const payload = {
+        ...form,
+        price: Number(form.price),
+        compareAtPrice: Number(form.compareAtPrice || 0),
+        stock: Number(form.stock || 0),
+        variations: form.variations.map((v) => ({
+          ...v,
+          price: Number(v.price),
+          compareAtPrice: Number(v.compareAtPrice || 0),
+          stock: Number(v.stock || 0),
+          isActive: v.isActive !== false
+        }))
+      };
+
       if (editing) {
-        await api.put(`/products/${editing}`, form);
+        await api.put(`/products/${editing}`, payload);
       } else {
-        await api.post("/products", form);
+        await api.post("/products", payload);
       }
 
       setMessage(
@@ -282,35 +442,6 @@ export default function Admin() {
       setMessage(
         e.response?.data?.message ||
         "Could not delete customer."
-      );
-    }
-  };
-
-  // UPLOAD IMAGE
-  const upload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const data = new FormData();
-    data.append("image", file);
-
-    try {
-      const r = await api.post("/upload", data, {
-        headers: {
-          "Content-Type": "multipart/form-data"
-        }
-      });
-
-      setForm((old) => ({
-        ...old,
-        image: r.data.url
-      }));
-
-      setMessage("Image uploaded.");
-    } catch (e) {
-      setMessage(
-        e.response?.data?.message ||
-        "Image upload failed."
       );
     }
   };
@@ -523,8 +654,7 @@ export default function Admin() {
 
       {/* SIDEBAR */}
       <aside className="admin-sidebar">
-
-        <Link to="/" className="brand admin-brand" aria-label="Amardeep Dupatta House home">
+        <Link to="/" className="brand admin-brand">
           <img
             src="/amardeep-logo.png"
             alt="Amardeep Dupatta House"
@@ -567,7 +697,6 @@ export default function Admin() {
         ))}
 
         <div className="admin-side-bottom">
-
           <button onClick={load}>
             <RefreshCw size={17} />
             Refresh data
@@ -584,13 +713,11 @@ export default function Admin() {
           </button>
 
           <Link to="/">← View website</Link>
-
         </div>
       </aside>
 
       {/* MAIN CONTENT */}
       <main className="admin-main">
-
         <header className="admin-top">
           <div>
             <span className="eyebrow">
@@ -767,7 +894,6 @@ export default function Admin() {
         {/* ADMIN PROFILE */}
         {tab === "profile" && (
           <section className="admin-panel admin-profile-combined">
-
             <form
               className="admin-profile-form"
               onSubmit={saveProfile}
@@ -887,9 +1013,6 @@ export default function Admin() {
                       <button
                         type="button"
                         className="admin-password-toggle"
-                        aria-label={`${
-                          showPasswords[key] ? "Hide" : "Show"
-                        } ${label}`}
                         onClick={() =>
                           setShowPasswords((old) => ({
                             ...old,
@@ -1074,14 +1197,210 @@ export default function Admin() {
 
               <label className="upload-field">
                 <Upload size={17} />
-                Upload image (JPG, PNG, WEBP · max 5MB)
+                Upload main product image
                 <input
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
                   onChange={upload}
                 />
               </label>
+            </div>
 
+            {form.image && (
+              <img
+                className="admin-preview"
+                src={imageUrl(form.image)}
+                alt="Product preview"
+              />
+            )}
+
+            {/* PRODUCT VARIATIONS */}
+            <section className="variation-admin-section">
+              <div className="variation-admin-heading">
+                <div>
+                  <h3>Product Variations</h3>
+                  <p>
+                    Add different colours, fabrics, sizes, prices,
+                    stock quantities and images for this product.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  className="admin-primary"
+                  onClick={addVariation}
+                >
+                  <Plus size={16} />
+                  Add Variation
+                </button>
+              </div>
+
+              {form.variations.length === 0 ? (
+                <div className="variation-empty">
+                  <Package size={30} />
+                  <p>No variations added yet.</p>
+                  <small>
+                    Click "Add Variation" to add colour, fabric,
+                    size and price options.
+                  </small>
+                </div>
+              ) : (
+                form.variations.map((variation, index) => (
+                  <div className="variation-admin-card" key={variation._id || index}>
+                    <div className="variation-card-heading">
+                      <h4>Variation {index + 1}</h4>
+
+                      <button
+                        type="button"
+                        className="table-action danger"
+                        onClick={() => deleteVariation(index)}
+                        title="Delete variation"
+                      >
+                        <Trash2 size={17} />
+                        Delete
+                      </button>
+                    </div>
+
+                    <div className="admin-form-grid variation-form-grid">
+                      <label>
+                        Colour *
+                        <input
+                          required
+                          value={variation.color}
+                          placeholder="Example: Royal Pink"
+                          onChange={(e) =>
+                            updateVariation(index, "color", e.target.value)
+                          }
+                        />
+                      </label>
+
+                      <label>
+                        Fabric *
+                        <input
+                          required
+                          value={variation.fabric}
+                          placeholder="Example: Silk"
+                          onChange={(e) =>
+                            updateVariation(index, "fabric", e.target.value)
+                          }
+                        />
+                      </label>
+
+                      <label>
+                        Size / Length *
+                        <input
+                          required
+                          value={variation.size}
+                          placeholder="Example: 2.5 Meter"
+                          onChange={(e) =>
+                            updateVariation(index, "size", e.target.value)
+                          }
+                        />
+                      </label>
+
+                      <label>
+                        Selling Price (₹) *
+                        <input
+                          required
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={variation.price}
+                          placeholder="1499"
+                          onChange={(e) =>
+                            updateVariation(index, "price", e.target.value)
+                          }
+                        />
+                      </label>
+
+                      <label>
+                        Original Price (₹)
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={variation.compareAtPrice}
+                          placeholder="1999"
+                          onChange={(e) =>
+                            updateVariation(index, "compareAtPrice", e.target.value)
+                          }
+                        />
+                      </label>
+
+                      <label>
+                        Stock Quantity
+                        <input
+                          type="number"
+                          min="0"
+                          value={variation.stock}
+                          onChange={(e) =>
+                            updateVariation(index, "stock", e.target.value)
+                          }
+                        />
+                      </label>
+
+                      <label>
+                        SKU / Product Code
+                        <input
+                          value={variation.sku}
+                          placeholder="Example: ADH-PINK-SILK"
+                          onChange={(e) =>
+                            updateVariation(index, "sku", e.target.value)
+                          }
+                        />
+                      </label>
+
+                      <label className="wide">
+                        Variation Image URL
+                        <input
+                          value={variation.image}
+                          placeholder="Paste variation image URL"
+                          onChange={(e) =>
+                            updateVariation(index, "image", e.target.value)
+                          }
+                        />
+                      </label>
+
+                      <label className="upload-field">
+                        <Upload size={17} />
+                        Upload variation image
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          onChange={(e) =>
+                            uploadVariationImage(e, index)
+                          }
+                        />
+                      </label>
+
+                      <label className="check-label variation-active-check">
+                        <input
+                          type="checkbox"
+                          checked={variation.isActive !== false}
+                          onChange={(e) =>
+                            updateVariation(index, "isActive", e.target.checked)
+                          }
+                        />
+                        Variation available on website
+                      </label>
+                    </div>
+
+                    {variation.image && (
+                      <div className="variation-preview-wrap">
+                        <span>Variation image preview</span>
+                        <img
+                          className="variation-admin-preview"
+                          src={imageUrl(variation.image)}
+                          alt={`${variation.color} ${variation.fabric}`}
+                        />
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
+            </section>
+
+            <div className="admin-form-grid product-form-options">
               <label className="check-label">
                 <input
                   type="checkbox"
@@ -1111,14 +1430,6 @@ export default function Admin() {
               </label>
             </div>
 
-            {form.image && (
-              <img
-                className="admin-preview"
-                src={imageUrl(form.image)}
-                alt="Product preview"
-              />
-            )}
-
             <button
               disabled={busy}
               className="admin-primary save-product"
@@ -1146,7 +1457,6 @@ export default function Admin() {
             />
           </section>
         )}
-
       </main>
     </div>
   );
@@ -1174,10 +1484,7 @@ function InquiryPage({
       inquiry.subject,
       inquiry.topic,
       inquiry.message
-    ]
-      .filter(Boolean)
-      .join(" ")
-      .toLowerCase();
+    ].filter(Boolean).join(" ").toLowerCase();
 
     return (
       searchableText.includes(search.toLowerCase()) &&
@@ -1204,7 +1511,6 @@ function InquiryPage({
       <div className="inquiry-toolbar">
         <div className="inquiry-search">
           <Search size={19} />
-
           <input
             type="text"
             placeholder="Search name, email, phone or subject..."
@@ -1265,14 +1571,10 @@ function InquiryPage({
                   <div className="inquiry-customer">
                     <div className="inquiry-avatar">
                       {(inquiry.name || inquiry.customerName || "C")
-                        .charAt(0)
-                        .toUpperCase()}
+                        .charAt(0).toUpperCase()}
                     </div>
-
                     <b>
-                      {inquiry.name ||
-                        inquiry.customerName ||
-                        "Unknown customer"}
+                      {inquiry.name || inquiry.customerName || "Unknown customer"}
                     </b>
                   </div>
                 </td>
@@ -1297,9 +1599,7 @@ function InquiryPage({
 
                 <td>
                   <span className="inquiry-subject">
-                    {inquiry.subject ||
-                      inquiry.topic ||
-                      "General inquiry"}
+                    {inquiry.subject || inquiry.topic || "General inquiry"}
                   </span>
                 </td>
 
@@ -1308,23 +1608,14 @@ function InquiryPage({
                     className="inquiry-message"
                     title={inquiry.message || inquiry.description || ""}
                   >
-                    {inquiry.message ||
-                      inquiry.description ||
-                      "No message provided"}
+                    {inquiry.message || inquiry.description || "No message provided"}
                   </div>
                 </td>
 
                 <td>
                   <span className="inquiry-date">
                     {inquiry.createdAt
-                      ? new Date(inquiry.createdAt).toLocaleDateString(
-                          "en-IN",
-                          {
-                            day: "2-digit",
-                            month: "short",
-                            year: "numeric"
-                          }
-                        )
+                      ? new Date(inquiry.createdAt).toLocaleDateString("en-IN")
                       : "—"}
                   </span>
                 </td>
@@ -1335,9 +1626,7 @@ function InquiryPage({
                       inquiry.status || "New"
                     ).toLowerCase().replace(/\s+/g, "-")}`}
                     value={inquiry.status || "New"}
-                    onChange={(e) =>
-                      onStatus(inquiry._id, e.target.value)
-                    }
+                    onChange={(e) => onStatus(inquiry._id, e.target.value)}
                   >
                     <option value="New">New</option>
                     <option value="In Progress">In Progress</option>
@@ -1365,13 +1654,11 @@ function InquiryPage({
             <div className="inquiry-empty-icon">
               <Mail size={32} />
             </div>
-
             <h3>
               {search || statusFilter !== "All"
                 ? "No matching inquiries"
                 : "No inquiries received yet"}
             </h3>
-
             <p>
               {search || statusFilter !== "All"
                 ? "Try changing your search or status filter."
@@ -1403,7 +1690,7 @@ function InquiryPage({
 }
 
 // ==========================================
-// ANALYTICS PAGE
+// ANALYTICS
 // ==========================================
 
 function Analytics({ products, orders, customers }) {
@@ -1556,55 +1843,22 @@ function Analytics({ products, orders, customers }) {
           <h2>Monthly sales — Last 6 months</h2>
         </div>
 
-        <div style={{
-          display: "flex",
-          alignItems: "flex-end",
-          gap: "16px",
-          height: "260px",
-          padding: "20px 5px 5px",
-          overflowX: "auto"
-        }}>
+        <div className="analytics-bars">
           {monthlySales.map((month) => (
-            <div
-              key={month.month}
-              style={{
-                flex: 1,
-                minWidth: "45px",
-                height: "100%",
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "flex-end",
-                alignItems: "center",
-                gap: "8px"
-              }}
-            >
-              <small style={{
-                fontSize: "11px",
-                textAlign: "center"
-              }}>
+            <div className="analytics-bar-item" key={month.month}>
+              <small>
                 ₹{month.revenue.toLocaleString("en-IN")}
               </small>
-
               <div
-                title={`${month.month}: ₹${month.revenue}`}
+                className="analytics-bar"
                 style={{
-                  width: "100%",
-                  maxWidth: "65px",
                   height: `${Math.max(
                     (month.revenue / maxMonthlyRevenue) * 180,
                     4
-                  )}px`,
-                  background: "#741c2b",
-                  borderRadius: "6px 6px 0 0"
+                  )}px`
                 }}
               />
-
-              <span style={{
-                fontSize: "12px",
-                fontWeight: 600
-              }}>
-                {month.month}
-              </span>
+              <span>{month.month}</span>
             </div>
           ))}
         </div>
@@ -1615,34 +1869,20 @@ function Analytics({ products, orders, customers }) {
           <h2>Order status breakdown</h2>
         </div>
 
-        <div style={{
-          display: "grid",
-          gap: "18px",
-          padding: "10px 0"
-        }}>
+        <div className="analytics-status-list">
           {statusCounts.map(({ status, count }) => (
             <div key={status}>
-              <div style={{
-                display: "flex",
-                justifyContent: "space-between",
-                marginBottom: "7px"
-              }}>
+              <div className="analytics-status-label">
                 <span>{status}</span>
                 <b>{count}</b>
               </div>
-
-              <div style={{
-                height: "10px",
-                background: "#eee",
-                borderRadius: "20px",
-                overflow: "hidden"
-              }}>
-                <div style={{
-                  width: `${(count / maxStatusCount) * 100}%`,
-                  height: "100%",
-                  background: "#741c2b",
-                  borderRadius: "20px"
-                }} />
+              <div className="analytics-track">
+                <div
+                  className="analytics-fill"
+                  style={{
+                    width: `${(count / maxStatusCount) * 100}%`
+                  }}
+                />
               </div>
             </div>
           ))}
@@ -1657,38 +1897,24 @@ function Analytics({ products, orders, customers }) {
         {topProducts.length === 0 ? (
           <p>No product sales data available yet.</p>
         ) : (
-          <div style={{ display: "grid", gap: "20px" }}>
+          <div className="analytics-status-list">
             {topProducts.map((product, index) => (
               <div key={product.name}>
-                <div style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  gap: "10px",
-                  marginBottom: "7px"
-                }}>
+                <div className="analytics-status-label">
                   <span>{index + 1}. {product.name}</span>
                   <b>{product.quantity} sold</b>
                 </div>
 
-                <div style={{
-                  height: "10px",
-                  background: "#eee",
-                  borderRadius: "20px",
-                  overflow: "hidden"
-                }}>
-                  <div style={{
-                    width: `${(product.quantity / maxTopQuantity) * 100}%`,
-                    height: "100%",
-                    background: "#741c2b",
-                    borderRadius: "20px"
-                  }} />
+                <div className="analytics-track">
+                  <div
+                    className="analytics-fill"
+                    style={{
+                      width: `${(product.quantity / maxTopQuantity) * 100}%`
+                    }}
+                  />
                 </div>
 
-                <small style={{
-                  display: "block",
-                  marginTop: "5px",
-                  color: "#777"
-                }}>
+                <small>
                   Sales: ₹{product.revenue.toLocaleString("en-IN")}
                 </small>
               </div>
@@ -1730,6 +1956,7 @@ function ProductTable({ products, onEdit, onDelete }) {
             <th>Category</th>
             <th>Price</th>
             <th>Stock</th>
+            <th>Variations</th>
             <th>Actions</th>
           </tr>
         </thead>
@@ -1751,6 +1978,8 @@ function ProductTable({ products, onEdit, onDelete }) {
               </td>
 
               <td>{p.stock}</td>
+
+              <td>{p.variations?.length || 0}</td>
 
               <td>
                 <button
@@ -1774,7 +2003,7 @@ function ProductTable({ products, onEdit, onDelete }) {
 
           {!products.length && (
             <tr>
-              <td colSpan="5">
+              <td colSpan="6">
                 No products yet. Add your first product.
               </td>
             </tr>
@@ -1831,7 +2060,6 @@ function CustomerTable({ customers, onOpen, onDelete }) {
                     className="table-action danger"
                     onClick={() => onDelete(c._id)}
                     title="Delete customer"
-                    aria-label={`Delete ${c.name}`}
                   >
                     <Trash2 size={17} />
                   </button>
@@ -1903,6 +2131,9 @@ function OrderTable({ orders, onStatus, onDelete }) {
                       <span>
                         {it.name}
                         <small>
+                          {it.color && `Colour: ${it.color} · `}
+                          {it.fabric && `Fabric: ${it.fabric} · `}
+                          {it.size && `Size: ${it.size} · `}
                           Qty {it.quantity} × ₹
                           {Number(it.price).toLocaleString("en-IN")}
                         </small>
@@ -1956,7 +2187,6 @@ function OrderTable({ orders, onStatus, onDelete }) {
                     className="table-action danger"
                     onClick={() => onDelete(o._id)}
                     title="Delete order"
-                    aria-label="Delete order"
                   >
                     <Trash2 size={17} />
                   </button>
