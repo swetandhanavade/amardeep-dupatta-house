@@ -1,7 +1,13 @@
 
 import "./Products.css";
 import React, { useEffect, useState } from "react";
-import { useSearchParams, useParams, useNavigate, Link } from "react-router-dom";
+import {
+  useSearchParams,
+  useParams,
+  useNavigate,
+  Link
+} from "react-router-dom";
+
 import api from "../api";
 import ProductCard from "../components/ProductCard";
 
@@ -106,17 +112,17 @@ export default function Products() {
   const search = params.get("search") || "";
   const collection = params.get("collection") || "";
 
-  // Read category from URL
+  // CATEGORY FROM URL
   const urlCategory = routeCategory
     ? getCategoryName(routeCategory)
     : params.get("category") || "";
 
-  // Update category when URL changes
+  // UPDATE CATEGORY
   useEffect(() => {
     setCategory(urlCategory);
   }, [urlCategory]);
 
-  // Fetch products
+  // FETCH ALL PRODUCTS
   useEffect(() => {
     let isMounted = true;
 
@@ -130,7 +136,6 @@ export default function Products() {
           query.search = search;
         }
 
-        // Best Sellers are featured products
         if (collection === "Best Sellers") {
           query.featured = "true";
         } else if (collection === "New Arrivals") {
@@ -142,15 +147,16 @@ export default function Products() {
         });
 
         if (isMounted) {
+          // SHOW ALL PRODUCTS RECEIVED FROM API
+          // Do not filter by active or isActive here.
           const fetchedProducts = response.data.products || [];
 
-          const activeProducts = fetchedProducts.filter(
-            (product) =>
-              product.isActive !== false &&
-              product.active !== false
+          console.log(
+            "Total products received from API:",
+            fetchedProducts.length
           );
 
-          setProducts(activeProducts);
+          setProducts(fetchedProducts);
         }
       } catch (error) {
         console.error("Failed to load products:", error);
@@ -172,12 +178,12 @@ export default function Products() {
     };
   }, [search, collection]);
 
-  // Filter products by category
+  // FILTER BY CATEGORY
   const filteredProducts = products.filter((product) =>
     matchesCategory(product.category, category)
   );
 
-  // Sort products
+  // SORT PRODUCTS
   const visible = [...filteredProducts].sort((a, b) => {
     if (sort === "low") {
       return Number(a.price || 0) - Number(b.price || 0);
@@ -193,12 +199,12 @@ export default function Products() {
     );
   });
 
-  // Page title
+  // PAGE TITLE
   const title = search
     ? `Search: ${search}`
     : collection || category || "All Collections";
 
-  // Category navigation
+  // CATEGORY NAVIGATION
   const handleCategoryChange = (selectedCategory) => {
     setCategory(selectedCategory);
 
@@ -213,6 +219,7 @@ export default function Products() {
 
   return (
     <main className="catalog-page section-pad container">
+
       {/* PAGE HEADING */}
       <div className="catalog-heading">
         <span className="eyebrow">
@@ -234,6 +241,7 @@ export default function Products() {
 
       {/* CATEGORY FILTER + SORT */}
       <div className="catalog-toolbar">
+
         <div className="category-filters">
           {categories.map((c) => {
             const active =
@@ -259,6 +267,7 @@ export default function Products() {
           <option value="low">Price: Low to High</option>
           <option value="high">Price: High to Low</option>
         </select>
+
       </div>
 
       {/* PRODUCTS */}
@@ -267,14 +276,20 @@ export default function Products() {
           Loading collection...
         </p>
       ) : visible.length > 0 ? (
-        <div className="product-grid">
-          {visible.map((product) => (
-            <ProductCard
-              key={product._id}
-              product={product}
-            />
-          ))}
-        </div>
+        <>
+          <p className="product-count">
+            Showing {visible.length} products
+          </p>
+
+          <div className="product-grid">
+            {visible.map((product) => (
+              <ProductCard
+                key={product._id}
+                product={product}
+              />
+            ))}
+          </div>
+        </>
       ) : (
         <div className="empty-state">
           <h2>No pieces found just yet</h2>
@@ -317,6 +332,7 @@ export default function Products() {
           </Link>
         </div>
       </section>
+
     </main>
   );
 }

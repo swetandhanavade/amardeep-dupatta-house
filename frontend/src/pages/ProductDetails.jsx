@@ -1,14 +1,17 @@
 
 import "./ProductDetails.css";
+
 import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Heart, ShoppingBag } from "lucide-react";
+
 import ProductCard from "../components/ProductCard";
 import api, { imageUrl } from "../api";
 import { useStore } from "../context/StoreContext";
 
 export default function ProductDetails() {
-  const { slug } = useParams();
+  const params = useParams();
+  const productIdentifier = params.slug || params.id;
 
   const [product, setProduct] = useState(null);
   const [related, setRelated] = useState([]);
@@ -22,100 +25,171 @@ export default function ProductDetails() {
   );
 
   const selectedVariation = variations.find(
-    variation => variation._id === selectedVariationId
+    variation => String(variation._id) === String(selectedVariationId)
   );
 
+  // LOAD PRODUCT
   useEffect(() => {
-    setProduct(null);
-    setError("");
-    setRelated([]);
-    setSelectedVariationId("");
+    if (!productIdentifier) {
+      setError("Product not found.");
+      return;
+    }
 
-    api.get(`/products/slug/${slug}`)
-      .then(r => {
-        const currentProduct = r.data.product;
+    let cancelled = false;
+
+    const loadProduct = async () => {
+      setProduct(null);
+      setError("");
+      setRelated([]);
+      setSelectedVariationId("");
+
+      try {
+        const response = await api.get(
+          `/products/slug/${encodeURIComponent(productIdentifier)}`
+        );
+
+        if (cancelled) return;
+
+        const currentProduct = response.data.product;
+
+        if (!currentProduct) {
+          setError("This product could not be found.");
+          return;
+        }
+
         setProduct(currentProduct);
 
-        const activeVariations = (currentProduct.variations || [])
-          .filter(v => v.isActive !== false);
+        const activeVariations = (
+          currentProduct.variations || []
+        ).filter(v => v.isActive !== false);
 
         if (activeVariations.length > 0) {
           setSelectedVariationId(activeVariations[0]._id);
         }
 
-        api.get("/products", {
-          params: { category: currentProduct.category }
-        })
-          .then(list => {
-            setRelated(
-              (list.data.products || [])
-                .filter(p => p._id !== product._id)
-                .slice(0, 4)
-            );
-          })
-          .catch(() => setRelated([]));
-      })
-      .catch(() => {
-        setError("This product could not be found.");
-      });
-    }, [slug]);
+        // LOAD RELATED PRODUCTS
+        try {
+          const listResponse = await api.get("/products", {
+            params: {
+              category: currentProduct.category
+            }
+          });
 
+          if (cancelled) return;
 
+          setRelated(
+            (listResponse.data.products || [])
+              .filter(item => item._id !== currentProduct._id)
+              .slice(0, 4)
+          );
+        } catch (relatedError) {
+          console.error("Related products error:", relatedError);
+          if (!cancelled) setRelated([]);
+        }
+      } catch (err) {
+        console.error("Product details error:", err);
+
+        if (!cancelled) {
+          setError(
+            err.response?.data?.message ||
+            "This product could not be found."
+          );
+        }
+      }
+    };
+
+    loadProduct();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [productIdentifier]);
+
+  // LOADING
+  if (!product && !error) {
+    return <div className="notice">Loading product...</div>;
+  }
+
+  // ERROR
   if (error) {
     return (
       <div className="empty-state">
         <h2>{error}</h2>
+        <Link to="/products" className="btn btn-dark">
+          Browse Products
+        </Link>
       </div>
     );
   }
 
-  if (!product) {
-    return <div className="notice">Loading product...</div>;
-  }
+  if (!product) return null;
 
+  // PRICE
   const displayPrice = selectedVariation
     ? Number(selectedVariation.price)
-    : Number(product.price);
+    : Number(product.price || 0);
 
   const displayComparePrice = selectedVariation
     ? Number(selectedVariation.compareAtPrice || 0)
     : Number(product.compareAtPrice || 0);
 
+  // STOCK
   const displayStock = selectedVariation
     ? Number(selectedVariation.stock || 0)
     : Number(product.stock || 0);
 
+  // IMAGE
   const displayImage =
     selectedVariation?.image || product.image;
 
-  // Select Colour or Size while keeping the other selection
+  // UNIQUE VARIATION VALUES
+  const colors = [
+    ...new Set(variations.map(v => v.color).filter(Boolean))
+  ];
+
+  const fabrics = [
+    ...new Set(variations.map(v => v.fabric).filter(Boolean))
+  ];
+
+  const sizes = [
+    ...new Set(variations.map(v => v.size).filter(Boolean))
+  ];
+
+  // UPDATE SELECTED VARIATION
   const updateVariation = (field, value) => {
+    if (!variations.length) return;
+
     const current = selectedVariation || variations[0];
 
-    if (!current) return;
+    const desired = {
+      color: current.color,
+      fabric: current.fabric,
+      size: current.size,
+      [field]: value
+    };
 
-    const candidates = variations.filter(
-      variation => variation[field] === value
-    );
-
-    if (!candidates.length) return;
-
-    const matching = candidates.find(
+    // Try to find exact matching combination
+    let matching = variations.find(
       variation =>
-        variation.color === (
-          field === "color" ? value : current.color
-        ) &&
-        variation.size === (
-          field === "size" ? value : current.size
-        )
+        variation.color === desired.color &&
+        variation.fabric === desired.fabric &&
+        variation.size === desired.size
     );
 
-    setSelectedVariationId(
-      (matching || candidates[0])._id
-    );
+    // If exact combination is unavailable,
+    // choose an available variation matching the changed field
+    if (!matching) {
+      matching = variations.find(
+        variation => variation[field] === value
+      );
+    }
+
+    if (matching) {
+      setSelectedVariationId(matching._id);
+    }
   };
 
-  // Add selected variation to cart
+  // ADD TO CART
   const handleAddToCart = () => {
     if (variations.length > 0 && !selectedVariation) {
       alert("Please select a product variation.");
@@ -123,7 +197,7 @@ export default function ProductDetails() {
     }
 
     if (displayStock < 1) {
-      alert("This variation is currently out of stock.");
+      alert("This product is currently out of stock.");
       return;
     }
 
@@ -139,6 +213,7 @@ export default function ProductDetails() {
       selectedVariation: selectedVariation
         ? {
             color: selectedVariation.color,
+            fabric: selectedVariation.fabric,
             size: selectedVariation.size,
             sku: selectedVariation.sku,
             image: selectedVariation.image
@@ -148,6 +223,11 @@ export default function ProductDetails() {
 
     addToCart(cartProduct);
   };
+
+  // WISHLIST
+  const isWishlisted = wishlist.some(
+    item => item._id === product._id
+  );
 
   return (
     <>
@@ -190,15 +270,18 @@ export default function ProductDetails() {
 
               {/* COLOUR */}
               <div className="variation-field">
-                <label>Colour</label>
+                <label htmlFor="variation-color">
+                  Colour
+                </label>
 
                 <select
+                  id="variation-color"
                   value={selectedVariation?.color || ""}
                   onChange={e =>
                     updateVariation("color", e.target.value)
                   }
                 >
-                  {[...new Set(variations.map(v => v.color))].map(color => (
+                  {colors.map(color => (
                     <option key={color} value={color}>
                       {color}
                     </option>
@@ -206,17 +289,41 @@ export default function ProductDetails() {
                 </select>
               </div>
 
-              {/* SIZE / LENGTH */}
+              {/* FABRIC */}
               <div className="variation-field">
-                <label>Size / Length</label>
+                <label htmlFor="variation-fabric">
+                  Fabric
+                </label>
 
                 <select
+                  id="variation-fabric"
+                  value={selectedVariation?.fabric || ""}
+                  onChange={e =>
+                    updateVariation("fabric", e.target.value)
+                  }
+                >
+                  {fabrics.map(fabric => (
+                    <option key={fabric} value={fabric}>
+                      {fabric}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* SIZE */}
+              <div className="variation-field">
+                <label htmlFor="variation-size">
+                  Size / Length
+                </label>
+
+                <select
+                  id="variation-size"
                   value={selectedVariation?.size || ""}
                   onChange={e =>
                     updateVariation("size", e.target.value)
                   }
                 >
-                  {[...new Set(variations.map(v => v.size))].map(size => (
+                  {sizes.map(size => (
                     <option key={size} value={size}>
                       {size}
                     </option>
@@ -236,6 +343,7 @@ export default function ProductDetails() {
                   <p>
                     <b>Selected:</b>{" "}
                     {selectedVariation.color} ·{" "}
+                    {selectedVariation.fabric} ·{" "}
                     {selectedVariation.size}
                   </p>
 
@@ -278,11 +386,7 @@ export default function ProductDetails() {
             >
               <Heart
                 size={17}
-                fill={
-                  wishlist.some(x => x._id === product._id)
-                    ? "currentColor"
-                    : "none"
-                }
+                fill={isWishlisted ? "currentColor" : "none"}
               />
               SAVE
             </button>
@@ -303,7 +407,10 @@ export default function ProductDetails() {
 
           <div className="section-heading">
             <div>
-              <span className="eyebrow">YOU MAY ALSO LIKE</span>
+              <span className="eyebrow">
+                YOU MAY ALSO LIKE
+              </span>
+
               <h2>
                 Explore more <i>collections.</i>
               </h2>
@@ -316,7 +423,10 @@ export default function ProductDetails() {
 
           <div className="product-grid">
             {related.map(item => (
-              <ProductCard key={item._id} product={item} />
+              <ProductCard
+                key={item._id}
+                product={item}
+              />
             ))}
           </div>
 
