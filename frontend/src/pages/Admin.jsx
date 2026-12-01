@@ -28,7 +28,7 @@ import "./admin-profile.css";
 
 const blank = {
   name: "",
-  category: "Dupattas",
+  category: "Bridal Dupatta",
   collection: "New Arrivals",
   description: "",
   price: "",
@@ -1130,16 +1130,17 @@ export default function Admin() {
                     })
                   }
                 >
-                  {[
-                    "Sarees",
-                    "Dupattas",
-                    "Banarasi",
-                    "Kanchipuram",
-                    "Paithani",
+                  {
+                  [
+                    "Bridal Dupatta",
                     "Bandhani",
-                    "Designer"
+                    "Designer Dupatta",
+                    "Floral Dupatta",
+                    "White Embroidery",
+                    "Red Net Dupatta",
+                    "Party Wear"
                   ].map((x) => (
-                    <option key={x}>{x}</option>
+                    <option key={x} value={x}>{x}</option>
                   ))}
                 </select>
               </label>
