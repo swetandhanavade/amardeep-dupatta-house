@@ -1,0 +1,23 @@
+Amardeep Dupatta House - Page File Structure
+
+Each customer/admin page has its own JSX file and matching CSS file under frontend/src/pages/.
+About and Contact have also been split from the previous combined InfoPages.jsx into About.jsx and Contact.jsx.
+App.jsx contains only application routing and shared header/footer placement.
+
+Page components:
+Home.jsx / Home.css
+Products.jsx / Products.css
+ProductDetails.jsx / ProductDetails.css
+Cart.jsx / Cart.css
+Checkout.jsx / Checkout.css
+OrderSuccess.jsx / OrderSuccess.css
+Account.jsx / Account.css
+Wishlist.jsx / Wishlist.css
+Discounts.jsx / Discounts.css
+About.jsx / About.css
+Contact.jsx / Contact.css
+AdminLogin.jsx / AdminLogin.css
+Admin.jsx / Admin.css
+
+Shared styling (fonts, design tokens, shared header/footer and existing common layout rules) remains in frontend/src/styles/global.css.
+The matching page CSS files are imported by their page components and are the place for page-specific CSS additions.

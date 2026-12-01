@@ -1,0 +1,204 @@
+/* =====================================================
+   AMARDEEP ADMIN PROFILE
+   One single outer card for administrator details
+   and change password.
+===================================================== */
+
+.admin-profile-combined {
+  width: 100%;
+  max-width: 913px;
+  box-sizing: border-box;
+  padding: 25px;
+  background: #fff;
+  border: 1px solid #eadfd5;
+}
+
+.admin-profile-combined .panel-head {
+  margin-bottom: 22px;
+}
+
+.admin-profile-combined .panel-head h2 {
+  margin: 0;
+  color: #300b18;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 25px;
+  font-weight: 400;
+}
+
+.admin-profile-combined .admin-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.admin-profile-combined label {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  color: #796b66;
+  font-size: 12px;
+}
+
+.admin-profile-combined input {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid #e8d9cb;
+  border-radius: 0;
+  outline: none;
+  background: #fff;
+  color: #300b18;
+  font-size: 13px;
+}
+
+.admin-profile-combined input:focus {
+  border-color: #c69a45;
+  box-shadow: 0 0 0 2px rgba(198, 154, 69, 0.12);
+}
+
+.admin-profile-divider {
+  width: 100%;
+  height: 1px;
+  margin: 30px 0;
+  background: #eadfd5;
+}
+
+.admin-profile-combined .admin-password-help {
+  display: block;
+  margin: 12px 0 20px;
+  color: #887c77;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.admin-profile-combined .admin-password-fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+  margin-bottom: 15px;
+}
+
+.admin-profile-combined .admin-password-input {
+  display: flex;
+  width: 100%;
+  height: 45px;
+  align-items: center;
+  border: 1px solid #e8d9cb;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+.admin-profile-combined .admin-password-input:focus-within {
+  border-color: #c69a45;
+  box-shadow: 0 0 0 2px rgba(198, 154, 69, 0.12);
+}
+
+.admin-profile-combined .admin-password-input input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0 13px;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
+
+.admin-profile-combined .admin-password-input input:focus {
+  border: 0;
+  box-shadow: none;
+}
+
+.admin-profile-combined .admin-password-toggle {
+  display: flex;
+  width: 44px;
+  height: 100%;
+  flex: 0 0 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #80665f;
+  cursor: pointer;
+}
+
+.admin-profile-combined .admin-password-toggle:hover {
+  color: #c69a45;
+}
+
+.admin-profile-combined .admin-password-success,
+.admin-profile-combined .admin-password-error {
+  margin: 0 0 18px;
+  padding: 13px 15px;
+  font-size: 13px;
+}
+
+.admin-profile-combined .admin-password-success {
+  border: 1px solid #d2e8d3;
+  background: #edf6ed;
+  color: #28643a;
+}
+
+.admin-profile-combined .admin-password-error {
+  border: 1px solid #f0d1d1;
+  background: #faeaea;
+  color: #a52d2d;
+}
+
+.admin-profile-combined .admin-primary {
+  min-height: 45px;
+  padding: 0 24px;
+  border: 1px solid #300b18;
+  border-radius: 0;
+  background: #300b18;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+
+.admin-profile-combined .admin-primary:hover:not(:disabled) {
+  border-color: #c69a45;
+  background: #c69a45;
+  color: #300b18;
+}
+
+.admin-profile-combined .admin-primary:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+  .admin-profile-combined {
+    padding: 18px;
+  }
+
+  .admin-profile-combined .admin-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-profile-combined .admin-primary {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-profile-combined {
+    padding: 15px;
+  }
+
+  .admin-profile-combined .panel-head h2 {
+    font-size: 22px;
+  }
+
+  .admin-profile-combined .admin-password-input {
+    height: 43px;
+  }
+}

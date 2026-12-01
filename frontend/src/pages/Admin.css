@@ -1,0 +1,41 @@
+/* Admin page styles.
+   Shared design tokens and existing layout rules are maintained in ../styles/global.css.
+   Keep styles specific to this page in this file. */
+
+
+
+/* Amardeep logo in the admin sidebar */
+.admin-sidebar .admin-brand {
+  width: 190px;
+  min-height: 92px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  margin: 0 0 34px 4px;
+  border: 0;
+  flex-shrink: 0;
+}
+
+.admin-sidebar .admin-brand img {
+  display: block;
+  width: 100%;
+  max-width: 180px;
+  height: 78px;
+  object-fit: contain;
+}
+
+@media (max-width: 760px) {
+  .admin-sidebar .admin-brand {
+    width: 125px;
+    min-height: 54px;
+    height: 54px;
+    margin: 0 8px 0 0;
+    padding: 3px 6px;
+  }
+
+  .admin-sidebar .admin-brand img {
+    width: 100%;
+    height: 48px;
+  }
+}
