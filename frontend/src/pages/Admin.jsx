@@ -28,7 +28,7 @@ import "./admin-profile.css";
 
 const blank = {
   name: "",
-  category: "Dupattas",
+  category: "Bridal Dupatta",
   collection: "New Arrivals",
   description: "",
   price: "",
@@ -44,7 +44,6 @@ const blank = {
 
 const blankVariation = {
   color: "",
-  fabric: "",
   size: "",
   price: "",
   compareAtPrice: "",
@@ -192,7 +191,14 @@ export default function Admin() {
       ...p,
       variations: (p.variations || []).map((v) => ({
         ...blankVariation,
-        ...v
+        color: v.color || "",
+        size: v.size || "",
+        price: String(v.price ?? ""),
+        compareAtPrice: String(v.compareAtPrice ?? ""),
+        stock: String(v.stock ?? "0"),
+        image: v.image || "",
+        sku: v.sku || "",
+        isActive: v.isActive !== false
       }))
     });
 
@@ -323,14 +329,13 @@ export default function Admin() {
         form.variations.some(
           (v) =>
             !v.color?.trim() ||
-            !v.fabric?.trim() ||
             !v.size?.trim() ||
             v.price === "" ||
             Number(v.price) < 0
         )
       ) {
         setMessage(
-          "Please complete colour, fabric, size and selling price for every variation."
+          "Please complete colour, size and selling price for every variation."
         );
         setBusy(false);
         return;
@@ -342,10 +347,13 @@ export default function Admin() {
         compareAtPrice: Number(form.compareAtPrice || 0),
         stock: Number(form.stock || 0),
         variations: form.variations.map((v) => ({
-          ...v,
+          color: v.color.trim(),
+          size: v.size.trim(),
           price: Number(v.price),
           compareAtPrice: Number(v.compareAtPrice || 0),
           stock: Number(v.stock || 0),
+          image: v.image || "",
+          sku: v.sku || "",
           isActive: v.isActive !== false
         }))
       };
@@ -1130,16 +1138,17 @@ export default function Admin() {
                     })
                   }
                 >
-                  {[
-                    "Sarees",
-                    "Dupattas",
-                    "Banarasi",
-                    "Kanchipuram",
-                    "Paithani",
+                  {
+                  [
+                    "Bridal Dupatta",
                     "Bandhani",
-                    "Designer"
+                    "Designer Dupatta",
+                    "Floral Dupatta",
+                    "White Embroidery",
+                    "Red Net Dupatta",
+                    "Party Wear"
                   ].map((x) => (
-                    <option key={x}>{x}</option>
+                    <option key={x} value={x}>{x}</option>
                   ))}
                 </select>
               </label>
@@ -1220,8 +1229,7 @@ export default function Admin() {
                 <div>
                   <h3>Product Variations</h3>
                   <p>
-                    Add different colours, fabrics, sizes, prices,
-                    stock quantities and images for this product.
+                    Add different colours, sizes, prices, stock quantities and images for this product.
                   </p>
                 </div>
 
@@ -1240,8 +1248,7 @@ export default function Admin() {
                   <Package size={30} />
                   <p>No variations added yet.</p>
                   <small>
-                    Click "Add Variation" to add colour, fabric,
-                    size and price options.
+                    Click "Add Variation" to add colour, size and price options.
                   </small>
                 </div>
               ) : (
@@ -1270,18 +1277,6 @@ export default function Admin() {
                           placeholder="Example: Royal Pink"
                           onChange={(e) =>
                             updateVariation(index, "color", e.target.value)
-                          }
-                        />
-                      </label>
-
-                      <label>
-                        Fabric *
-                        <input
-                          required
-                          value={variation.fabric}
-                          placeholder="Example: Silk"
-                          onChange={(e) =>
-                            updateVariation(index, "fabric", e.target.value)
                           }
                         />
                       </label>
@@ -1391,7 +1386,7 @@ export default function Admin() {
                         <img
                           className="variation-admin-preview"
                           src={imageUrl(variation.image)}
-                          alt={`${variation.color} ${variation.fabric}`}
+                          alt={`${variation.color} ${variation.size}`}
                         />
                       </div>
                     )}
