@@ -75,23 +75,13 @@ export default function App() {
         {/* NEW ARRIVALS */}
         <Route
           path="/new-arrivals"
-          element={
-            <Navigate
-              to="/products?collection=New%20Arrivals"
-              replace
-            />
-          }
+          element={<Products />}
         />
 
         {/* BEST SELLERS */}
         <Route
           path="/best-sellers"
-          element={
-            <Navigate
-              to="/products?collection=Best%20Sellers"
-              replace
-            />
-          }
+          element={<Products />}
         />
 
         {/* PRODUCT DETAILS */}
