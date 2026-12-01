@@ -6,6 +6,7 @@ import { protect, adminOnly } from "../middleware/auth.js";
 
 const router = Router();
 
+// CREATE SLUG
 const slugify = (value = "") =>
   value
     .toLowerCase()
@@ -13,7 +14,8 @@ const slugify = (value = "") =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
 
-// Convert and validate product variations
+// PREPARE AND VALIDATE PRODUCT VARIATIONS
+// Fabric is removed from individual variations.
 const prepareVariations = (variations) => {
   if (variations === undefined) return undefined;
 
@@ -23,12 +25,11 @@ const prepareVariations = (variations) => {
 
   return variations.map((variation, index) => {
     const color = String(variation.color || "").trim();
-    const fabric = String(variation.fabric || "").trim();
     const size = String(variation.size || "").trim();
 
-    if (!color || !fabric || !size) {
+    if (!color || !size) {
       throw new Error(
-        `Variation ${index + 1}: Colour, fabric and size are required.`
+        `Variation ${index + 1}: Colour and size are required.`
       );
     }
 
@@ -60,7 +61,6 @@ const prepareVariations = (variations) => {
     return {
       ...(variation._id ? { _id: variation._id } : {}),
       color,
-      fabric,
       size,
       price: Number(variation.price),
       compareAtPrice,
@@ -72,16 +72,17 @@ const prepareVariations = (variations) => {
   });
 };
 
-// Prepare product data
+// PREPARE PRODUCT DATA
 const prepareProductData = (body, isUpdate = false) => {
   const data = { ...body };
 
-  // Never accept a client-supplied slug on update.
+  // Remove database-managed fields
   delete data._id;
   delete data.__v;
   delete data.createdAt;
   delete data.updatedAt;
 
+  // Convert product price
   if (data.price !== undefined) {
     data.price = Number(data.price);
   }
@@ -94,6 +95,7 @@ const prepareProductData = (body, isUpdate = false) => {
     data.stock = Number(data.stock || 0);
   }
 
+  // Prepare variations without fabric
   if (data.variations !== undefined) {
     data.variations = prepareVariations(data.variations);
   }
@@ -193,12 +195,14 @@ router.get("/:id", async (req, res) => {
       });
     }
 
-    // Do not show inactive variations to customers
+    // Hide inactive variations from customers
     const customerProduct = product.toObject();
 
     customerProduct.variations = (
       customerProduct.variations || []
-    ).filter((variation) => variation.isActive !== false);
+    ).filter(
+      (variation) => variation.isActive !== false
+    );
 
     res.json({
       product: customerProduct

@@ -1,13 +1,10 @@
 
 import mongoose from "mongoose";
 
+// PRODUCT VARIATION SCHEMA
+// Fabric removed from individual variations
 const variationSchema = new mongoose.Schema({
   color: {
-    type: String,
-    required: true,
-    trim: true
-  },
-  fabric: {
     type: String,
     required: true,
     trim: true
@@ -47,6 +44,7 @@ const variationSchema = new mongoose.Schema({
   }
 }, { timestamps: true });
 
+// MAIN PRODUCT SCHEMA
 const productSchema = new mongoose.Schema({
   name: {
     type: String,
@@ -84,17 +82,20 @@ const productSchema = new mongoose.Schema({
     required: true
   },
   images: [{ type: String }],
+
+  // Main product fabric remains available
   fabric: {
     type: String,
     default: ""
   },
+
   stock: {
     type: Number,
     default: 0,
     min: 0
   },
 
-  // NEW: Product variations
+  // PRODUCT VARIATIONS
   variations: {
     type: [variationSchema],
     default: []
