@@ -1,3 +1,4 @@
+
 import "./Products.css";
 import React, { useEffect, useState } from "react";
 import { useSearchParams, useParams, useNavigate, Link } from "react-router-dom";
@@ -32,36 +33,27 @@ const categoryAliases = {
     "bridal-dupattas",
     "bridal-collection",
   ],
-
-  bandhani: [
-    "bandhani",
-    "bandhani-dupatta",
-  ],
-
+  bandhani: ["bandhani", "bandhani-dupatta"],
   "designer-dupatta": [
     "designer-dupatta",
     "designer",
     "designer-dupattas",
   ],
-
   "floral-dupatta": [
     "floral-dupatta",
     "floral",
     "floral-dupattas",
   ],
-
   "white-embroidery": [
     "white-embroidery",
     "white-embroidered-dupatta",
     "white-dupatta",
   ],
-
   "red-net-dupatta": [
     "red-net-dupatta",
     "red-net",
     "red-dupatta",
   ],
-
   "party-wear": [
     "party-wear",
     "partywear",
@@ -69,18 +61,16 @@ const categoryAliases = {
   ],
 };
 
-const normalizeSlug = (value = "") => {
-  return value
+const normalizeSlug = (value = "") =>
+  value
     .toString()
     .toLowerCase()
     .trim()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
-};
 
-const getCategorySlug = (categoryName = "") => {
-  return categorySlugMap[categoryName] || normalizeSlug(categoryName);
-};
+const getCategorySlug = (categoryName = "") =>
+  categorySlugMap[categoryName] || normalizeSlug(categoryName);
 
 const getCategoryName = (slug = "") => {
   const normalizedSlug = normalizeSlug(slug);
@@ -116,12 +106,12 @@ export default function Products() {
   const search = params.get("search") || "";
   const collection = params.get("collection") || "";
 
-  // Get category from URL
+  // Read category from URL
   const urlCategory = routeCategory
     ? getCategoryName(routeCategory)
     : params.get("category") || "";
 
-  // Update selected category whenever URL changes
+  // Update category when URL changes
   useEffect(() => {
     setCategory(urlCategory);
   }, [urlCategory]);
@@ -140,22 +130,27 @@ export default function Products() {
           query.search = search;
         }
 
-        if (
-          collection === "Best Sellers" ||
-          collection === "New Arrivals"
-        ) {
+        // Best Sellers are featured products
+        if (collection === "Best Sellers") {
+          query.featured = "true";
+        } else if (collection === "New Arrivals") {
           query.collection = collection;
         }
 
-        // IMPORTANT:
-        // Category is filtered on frontend so category slug
-        // and database category variations do not cause issues.
         const response = await api.get("/products", {
           params: query,
         });
 
         if (isMounted) {
-          setProducts(response.data.products || []);
+          const fetchedProducts = response.data.products || [];
+
+          const activeProducts = fetchedProducts.filter(
+            (product) =>
+              product.isActive !== false &&
+              product.active !== false
+          );
+
+          setProducts(activeProducts);
         }
       } catch (error) {
         console.error("Failed to load products:", error);
@@ -178,9 +173,9 @@ export default function Products() {
   }, [search, collection]);
 
   // Filter products by category
-  const filteredProducts = products.filter((product) => {
-    return matchesCategory(product.category, category);
-  });
+  const filteredProducts = products.filter((product) =>
+    matchesCategory(product.category, category)
+  );
 
   // Sort products
   const visible = [...filteredProducts].sort((a, b) => {
@@ -203,7 +198,7 @@ export default function Products() {
     ? `Search: ${search}`
     : collection || category || "All Collections";
 
-  // Category selection
+  // Category navigation
   const handleCategoryChange = (selectedCategory) => {
     setCategory(selectedCategory);
 
@@ -213,13 +208,11 @@ export default function Products() {
     }
 
     const slug = getCategorySlug(selectedCategory);
-
     navigate(`/collections/${slug}`);
   };
 
   return (
     <main className="catalog-page section-pad container">
-
       {/* PAGE HEADING */}
       <div className="catalog-heading">
         <span className="eyebrow">
@@ -241,7 +234,6 @@ export default function Products() {
 
       {/* CATEGORY FILTER + SORT */}
       <div className="catalog-toolbar">
-
         <div className="category-filters">
           {categories.map((c) => {
             const active =
@@ -263,19 +255,10 @@ export default function Products() {
           value={sort}
           onChange={(e) => setSort(e.target.value)}
         >
-          <option value="newest">
-            Sort: Newest
-          </option>
-
-          <option value="low">
-            Price: Low to High
-          </option>
-
-          <option value="high">
-            Price: High to Low
-          </option>
+          <option value="newest">Sort: Newest</option>
+          <option value="low">Price: Low to High</option>
+          <option value="high">Price: High to Low</option>
         </select>
-
       </div>
 
       {/* PRODUCTS */}
@@ -284,7 +267,6 @@ export default function Products() {
           Loading collection...
         </p>
       ) : visible.length > 0 ? (
-
         <div className="product-grid">
           {visible.map((product) => (
             <ProductCard
@@ -293,9 +275,7 @@ export default function Products() {
             />
           ))}
         </div>
-
       ) : (
-
         <div className="empty-state">
           <h2>No pieces found just yet</h2>
 
@@ -307,13 +287,10 @@ export default function Products() {
               : "Try another category or explore all collections."}
           </p>
 
-          <button
-            onClick={() => handleCategoryChange("")}
-          >
+          <button onClick={() => handleCategoryChange("")}>
             Explore All Collections
           </button>
         </div>
-
       )}
 
       {/* MORE COLLECTIONS */}
@@ -340,7 +317,6 @@ export default function Products() {
           </Link>
         </div>
       </section>
-
     </main>
   );
 }

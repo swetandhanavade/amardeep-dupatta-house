@@ -84,11 +84,10 @@ export default function App() {
           element={<Products />}
         />
 
-        {/* PRODUCT DETAILS */}
         <Route
-          path="/product/:id"
-          element={<ProductDetails />}
-        />
+  path="/product/:slug"
+  element={<ProductDetails />}
+/>
 
         {/* CART */}
         <Route

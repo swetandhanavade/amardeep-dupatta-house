@@ -8,7 +8,7 @@ import api, { imageUrl } from "../api";
 import { useStore } from "../context/StoreContext";
 
 export default function ProductDetails() {
-  const { id } = useParams();
+  const { slug } = useParams();
 
   const [product, setProduct] = useState(null);
   const [related, setRelated] = useState([]);
@@ -31,7 +31,7 @@ export default function ProductDetails() {
     setRelated([]);
     setSelectedVariationId("");
 
-    api.get(`/products/${id}`)
+    api.get(`/products/slug/${slug}`)
       .then(r => {
         const currentProduct = r.data.product;
         setProduct(currentProduct);
@@ -49,7 +49,7 @@ export default function ProductDetails() {
           .then(list => {
             setRelated(
               (list.data.products || [])
-                .filter(p => p._id !== id)
+                .filter(p => p._id !== product._id)
                 .slice(0, 4)
             );
           })
@@ -58,7 +58,8 @@ export default function ProductDetails() {
       .catch(() => {
         setError("This product could not be found.");
       });
-  }, [id]);
+    }, [slug]);
+
 
   if (error) {
     return (
