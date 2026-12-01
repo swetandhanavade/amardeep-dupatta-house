@@ -1,4 +1,3 @@
-
 import React, { useEffect } from "react";
 import {
   Routes,
@@ -58,6 +57,12 @@ export default function App() {
         {/* COLLECTIONS */}
         <Route
           path="/collections"
+          element={<Products />}
+        />
+
+        {/* CATEGORY COLLECTION URL */}
+        <Route
+          path="/collections/:category"
           element={<Products />}
         />
 

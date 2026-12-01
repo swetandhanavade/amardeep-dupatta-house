@@ -45,16 +45,24 @@ export default function Header() {
   };
 
   const openCategory = (category) => {
-    if (category === "All Collections") {
-      navigate("/collections");
-    } else {
-      navigate(
-        `/collections?category=${encodeURIComponent(category)}`
-      );
-    }
-
-    closeMenu();
+  const categorySlugs = {
+    "Bridal Dupatta": "bridal-dupatta",
+    "Bandhani": "bandhani",
+    "Designer Dupatta": "designer-dupatta",
+    "Floral Dupatta": "floral-dupatta",
+    "White Embroidery": "white-embroidery",
+    "Red Net Dupatta": "red-net-dupatta",
+    "Party Wear": "party-wear"
   };
+
+  if (category === "All Collections") {
+    navigate("/collections");
+  } else {
+    navigate(`/collections/${categorySlugs[category]}`);
+  }
+
+  closeMenu();
+};
 
   return (
     <>
