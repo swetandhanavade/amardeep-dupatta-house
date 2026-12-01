@@ -1,6 +1,11 @@
+
 import "./Products.css";
 import React, { useEffect, useState } from "react";
+<<<<<<< HEAD
 import { useSearchParams, useParams, useNavigate, Link } from "react-router-dom";
+=======
+import { useSearchParams, Link } from "react-router-dom";
+>>>>>>> e72afc6 (Updated project code)
 import api from "../api";
 import ProductCard from "../components/ProductCard";
 
@@ -105,17 +110,29 @@ const matchesCategory = (productCategory, selectedCategory) => {
 
 export default function Products() {
   const [params] = useSearchParams();
+<<<<<<< HEAD
   const { category: routeCategory } = useParams();
   const navigate = useNavigate();
 
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [category, setCategory] = useState("");
+=======
+
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const [category, setCategory] = useState(
+    params.get("category") || ""
+  );
+
+>>>>>>> e72afc6 (Updated project code)
   const [sort, setSort] = useState("newest");
 
   const search = params.get("search") || "";
   const collection = params.get("collection") || "";
 
+<<<<<<< HEAD
   // Get category from URL
   const urlCategory = routeCategory
     ? getCategoryName(routeCategory)
@@ -190,6 +207,77 @@ export default function Products() {
 
     if (sort === "high") {
       return Number(b.price || 0) - Number(a.price || 0);
+=======
+  useEffect(() => {
+    setCategory(params.get("category") || "");
+  }, [params]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const fetchProducts = async () => {
+      try {
+        setLoading(true);
+
+        const query = {};
+
+        if (category) query.category = category;
+        if (search) query.search = search;
+
+        // Apply collection filtering
+        if (collection && collection !== "All Collections") {
+          if (collection === "Best Sellers") {
+            query.featured = "true";
+          } else {
+            query.collection = collection;
+          }
+        }
+
+        const response = await api.get("/products", {
+          params: query
+        });
+
+        if (!cancelled) {
+          const fetchedProducts = response.data.products || [];
+
+          // Do not display inactive products
+          const activeProducts = fetchedProducts.filter(
+            product =>
+              product.isActive !== false &&
+              product.active !== false
+          );
+
+          setProducts(activeProducts);
+        }
+
+      } catch (error) {
+        console.error("Products loading error:", error);
+
+        if (!cancelled) {
+          setProducts([]);
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchProducts();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [category, search, collection]);
+
+  const visible = [...products].sort((a, b) => {
+    if (sort === "low") {
+      return a.price - b.price;
+    }
+
+    if (sort === "high") {
+      return b.price - a.price;
+>>>>>>> e72afc6 (Updated project code)
     }
 
     return (
@@ -198,11 +286,15 @@ export default function Products() {
     );
   });
 
+<<<<<<< HEAD
   // Page title
+=======
+>>>>>>> e72afc6 (Updated project code)
   const title = search
     ? `Search: ${search}`
     : collection || category || "All Collections";
 
+<<<<<<< HEAD
   // Category selection
   const handleCategoryChange = (selectedCategory) => {
     setCategory(selectedCategory);
@@ -221,6 +313,11 @@ export default function Products() {
     <main className="catalog-page section-pad container">
 
       {/* PAGE HEADING */}
+=======
+  return (
+    <main className="catalog-page section-pad container">
+
+>>>>>>> e72afc6 (Updated project code)
       <div className="catalog-heading">
         <span className="eyebrow">
           AMARDEEP DUPATTA HOUSE
@@ -233,12 +330,16 @@ export default function Products() {
             ? "Our most-loved designs, selected by customers."
             : collection === "New Arrivals"
             ? "Fresh designs and the latest additions to our collection."
+<<<<<<< HEAD
             : category
             ? `Explore our beautiful ${category} collection.`
+=======
+>>>>>>> e72afc6 (Updated project code)
             : "Explore traditional, designer and embroidered dupattas."}
         </p>
       </div>
 
+<<<<<<< HEAD
       {/* CATEGORY FILTER + SORT */}
       <div className="catalog-toolbar">
 
@@ -257,10 +358,34 @@ export default function Products() {
               </button>
             );
           })}
+=======
+      <div className="catalog-toolbar">
+
+        <div className="category-filters">
+          {[
+            "",
+            "Bridal Dupatta",
+            "Bandhani",
+            "Designer Dupatta",
+            "Floral Dupatta",
+            "White Embroidery",
+            "Red Net Dupatta",
+            "Party Wear"
+          ].map(c => (
+            <button
+              className={category === c ? "active" : ""}
+              key={c || "all"}
+              onClick={() => setCategory(c)}
+            >
+              {c || "ALL"}
+            </button>
+          ))}
+>>>>>>> e72afc6 (Updated project code)
         </div>
 
         <select
           value={sort}
+<<<<<<< HEAD
           onChange={(e) => setSort(e.target.value)}
         >
           <option value="newest">
@@ -274,11 +399,21 @@ export default function Products() {
           <option value="high">
             Price: High to Low
           </option>
+=======
+          onChange={e => setSort(e.target.value)}
+        >
+          <option value="newest">Sort: Newest</option>
+          <option value="low">Price: Low to High</option>
+          <option value="high">Price: High to Low</option>
+>>>>>>> e72afc6 (Updated project code)
         </select>
 
       </div>
 
+<<<<<<< HEAD
       {/* PRODUCTS */}
+=======
+>>>>>>> e72afc6 (Updated project code)
       {loading ? (
         <p className="notice">
           Loading collection...
@@ -286,7 +421,11 @@ export default function Products() {
       ) : visible.length > 0 ? (
 
         <div className="product-grid">
+<<<<<<< HEAD
           {visible.map((product) => (
+=======
+          {visible.map(product => (
+>>>>>>> e72afc6 (Updated project code)
             <ProductCard
               key={product._id}
               product={product}
@@ -302,6 +441,7 @@ export default function Products() {
           <p>
             {collection === "Best Sellers"
               ? "Mark products as Featured in the admin panel to show them here."
+<<<<<<< HEAD
               : category
               ? `No products found in ${category}. Try another collection.`
               : "Try another category or explore all collections."}
@@ -312,11 +452,22 @@ export default function Products() {
           >
             Explore All Collections
           </button>
+=======
+              : "Try another category or explore all collections."}
+          </p>
+
+          <Link to="/products">
+            Explore All Collections
+          </Link>
+>>>>>>> e72afc6 (Updated project code)
         </div>
 
       )}
 
+<<<<<<< HEAD
       {/* MORE COLLECTIONS */}
+=======
+>>>>>>> e72afc6 (Updated project code)
       <section className="more-collections">
         <span className="eyebrow">
           KEEP EXPLORING
@@ -335,7 +486,11 @@ export default function Products() {
             Best Sellers ↗
           </Link>
 
+<<<<<<< HEAD
           <Link to="/collections">
+=======
+          <Link to="/products">
+>>>>>>> e72afc6 (Updated project code)
             All Collections ↗
           </Link>
         </div>
@@ -343,4 +498,8 @@ export default function Products() {
 
     </main>
   );
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> e72afc6 (Updated project code)
