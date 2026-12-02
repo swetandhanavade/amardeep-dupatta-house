@@ -1,4 +1,6 @@
+
 import React, { useEffect } from "react";
+
 import {
   Routes,
   Route,
@@ -23,11 +25,16 @@ import AdminLogin from "./pages/AdminLogin";
 import About from "./pages/About";
 import Contact from "./pages/Contact";
 
+// SCROLL TO TOP
 function ScrollToTop() {
   const { pathname } = useLocation();
 
   useEffect(() => {
-    window.scrollTo(0, 0);
+    window.scrollTo({
+      top: 0,
+      left: 0,
+      behavior: "auto"
+    });
   }, [pathname]);
 
   return null;
@@ -36,7 +43,7 @@ function ScrollToTop() {
 export default function App() {
   const location = useLocation();
 
-  // Hide customer header and footer on all admin pages
+  // HIDE CUSTOMER HEADER AND FOOTER ON ADMIN PAGES
   const isAdmin = location.pathname.startsWith("/admin");
 
   return (
@@ -60,7 +67,7 @@ export default function App() {
           element={<Products />}
         />
 
-        {/* CATEGORY COLLECTION URL */}
+        {/* CATEGORY COLLECTION */}
         <Route
           path="/collections/:category"
           element={<Products />}
@@ -84,10 +91,11 @@ export default function App() {
           element={<Products />}
         />
 
+        {/* PRODUCT DETAILS - SEO FRIENDLY URL */}
         <Route
-  path="/product/:slug"
-  element={<ProductDetails />}
-/>
+          path="/product/:slug"
+          element={<ProductDetails />}
+        />
 
         {/* CART */}
         <Route
@@ -143,32 +151,33 @@ export default function App() {
           element={<Contact />}
         />
 
-        {/* ================================= */}
-        {/* ADMIN ROUTES */}
-        {/* ================================= */}
-
-        {/* SEPARATE ADMIN LOGIN */}
+        {/* ADMIN LOGIN */}
         <Route
           path="/admin/login"
           element={<AdminLogin />}
         />
 
-        {/* ADMIN DASHBOARD AND OTHER ADMIN PAGES */}
+        {/* ADMIN DASHBOARD */}
         <Route
           path="/admin/*"
           element={<Admin />}
         />
 
-        {/* 404 PAGE */}
+        {/* 404 */}
         <Route
           path="*"
           element={
             <main className="empty-state">
+
               <h1>Page not found</h1>
 
-              <a href="/" className="btn btn-dark">
+              <a
+                href="/"
+                className="btn btn-dark"
+              >
                 Return home
               </a>
+
             </main>
           }
         />

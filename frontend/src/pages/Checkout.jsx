@@ -1,14 +1,409 @@
+
 import "./Checkout.css";
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import {
+  MapPin,
+  Tag,
+  ShoppingBag,
+  CheckCircle
+} from "lucide-react";
+
 import api from "../api";
 import { useStore } from "../context/StoreContext";
+
 export default function Checkout() {
- const {cart,cartTotal,setCart,user}=useStore(); const navigate=useNavigate();
- const [form,setForm]=useState({customerName:user?.name||"",email:user?.email||"",phone:user?.phone||"",address:"",city:"",pincode:""});
- const [error,setError]=useState(""); const [busy,setBusy]=useState(false);
- const change=e=>setForm({...form,[e.target.name]:e.target.value});
- const submit=async e=>{e.preventDefault();setError("");setBusy(true);try{const r=await api.post("/orders",{...form,items:cart.map(p=>({product:p._id,quantity:p.quantity}))});setCart([]);navigate("/order-success",{state:{orderId:r.data.order._id}});}catch(e){setError(e.response?.data?.message||"Unable to place order. Please try again.");}finally{setBusy(false);}};
- if(!cart.length)return <div className="empty-state"><h2>Your bag is empty.</h2><button className="btn btn-dark" onClick={()=>navigate("/products")}>SHOP COLLECTION</button></div>;
- return <main className="container section-pad checkout-page"><span className="eyebrow">ALMOST YOURS</span><h1>Delivery details</h1><div className="checkout-layout"><form className="checkout-form" onSubmit={submit}><h3>Where should we send your order?</h3>{[["customerName","Full name"],["email","Email address"],["phone","Phone number"],["address","Full delivery address"],["city","City"],["pincode","PIN code"]].map(([name,label])=><label key={name}>{label}<input required name={name} value={form[name]} onChange={change} type={name==="email"?"email":"text"}/></label>)}<div className="payment-choice"><b>Payment method</b><p>Cash on Delivery / Manual confirmation</p></div>{error&&<p className="error-text">{error}</p>}<button disabled={busy} className="btn btn-dark full-btn">{busy?"PLACING ORDER...": "PLACE ORDER · ₹"+cartTotal.toLocaleString("en-IN")}</button></form><aside className="cart-summary"><h3>Your order</h3>{cart.map(p=><div key={p._id}><span>{p.name} × {p.quantity}</span><b>₹{(p.price*p.quantity).toLocaleString("en-IN")}</b></div>)}<hr/><div className="summary-total"><b>Total</b><b>₹{cartTotal.toLocaleString("en-IN")}</b></div></aside></div></main>;
+  const {
+    cart,
+    cartTotal,
+    setCart,
+    user
+  } = useStore();
+
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  // Coupon information received from Cart page
+  const couponCode = location.state?.couponCode || null;
+
+  const subtotal = Number(cartTotal) || 0;
+
+  // Discount received from Cart page
+  const discountAmount = Math.min(
+    Math.max(0, Number(location.state?.discountAmount) || 0),
+    subtotal
+  );
+
+  // Estimated total
+  const estimatedTotal = Math.max(
+    0,
+    Math.round((subtotal - discountAmount) * 100) / 100
+  );
+
+  const [form, setForm] = useState({
+    customerName: user?.name || "",
+    email: user?.email || "",
+    phone: user?.phone || "",
+    address: "",
+    city: "",
+    pincode: ""
+  });
+
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  // Handle input changes
+  const change = (e) => {
+    const { name, value } = e.target;
+
+    setForm((previous) => ({
+      ...previous,
+      [name]: value
+    }));
+  };
+
+  // Place order
+  const submit = async (e) => {
+    e.preventDefault();
+
+    setError("");
+
+    if (!cart || cart.length === 0) {
+      setError("Your shopping bag is empty.");
+      return;
+    }
+
+    setBusy(true);
+
+    try {
+      const response = await api.post("/orders", {
+        ...form,
+
+        items: cart.map((product) => ({
+          product: product._id,
+          quantity: product.quantity
+        })),
+
+        // Backend verifies this coupon again
+        couponCode
+      });
+
+      const order = response.data.order;
+
+      if (!order?._id) {
+        throw new Error("Order confirmation was not received.");
+      }
+
+      // Clear cart after successful order
+      setCart([]);
+
+      // Navigate to success page
+      navigate("/order-success", {
+        state: {
+          orderId: order._id,
+          subtotal: order.subtotal,
+          discountAmount: order.discountAmount,
+          couponCode: order.couponCode,
+          total: order.total,
+          paymentMethod: order.paymentMethod
+        }
+      });
+
+    } catch (err) {
+      console.error("Checkout error:", err);
+
+      setError(
+        err.response?.data?.message ||
+        err.message ||
+        "Unable to place order. Please try again."
+      );
+
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Empty cart
+  if (!cart || cart.length === 0) {
+    return (
+      <main className="container section-pad">
+        <div className="empty-state">
+          <ShoppingBag size={45} />
+
+          <h2>Your bag is empty.</h2>
+
+          <p>
+            Discover something beautiful for your collection.
+          </p>
+
+          <button
+            type="button"
+            className="btn btn-dark"
+            onClick={() => navigate("/products")}
+          >
+            SHOP COLLECTION
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="container section-pad checkout-page">
+
+      <span className="eyebrow">ALMOST YOURS</span>
+
+      <h1>Delivery details</h1>
+
+      <div className="checkout-layout">
+
+        {/* DELIVERY FORM */}
+        <form
+          className="checkout-form"
+          onSubmit={submit}
+        >
+
+          <div className="checkout-heading">
+            <MapPin size={21} />
+
+            <h3>Where should we send your order?</h3>
+          </div>
+
+          <label>
+            Full name
+
+            <input
+              type="text"
+              name="customerName"
+              placeholder="Enter your full name"
+              value={form.customerName}
+              onChange={change}
+              required
+            />
+          </label>
+
+          <label>
+            Email address
+
+            <input
+              type="email"
+              name="email"
+              placeholder="Enter your email"
+              value={form.email}
+              onChange={change}
+              required
+            />
+          </label>
+
+          <label>
+            Phone number
+
+            <input
+              type="tel"
+              name="phone"
+              placeholder="Enter your phone number"
+              value={form.phone}
+              onChange={change}
+              required
+            />
+          </label>
+
+          <label>
+            Full delivery address
+
+            <textarea
+              name="address"
+              placeholder="House number, street, area..."
+              value={form.address}
+              onChange={change}
+              rows={3}
+              required
+            />
+          </label>
+
+          <div className="checkout-form-row">
+
+            <label>
+              City
+
+              <input
+                type="text"
+                name="city"
+                placeholder="Enter city"
+                value={form.city}
+                onChange={change}
+                required
+              />
+            </label>
+
+            <label>
+              PIN code
+
+              <input
+                type="text"
+                name="pincode"
+                placeholder="Enter PIN code"
+                value={form.pincode}
+                onChange={change}
+                required
+              />
+            </label>
+
+          </div>
+
+          {/* PAYMENT METHOD */}
+          <div className="payment-choice">
+
+            <h3>Payment method</h3>
+
+            <div className="payment-option">
+              <CheckCircle size={19} />
+
+              <div>
+                <strong>Cash on Delivery</strong>
+
+                <p>
+                  Pay when your order is delivered.
+                </p>
+              </div>
+            </div>
+
+          </div>
+
+          {/* ERROR */}
+          {error && (
+            <div className="checkout-error">
+              {error}
+            </div>
+          )}
+
+          {/* PLACE ORDER */}
+          <button
+            type="submit"
+            disabled={busy}
+            className="btn btn-dark full-btn checkout-submit-btn"
+          >
+            {busy
+              ? "PLACING YOUR ORDER..."
+              : `PLACE ORDER · ₹${estimatedTotal.toLocaleString("en-IN")}`
+            }
+          </button>
+
+          <p className="checkout-secure-note">
+            Your order total will be verified securely before confirmation.
+          </p>
+
+        </form>
+
+        {/* ORDER SUMMARY */}
+        <aside className="cart-summary checkout-summary">
+
+          <h3>Your order</h3>
+
+          {/* PRODUCTS */}
+          <div className="checkout-products">
+
+            {cart.map((product) => {
+              const price = Number(product.price) || 0;
+              const quantity = Number(product.quantity) || 1;
+
+              return (
+                <div
+                  className="checkout-product-row"
+                  key={product.cartItemId || product._id}
+                >
+
+                  <div className="checkout-product-info">
+                    <span>{product.name}</span>
+
+                    <small>
+                      Quantity: {quantity}
+                    </small>
+                  </div>
+
+                  <strong>
+                    ₹{(price * quantity).toLocaleString("en-IN")}
+                  </strong>
+
+                </div>
+              );
+            })}
+
+          </div>
+
+          <hr />
+
+          {/* SUBTOTAL */}
+          <div className="summary-line">
+            <span>Subtotal</span>
+
+            <strong>
+              ₹{subtotal.toLocaleString("en-IN")}
+            </strong>
+          </div>
+
+          {/* COUPON */}
+          {couponCode && (
+            <div className="checkout-applied-coupon">
+
+              <div className="checkout-coupon-title">
+                <Tag size={17} />
+
+                <span>
+                  Coupon applied
+                </span>
+              </div>
+
+              <strong>{couponCode}</strong>
+
+            </div>
+          )}
+
+          {/* DISCOUNT */}
+          {discountAmount > 0 && (
+            <div className="summary-line checkout-discount-line">
+
+              <span>Coupon discount</span>
+
+              <strong>
+                - ₹{discountAmount.toLocaleString("en-IN")}
+              </strong>
+
+            </div>
+          )}
+
+          {/* SHIPPING */}
+          <div className="summary-line">
+            <span>Shipping</span>
+
+            <strong>Calculated at checkout</strong>
+          </div>
+
+          <hr />
+
+          {/* FINAL TOTAL */}
+          <div className="summary-line summary-total">
+
+            <strong>Final total</strong>
+
+            <strong className="checkout-final-price">
+              ₹{estimatedTotal.toLocaleString("en-IN")}
+            </strong>
+
+          </div>
+
+          {discountAmount > 0 && (
+            <div className="checkout-savings">
+              <CheckCircle size={16} />
+
+              You saved ₹{discountAmount.toLocaleString("en-IN")}!
+            </div>
+          )}
+
+        </aside>
+
+      </div>
+
+    </main>
+  );
 }

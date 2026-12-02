@@ -14,6 +14,26 @@ const slugify = (value = "") =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
 
+// GENERATE UNIQUE SLUG
+const generateUniqueSlug = async (name, excludeId = null) => {
+  const baseSlug = slugify(name) || "product";
+
+  let slug = baseSlug;
+  let counter = 1;
+
+  while (
+    await Product.findOne({
+      slug,
+      ...(excludeId ? { _id: { $ne: excludeId } } : {})
+    })
+  ) {
+    slug = `${baseSlug}-${counter}`;
+    counter++;
+  }
+
+  return slug;
+};
+
 // PREPARE PRODUCT VARIATIONS
 const prepareVariations = (variations) => {
   if (variations === undefined) return undefined;
@@ -81,10 +101,7 @@ const prepareProductData = (body, isUpdate = false) => {
   delete data.__v;
   delete data.createdAt;
   delete data.updatedAt;
-
-  if (isUpdate) {
-    delete data.slug;
-  }
+  delete data.slug;
 
   if (data.price !== undefined) {
     data.price = Number(data.price);
@@ -113,14 +130,10 @@ const prepareProductData = (body, isUpdate = false) => {
   return data;
 };
 
-// FORMAT CUSTOMER PRODUCT
-// Do not hide inactive products or variations.
-const formatCustomerProduct = (product) => {
-  return product.toObject();
-};
+// FORMAT PRODUCT
+const formatCustomerProduct = (product) => product.toObject();
 
-// GET ALL PRODUCTS FOR CLIENT
-// No active/isActive filter: show every product.
+// GET ALL PRODUCTS
 router.get("/", async (req, res) => {
   try {
     const filter = {};
@@ -186,7 +199,7 @@ router.get("/admin/all", protect, adminOnly, async (req, res) => {
   }
 });
 
-// GET SINGLE PRODUCT BY SLUG OR MONGODB ID
+// GET PRODUCT BY SLUG OR OLD MONGODB ID
 router.get("/slug/:slug", async (req, res) => {
   try {
     const value = req.params.slug;
@@ -195,11 +208,11 @@ router.get("/slug/:slug", async (req, res) => {
       slug: value
     });
 
+    // Support old MongoDB ID URLs
     if (!product && mongoose.Types.ObjectId.isValid(value)) {
       product = await Product.findById(value);
     }
 
-    // No active status restriction
     if (!product) {
       return res.status(404).json({
         message: "Product not found."
@@ -210,7 +223,7 @@ router.get("/slug/:slug", async (req, res) => {
       product: formatCustomerProduct(product)
     });
   } catch (error) {
-    console.error("Product slug/ID loading error:", error);
+    console.error("Product loading error:", error);
 
     res.status(500).json({
       message: "Could not load product."
@@ -218,7 +231,7 @@ router.get("/slug/:slug", async (req, res) => {
   }
 });
 
-// GET SINGLE PRODUCT BY ID
+// GET PRODUCT BY ID
 router.get("/:id", async (req, res) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
@@ -265,9 +278,7 @@ router.post("/", protect, adminOnly, async (req, res) => {
       });
     }
 
-    const slug = `${slugify(body.name)}-${Date.now()
-      .toString()
-      .slice(-6)}`;
+    const slug = await generateUniqueSlug(body.name);
 
     const product = await Product.create({
       ...body,
@@ -297,6 +308,13 @@ router.put("/:id", protect, adminOnly, async (req, res) => {
     }
 
     const body = prepareProductData(req.body, true);
+
+    if (body.name) {
+      body.slug = await generateUniqueSlug(
+        body.name,
+        req.params.id
+      );
+    }
 
     const product = await Product.findByIdAndUpdate(
       req.params.id,

@@ -9,7 +9,6 @@ import React, {
 
 const StoreContext = createContext(null);
 
-// Safely read data from localStorage
 const readStorage = (key, fallback) => {
   try {
     const saved = localStorage.getItem(key);
@@ -17,6 +16,11 @@ const readStorage = (key, fallback) => {
   } catch {
     return fallback;
   }
+};
+
+// Get unique cart item ID
+const getCartItemId = (item) => {
+  return item.cartItemId || `${item._id}_default`;
 };
 
 export function StoreProvider({ children }) {
@@ -32,19 +36,20 @@ export function StoreProvider({ children }) {
     readStorage("amardeep_user", null)
   );
 
-  // Save cart and wishlist
+  // Save cart
   useEffect(() => {
     localStorage.setItem("amardeep_cart", JSON.stringify(cart));
   }, [cart]);
 
+  // Save wishlist
   useEffect(() => {
     localStorage.setItem("amardeep_wishlist", JSON.stringify(wishlist));
   }, [wishlist]);
 
-  // Add product or selected variation to cart
+  // ADD TO CART
   const addToCart = (product) => {
     if (!product?._id) {
-      console.error("Cannot add product: product ID is missing.");
+      console.error("Product ID is missing.");
       return;
     }
 
@@ -55,21 +60,18 @@ export function StoreProvider({ children }) {
       variation?._id ||
       null;
 
-    // A different variation must have a different cart item ID.
     const cartItemId = `${product._id}_${variationId || "default"}`;
 
     const cartProduct = {
       ...product,
-
       cartItemId,
       variationId,
-
       selectedVariation: variation,
 
-      // Use variation-specific values when selected
-      price: variation?.price ?? product.price,
+      price: Number(variation?.price ?? product.price),
       compareAtPrice:
         variation?.compareAtPrice ?? product.compareAtPrice ?? 0,
+
       image: variation?.image || product.image,
 
       color: variation?.color || product.color || "",
@@ -77,18 +79,12 @@ export function StoreProvider({ children }) {
       size: variation?.size || product.size || "",
       sku: variation?.sku || "",
 
-      stock: variation?.stock ?? product.stock ?? 0
+      stock: Number(variation?.stock ?? product.stock ?? 0)
     };
 
     setCart((oldCart) => {
       const existing = oldCart.find(
-        (item) =>
-          item.cartItemId === cartItemId ||
-          (
-            !item.cartItemId &&
-            item._id === product._id &&
-            !variationId
-          )
+        (item) => getCartItemId(item) === cartItemId
       );
 
       if (existing) {
@@ -99,14 +95,16 @@ export function StoreProvider({ children }) {
         }
 
         return oldCart.map((item) =>
-          item.cartItemId === cartItemId ||
-          (!item.cartItemId && item._id === product._id && !variationId)
-            ? { ...item, quantity: item.quantity + 1 }
+          getCartItemId(item) === cartItemId
+            ? {
+                ...item,
+                quantity: Number(item.quantity || 0) + 1
+              }
             : item
         );
       }
 
-      if (Number(cartProduct.stock) <= 0) {
+      if (cartProduct.stock <= 0) {
         return oldCart;
       }
 
@@ -120,15 +118,13 @@ export function StoreProvider({ children }) {
     });
   };
 
-  // Update quantity using cartItemId
+  // UPDATE QUANTITY
   const updateQuantity = (cartItemId, quantity) => {
     const newQuantity = Math.max(1, Number(quantity) || 1);
 
     setCart((oldCart) =>
       oldCart.map((item) => {
-        const itemId = item.cartItemId || `${item._id}_default`;
-
-        if (itemId !== cartItemId && item._id !== cartItemId) {
+        if (getCartItemId(item) !== cartItemId) {
           return item;
         }
 
@@ -145,23 +141,21 @@ export function StoreProvider({ children }) {
     );
   };
 
-  // Remove a particular cart item
+  // REMOVE CART ITEM
   const removeFromCart = (cartItemId) => {
     setCart((oldCart) =>
-      oldCart.filter((item) => {
-        const itemId = item.cartItemId || `${item._id}_default`;
-
-        return itemId !== cartItemId;
-      })
+      oldCart.filter(
+        (item) => getCartItemId(item) !== cartItemId
+      )
     );
   };
 
-  // Clear entire cart
+  // CLEAR CART
   const clearCart = () => {
     setCart([]);
   };
 
-  // Wishlist
+  // WISHLIST
   const toggleWishlist = (product) => {
     if (!product?._id) return;
 
@@ -176,7 +170,7 @@ export function StoreProvider({ children }) {
     });
   };
 
-  // Login
+  // LOGIN
   const login = (data) => {
     if (!data?.token || !data?.user) {
       console.error("Invalid login response.");
@@ -189,7 +183,7 @@ export function StoreProvider({ children }) {
     setUser(data.user);
   };
 
-  // Logout
+  // LOGOUT
   const logout = () => {
     localStorage.removeItem("amardeep_token");
     localStorage.removeItem("amardeep_user");
@@ -197,15 +191,19 @@ export function StoreProvider({ children }) {
     setUser(null);
   };
 
-  // Cart calculations
+  // CART COUNT
   const cartCount = cart.reduce(
-    (total, item) => total + Number(item.quantity || 0),
+    (total, item) =>
+      total + Number(item.quantity || 0),
     0
   );
 
+  // CART TOTAL
   const cartTotal = cart.reduce(
     (total, item) =>
-      total + Number(item.price || 0) * Number(item.quantity || 0),
+      total +
+      Number(item.price || 0) *
+      Number(item.quantity || 0),
     0
   );
 

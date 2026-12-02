@@ -2,30 +2,48 @@
 import "./ProductDetails.css";
 
 import React, { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
-import { Heart, ShoppingBag } from "lucide-react";
+import {
+  useParams,
+  Link,
+  useNavigate
+} from "react-router-dom";
+
+import {
+  Heart,
+  ShoppingBag
+} from "lucide-react";
 
 import ProductCard from "../components/ProductCard";
 import api, { imageUrl } from "../api";
 import { useStore } from "../context/StoreContext";
 
 export default function ProductDetails() {
-  const params = useParams();
-  const productIdentifier = params.slug || params.id;
+  const { slug, id } = useParams();
+
+  const productIdentifier = slug || id;
+
+  const navigate = useNavigate();
 
   const [product, setProduct] = useState(null);
   const [related, setRelated] = useState([]);
   const [error, setError] = useState("");
   const [selectedVariationId, setSelectedVariationId] = useState("");
 
-  const { addToCart, wishlist, toggleWishlist } = useStore();
+  const {
+    addToCart,
+    wishlist,
+    toggleWishlist
+  } = useStore();
 
+  // ACTIVE VARIATIONS
   const variations = (product?.variations || []).filter(
     variation => variation.isActive !== false
   );
 
+  // SELECTED VARIATION
   const selectedVariation = variations.find(
-    variation => String(variation._id) === String(selectedVariationId)
+    variation =>
+      String(variation._id) === String(selectedVariationId)
   );
 
   // LOAD PRODUCT
@@ -57,14 +75,33 @@ export default function ProductDetails() {
           return;
         }
 
+        // SET PRODUCT
         setProduct(currentProduct);
 
+        // REDIRECT OLD MONGODB ID TO PRODUCT SLUG
+        if (
+          currentProduct.slug &&
+          productIdentifier !== currentProduct.slug
+        ) {
+          navigate(
+            `/product/${encodeURIComponent(currentProduct.slug)}`,
+            {
+              replace: true
+            }
+          );
+        }
+
+        // SELECT FIRST ACTIVE VARIATION
         const activeVariations = (
           currentProduct.variations || []
-        ).filter(v => v.isActive !== false);
+        ).filter(
+          variation => variation.isActive !== false
+        );
 
         if (activeVariations.length > 0) {
-          setSelectedVariationId(activeVariations[0]._id);
+          setSelectedVariationId(
+            activeVariations[0]._id
+          );
         }
 
         // LOAD RELATED PRODUCTS
@@ -79,15 +116,27 @@ export default function ProductDetails() {
 
           setRelated(
             (listResponse.data.products || [])
-              .filter(item => item._id !== currentProduct._id)
+              .filter(
+                item => item._id !== currentProduct._id
+              )
               .slice(0, 4)
           );
         } catch (relatedError) {
-          console.error("Related products error:", relatedError);
-          if (!cancelled) setRelated([]);
+          console.error(
+            "Related products error:",
+            relatedError
+          );
+
+          if (!cancelled) {
+            setRelated([]);
+          }
         }
+
       } catch (err) {
-        console.error("Product details error:", err);
+        console.error(
+          "Product details error:",
+          err
+        );
 
         if (!cancelled) {
           setError(
@@ -103,21 +152,32 @@ export default function ProductDetails() {
     return () => {
       cancelled = true;
     };
-  }, [productIdentifier]);
+
+  }, [productIdentifier, navigate]);
 
   // LOADING
   if (!product && !error) {
-    return <div className="notice">Loading product...</div>;
+    return (
+      <div className="notice">
+        Loading product...
+      </div>
+    );
   }
 
   // ERROR
   if (error) {
     return (
       <div className="empty-state">
+
         <h2>{error}</h2>
-        <Link to="/products" className="btn btn-dark">
+
+        <Link
+          to="/products"
+          className="btn btn-dark"
+        >
           Browse Products
         </Link>
+
       </div>
     );
   }
@@ -142,17 +202,25 @@ export default function ProductDetails() {
   const displayImage =
     selectedVariation?.image || product.image;
 
-  // UNIQUE VARIATION VALUES
+  // UNIQUE COLOURS
   const colors = [
-    ...new Set(variations.map(v => v.color).filter(Boolean))
+    ...new Set(
+      variations.map(v => v.color).filter(Boolean)
+    )
   ];
 
+  // UNIQUE FABRICS
   const fabrics = [
-    ...new Set(variations.map(v => v.fabric).filter(Boolean))
+    ...new Set(
+      variations.map(v => v.fabric).filter(Boolean)
+    )
   ];
 
+  // UNIQUE SIZES
   const sizes = [
-    ...new Set(variations.map(v => v.size).filter(Boolean))
+    ...new Set(
+      variations.map(v => v.size).filter(Boolean)
+    )
   ];
 
   // UPDATE SELECTED VARIATION
@@ -168,7 +236,6 @@ export default function ProductDetails() {
       [field]: value
     };
 
-    // Try to find exact matching combination
     let matching = variations.find(
       variation =>
         variation.color === desired.color &&
@@ -176,8 +243,6 @@ export default function ProductDetails() {
         variation.size === desired.size
     );
 
-    // If exact combination is unavailable,
-    // choose an available variation matching the changed field
     if (!matching) {
       matching = variations.find(
         variation => variation[field] === value
@@ -203,6 +268,7 @@ export default function ProductDetails() {
 
     const cartProduct = {
       ...product,
+
       price: displayPrice,
       compareAtPrice: displayComparePrice,
       stock: displayStock,
@@ -229,10 +295,16 @@ export default function ProductDetails() {
     item => item._id === product._id
   );
 
+  // TOGGLE WISHLIST
+  const handleWishlist = () => {
+    toggleWishlist(product);
+  };
+
   return (
     <>
       <main className="detail-page container section-pad">
 
+        {/* PRODUCT IMAGE */}
         <div className="detail-image">
           <img
             src={imageUrl(displayImage)}
@@ -240,6 +312,7 @@ export default function ProductDetails() {
           />
         </div>
 
+        {/* PRODUCT INFORMATION */}
         <div className="detail-copy">
 
           <span className="eyebrow">
@@ -248,7 +321,9 @@ export default function ProductDetails() {
 
           <h1>{product.name}</h1>
 
+          {/* PRICE */}
           <div className="price detail-price">
+
             ₹{displayPrice.toLocaleString("en-IN")}
 
             {displayComparePrice > displayPrice && (
@@ -256,20 +331,25 @@ export default function ProductDetails() {
                 ₹{displayComparePrice.toLocaleString("en-IN")}
               </del>
             )}
+
           </div>
 
+          {/* DESCRIPTION */}
           <p>
             {product.description ||
               "A thoughtfully selected piece celebrating the beauty of Indian textile traditions. Perfect for festive moments, celebrations and gifting."}
           </p>
 
+          {/* PRODUCT VARIATIONS */}
           {variations.length > 0 ? (
+
             <div className="product-variation-section">
 
               <h3>Select Product Variation</h3>
 
               {/* COLOUR */}
               <div className="variation-field">
+
                 <label htmlFor="variation-color">
                   Colour
                 </label>
@@ -287,10 +367,12 @@ export default function ProductDetails() {
                     </option>
                   ))}
                 </select>
+
               </div>
 
               {/* FABRIC */}
               <div className="variation-field">
+
                 <label htmlFor="variation-fabric">
                   Fabric
                 </label>
@@ -308,10 +390,12 @@ export default function ProductDetails() {
                     </option>
                   ))}
                 </select>
+
               </div>
 
               {/* SIZE */}
               <div className="variation-field">
+
                 <label htmlFor="variation-size">
                   Size / Length
                 </label>
@@ -329,8 +413,10 @@ export default function ProductDetails() {
                     </option>
                   ))}
                 </select>
+
               </div>
 
+              {/* SELECTED VARIATION */}
               {selectedVariation && (
                 <div className="selected-variation-info">
 
@@ -351,6 +437,7 @@ export default function ProductDetails() {
               )}
 
             </div>
+
           ) : (
             product.fabric && (
               <p>
@@ -359,6 +446,7 @@ export default function ProductDetails() {
             )
           )}
 
+          {/* AVAILABILITY */}
           <p>
             <b>Availability:</b>{" "}
             {displayStock > 0
@@ -366,9 +454,11 @@ export default function ProductDetails() {
               : "Out of stock"}
           </p>
 
+          {/* ACTION BUTTONS */}
           <div className="detail-actions">
 
             <button
+              type="button"
               className="btn btn-dark"
               disabled={
                 displayStock < 1 ||
@@ -381,8 +471,9 @@ export default function ProductDetails() {
             </button>
 
             <button
+              type="button"
               className="btn btn-outline-light"
-              onClick={() => toggleWishlist(product)}
+              onClick={handleWishlist}
             >
               <Heart
                 size={17}
@@ -393,6 +484,7 @@ export default function ProductDetails() {
 
           </div>
 
+          {/* DELIVERY NOTE */}
           <div className="detail-note">
             ✧ Secure checkout &nbsp; · &nbsp;
             Pan-India delivery &nbsp; · &nbsp;
@@ -402,10 +494,13 @@ export default function ProductDetails() {
         </div>
       </main>
 
+      {/* RELATED PRODUCTS */}
       {related.length > 0 && (
+
         <section className="products-section section-pad container">
 
           <div className="section-heading">
+
             <div>
               <span className="eyebrow">
                 YOU MAY ALSO LIKE
@@ -416,18 +511,24 @@ export default function ProductDetails() {
               </h2>
             </div>
 
-            <Link className="text-link" to="/products">
+            <Link
+              className="text-link"
+              to="/products"
+            >
               VIEW ALL COLLECTIONS ↗
             </Link>
+
           </div>
 
           <div className="product-grid">
+
             {related.map(item => (
               <ProductCard
                 key={item._id}
                 product={item}
               />
             ))}
+
           </div>
 
         </section>

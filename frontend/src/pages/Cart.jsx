@@ -1,10 +1,368 @@
+
 import "./Cart.css";
-import React from "react";
-import { Link } from "react-router-dom";
-import { Minus, Plus, Trash2 } from "lucide-react";
-import { imageUrl } from "../api";
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  Minus,
+  Plus,
+  Trash2,
+  Tag,
+  X,
+  ShoppingBag
+} from "lucide-react";
+
+import api, { imageUrl } from "../api";
 import { useStore } from "../context/StoreContext";
+
 export default function Cart() {
- const {cart,cartTotal,updateQuantity,removeFromCart}=useStore();
- return <main className="container section-pad cart-page"><span className="eyebrow">YOUR SELECTION</span><h1>Shopping bag</h1>{!cart.length?<div className="empty-state"><h2>Your bag is waiting for something beautiful.</h2><Link className="btn btn-dark" to="/products">EXPLORE COLLECTION</Link></div>:<div className="cart-layout"><div>{cart.map(p=><div className="cart-item" key={p._id}><img src={imageUrl(p.image)} alt={p.name}/><div className="cart-item-info"><Link to={`/product/${p._id}`}>{p.name}</Link><span>{p.category}</span><b>₹{p.price.toLocaleString("en-IN")}</b><div className="quantity"><button onClick={()=>updateQuantity(p._id,p.quantity-1)}><Minus size={14}/></button><span>{p.quantity}</span><button onClick={()=>updateQuantity(p._id,p.quantity+1)}><Plus size={14}/></button><button className="remove" onClick={()=>removeFromCart(p._id)}><Trash2 size={15}/> Remove</button></div></div></div>)}</div><aside className="cart-summary"><h3>Order summary</h3><div><span>Subtotal</span><b>₹{cartTotal.toLocaleString("en-IN")}</b></div><div><span>Shipping</span><span>Calculated at checkout</span></div><hr/><div className="summary-total"><b>Total</b><b>₹{cartTotal.toLocaleString("en-IN")}</b></div><Link className="btn btn-gold full-btn" to="/checkout">PROCEED TO CHECKOUT ↗</Link><p>Need help choosing? <a href="https://wa.me/918696386967">Chat with our concierge</a></p></aside></div>}</main>;
+  const {
+    cart,
+    cartTotal,
+    updateQuantity,
+    removeFromCart,
+    user
+  } = useStore();
+
+  const navigate = useNavigate();
+
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [couponMessage, setCouponMessage] = useState("");
+  const [couponError, setCouponError] = useState("");
+
+  const subtotal = Number(cartTotal) || 0;
+  const discount = Number(appliedCoupon?.discountAmount) || 0;
+  const finalTotal = Math.max(0, subtotal - discount);
+
+  const getCartItemId = (product) =>
+    product.cartItemId || `${product._id}_default`;
+
+  // APPLY COUPON
+  const applyCoupon = async () => {
+    const code = couponInput.trim().toUpperCase();
+
+    setCouponMessage("");
+    setCouponError("");
+
+    if (!code) {
+      setCouponError("Please enter a coupon code.");
+      return;
+    }
+
+    if (subtotal <= 0) {
+      setCouponError("Your cart is empty.");
+      return;
+    }
+
+    setCouponLoading(true);
+
+    try {
+      console.log("Sending coupon:", code);
+      console.log("Sending subtotal:", subtotal);
+
+      const response = await api.post("/coupons/validate", {
+        code: code,
+        subtotal: subtotal
+      });
+
+      console.log("Coupon response:", response.data);
+
+      setAppliedCoupon({
+        code: response.data.code,
+        discountAmount: Number(response.data.discountAmount)
+      });
+
+      setCouponInput(response.data.code);
+      setCouponMessage(
+        response.data.message || "Coupon applied successfully!"
+      );
+    } catch (error) {
+      console.error("Coupon error:", error.response?.data || error);
+
+      setAppliedCoupon(null);
+
+      setCouponError(
+        error.response?.data?.message ||
+        "Unable to apply coupon. Please try again."
+      );
+    } finally {
+      setCouponLoading(false);
+    }
+  };
+
+  // REMOVE COUPON
+  const removeCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponInput("");
+    setCouponMessage("");
+    setCouponError("");
+  };
+
+  // QUANTITY
+  const increaseQuantity = (product) => {
+    const itemId = getCartItemId(product);
+    updateQuantity(itemId, product.quantity + 1);
+  };
+
+  const decreaseQuantity = (product) => {
+    if (product.quantity <= 1) return;
+
+    const itemId = getCartItemId(product);
+    updateQuantity(itemId, product.quantity - 1);
+  };
+
+  // REMOVE PRODUCT
+  const handleRemove = (product) => {
+    removeFromCart(getCartItemId(product));
+  };
+
+  // CHECKOUT
+  const handleCheckout = () => {
+    const token = localStorage.getItem("amardeep_token");
+
+    if (!token || !user) {
+      navigate("/account", {
+        state: { from: "/checkout" }
+      });
+      return;
+    }
+
+    navigate("/checkout", {
+      state: {
+        couponCode: appliedCoupon?.code || null,
+        discountAmount: discount
+      }
+    });
+  };
+
+  if (!cart || cart.length === 0) {
+    return (
+      <main className="container section-pad">
+        <div className="empty-state">
+          <ShoppingBag size={45} />
+          <h2>Your bag is empty.</h2>
+          <p>Discover something beautiful for your collection.</p>
+
+          <Link to="/products" className="btn btn-dark">
+            SHOP COLLECTION
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="container section-pad cart-page">
+
+      <span className="eyebrow">YOUR COLLECTION</span>
+      <h1>Shopping bag</h1>
+
+      <div className="cart-layout">
+
+        {/* CART PRODUCTS */}
+        <section className="cart-items">
+
+          {cart.map((product) => {
+            const itemId = getCartItemId(product);
+            const quantity = Number(product.quantity) || 1;
+            const price = Number(product.price) || 0;
+
+            return (
+              <article className="cart-item" key={itemId}>
+
+                <img
+                  className="cart-item-image"
+                  src={imageUrl(product.image)}
+                  alt={product.name}
+                  onError={(e) => {
+                    e.currentTarget.style.visibility = "hidden";
+                  }}
+                />
+
+                <div className="cart-item-info">
+
+                  <h3>{product.name}</h3>
+
+                  {product.color && (
+                    <p>Colour: {product.color}</p>
+                  )}
+
+                  {product.fabric && (
+                    <p>Fabric: {product.fabric}</p>
+                  )}
+
+                  {product.size && (
+                    <p>Size: {product.size}</p>
+                  )}
+
+                  <strong>
+                    ₹{price.toLocaleString("en-IN")}
+                  </strong>
+
+                  <div className="cart-quantity">
+
+                    <button
+                      type="button"
+                      onClick={() => decreaseQuantity(product)}
+                      disabled={quantity <= 1}
+                      aria-label="Decrease quantity"
+                    >
+                      <Minus size={15} />
+                    </button>
+
+                    <span>{quantity}</span>
+
+                    <button
+                      type="button"
+                      onClick={() => increaseQuantity(product)}
+                      aria-label="Increase quantity"
+                    >
+                      <Plus size={15} />
+                    </button>
+
+                  </div>
+
+                  <p className="cart-item-total">
+                    Item total: ₹
+                    {(price * quantity).toLocaleString("en-IN")}
+                  </p>
+
+                </div>
+
+                <button
+                  type="button"
+                  className="cart-remove"
+                  onClick={() => handleRemove(product)}
+                >
+                  <Trash2 size={16} />
+                  Remove
+                </button>
+
+              </article>
+            );
+          })}
+
+        </section>
+
+        {/* ORDER SUMMARY */}
+        <aside className="cart-summary">
+
+          <h2>Order summary</h2>
+
+          {/* SUBTOTAL */}
+          <div className="summary-line">
+            <span>Subtotal</span>
+            <strong>
+              ₹{subtotal.toLocaleString("en-IN")}
+            </strong>
+          </div>
+
+          {/* COUPON BOX */}
+          <div className="coupon-box">
+
+            <div className="coupon-heading">
+              <Tag size={17} />
+              <strong>Apply discount coupon</strong>
+            </div>
+
+            <div className="coupon-input-row">
+
+              <input
+                type="text"
+                placeholder="Enter coupon code"
+                value={couponInput}
+                onChange={(e) => {
+                  setCouponInput(e.target.value.toUpperCase());
+                  setCouponError("");
+                  setCouponMessage("");
+                }}
+                disabled={couponLoading || Boolean(appliedCoupon)}
+              />
+
+              {appliedCoupon ? (
+                <button
+                  type="button"
+                  className="coupon-remove-btn"
+                  onClick={removeCoupon}
+                >
+                  <X size={15} />
+                  REMOVE
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="coupon-apply-btn"
+                  onClick={applyCoupon}
+                  disabled={couponLoading}
+                >
+                  {couponLoading ? "CHECKING..." : "APPLY"}
+                </button>
+              )}
+
+            </div>
+
+            {couponMessage && (
+              <p className="coupon-success">
+                {couponMessage}
+              </p>
+            )}
+
+            {couponError && (
+              <p className="coupon-error">
+                {couponError}
+              </p>
+            )}
+
+          </div>
+
+          {/* DISCOUNT */}
+          {appliedCoupon && (
+            <div className="summary-line discount-line">
+              <span>
+                Discount ({appliedCoupon.code})
+              </span>
+
+              <strong>
+                - ₹{discount.toLocaleString("en-IN")}
+              </strong>
+            </div>
+          )}
+
+          {/* SHIPPING */}
+          <div className="summary-line">
+            <span>Shipping</span>
+            <strong>Calculated at checkout</strong>
+          </div>
+
+          <hr />
+
+          {/* FINAL TOTAL */}
+          <div className="summary-line summary-total">
+            <strong>Total</strong>
+            <strong>
+              ₹{finalTotal.toLocaleString("en-IN")}
+            </strong>
+          </div>
+
+          <button
+            type="button"
+            className="btn btn-dark full-btn cart-checkout-btn"
+            onClick={handleCheckout}
+          >
+            PROCEED TO CHECKOUT
+          </button>
+
+          <Link
+            to="/products"
+            className="continue-shopping"
+          >
+            Continue shopping
+          </Link>
+
+        </aside>
+
+      </div>
+    </main>
+  );
 }

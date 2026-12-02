@@ -12,6 +12,7 @@ import authRoutes from "./routes/auth.js";
 import productRoutes from "./routes/products.js";
 import orderRoutes from "./routes/orders.js";
 import uploadRoutes from "./routes/upload.js";
+import couponRoutes from "./routes/coupons.js";
 
 const app = express();
 
@@ -66,6 +67,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/upload", uploadRoutes);
+app.use("/api/coupons", couponRoutes);
 
 // ERROR HANDLER
 app.use((err, _req, res, _next) => {

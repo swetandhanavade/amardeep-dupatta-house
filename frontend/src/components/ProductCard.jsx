@@ -1,28 +1,71 @@
+
 import React from "react";
 import { Heart, ShoppingBag } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+
 import { imageUrl } from "../api";
 import { useStore } from "../context/StoreContext";
 
 export default function ProductCard({ product }) {
+  const navigate = useNavigate();
+
   const { addToCart, wishlist, toggleWishlist } = useStore();
 
+  // CHECK WISHLIST
   const saved = wishlist.some(
-    x => x._id === product._id
+    item => item._id === product._id
   );
 
+  // PRODUCT PRICE
+  const price = Number(product.price || 0);
+  const compareAtPrice = Number(product.compareAtPrice || 0);
+
+  // DISCOUNT
   const discount =
-    product.compareAtPrice > product.price
+    compareAtPrice > price && compareAtPrice > 0
       ? Math.round(
-          (1 - product.price / product.compareAtPrice) * 100
+          ((compareAtPrice - price) / compareAtPrice) * 100
         )
       : 0;
 
-  // Use product slug instead of MongoDB ID
-  const productUrl = `/product/${product.slug || product._id}`;
+  // SEO FRIENDLY URL
+  const productUrl = `/product/${
+    product.slug || product._id
+  }`;
+
+  // CHECK ACTIVE VARIATIONS
+  const hasVariations = (
+    product.variations || []
+  ).some(
+    variation => variation.isActive !== false
+  );
+
+  // QUICK ADD TO CART
+  const handleQuickAdd = () => {
+    // Open details page when variations are available
+    if (hasVariations) {
+      navigate(productUrl);
+      return;
+    }
+
+    // CHECK STOCK
+    if (Number(product.stock || 0) < 1) {
+      alert("This product is currently out of stock.");
+      return;
+    }
+
+    addToCart(product);
+  };
+
+  // WISHLIST
+  const handleWishlist = () => {
+    toggleWishlist(product);
+  };
 
   return (
     <article className="product-card">
+
+      {/* PRODUCT IMAGE */}
       <div className="product-image-wrap">
 
         <Link
@@ -36,16 +79,23 @@ export default function ProductCard({ product }) {
           />
         </Link>
 
+        {/* DISCOUNT */}
         {discount > 0 && (
           <span className="sale-tag">
             {discount}% OFF
           </span>
         )}
 
+        {/* WISHLIST */}
         <button
+          type="button"
           className={`wish-button ${saved ? "saved" : ""}`}
-          onClick={() => toggleWishlist(product)}
-          aria-label="Toggle wishlist"
+          onClick={handleWishlist}
+          aria-label={
+            saved
+              ? "Remove from wishlist"
+              : "Add to wishlist"
+          }
         >
           <Heart
             size={18}
@@ -53,22 +103,29 @@ export default function ProductCard({ product }) {
           />
         </button>
 
+        {/* QUICK ADD */}
         <button
+          type="button"
           className="quick-add"
-          onClick={() => addToCart(product)}
+          onClick={handleQuickAdd}
         >
           <ShoppingBag size={15} />
-          QUICK ADD
+
+          {hasVariations
+            ? "SELECT OPTIONS"
+            : "QUICK ADD"}
         </button>
 
       </div>
 
+      {/* PRODUCT INFORMATION */}
       <div className="product-info">
 
         <span className="product-category">
           {product.category}
         </span>
 
+        {/* PRODUCT NAME */}
         <Link
           to={productUrl}
           className="product-name"
@@ -76,17 +133,19 @@ export default function ProductCard({ product }) {
           {product.name}
         </Link>
 
+        {/* PRODUCT PRICE */}
         <div className="price">
-          ₹{Number(product.price).toLocaleString("en-IN")}
+          ₹{price.toLocaleString("en-IN")}
 
-          {product.compareAtPrice > product.price && (
+          {compareAtPrice > price && (
             <del>
-              ₹{Number(product.compareAtPrice).toLocaleString("en-IN")}
+              ₹{compareAtPrice.toLocaleString("en-IN")}
             </del>
           )}
         </div>
 
       </div>
+
     </article>
   );
 }

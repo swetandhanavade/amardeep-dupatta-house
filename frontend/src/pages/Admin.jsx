@@ -14,8 +14,6 @@ import {
   RefreshCw,
   Upload,
   BarChart3,
-  Mail,
-  Search,
   Eye,
   EyeOff,
   Tag
@@ -60,7 +58,6 @@ const pathToTab = {
   "/admin/customers": "customers",
   "/admin/profile": "profile",
   "/admin/analytics": "analytics",
-  "/admin/inquiries": "inquiries",
   "/admin/discounts": "discounts"
 };
 
@@ -71,7 +68,6 @@ const tabToPath = {
   customers: "/admin/customers",
   profile: "/admin/profile",
   analytics: "/admin/analytics",
-  inquiries: "/admin/inquiries",
   discounts: "/admin/discounts"
 };
 
@@ -88,7 +84,6 @@ export default function Admin() {
   const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState([]);
   const [customers, setCustomers] = useState([]);
-  const [inquiries, setInquiries] = useState([]);
 
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [customerOrders, setCustomerOrders] = useState([]);
@@ -137,13 +132,6 @@ export default function Admin() {
         e.response?.data?.message ||
         "Could not load admin data."
       );
-    }
-
-    try {
-      const r = await api.get("/inquiries");
-      setInquiries(r.data.inquiries || r.data || []);
-    } catch (e) {
-      console.log("Inquiry loading error:", e);
     }
   };
 
@@ -596,50 +584,6 @@ export default function Admin() {
     }
   };
 
-  // UPDATE INQUIRY STATUS
-  const updateInquiryStatus = async (id, value) => {
-    try {
-      await api.patch(`/inquiries/${id}`, {
-        status: value
-      });
-
-      setInquiries((old) =>
-        old.map((inquiry) =>
-          inquiry._id === id
-            ? { ...inquiry, status: value }
-            : inquiry
-        )
-      );
-
-      setMessage("Inquiry status updated.");
-    } catch (e) {
-      setMessage(
-        e.response?.data?.message ||
-        "Could not update inquiry status."
-      );
-    }
-  };
-
-  // DELETE INQUIRY
-  const deleteInquiry = async (id) => {
-    if (!window.confirm("Delete this inquiry permanently?")) return;
-
-    try {
-      await api.delete(`/inquiries/${id}`);
-
-      setInquiries((old) =>
-        old.filter((inquiry) => inquiry._id !== id)
-      );
-
-      setMessage("Inquiry deleted successfully.");
-    } catch (e) {
-      setMessage(
-        e.response?.data?.message ||
-        "Could not delete inquiry."
-      );
-    }
-  };
-
   if (!user || user.role !== "admin") {
     return null;
   }
@@ -650,7 +594,6 @@ export default function Admin() {
     products: "Product management",
     orders: "Order management",
     customers: "Registered customers",
-    inquiries: "Customer inquiries",
     discounts: "Discounts & Coupons",
     profile: "Admin profile",
     form: editing ? "Edit product" : "Add product",
@@ -679,7 +622,6 @@ export default function Admin() {
           ["products", Package, "Products"],
           ["orders", ShoppingCart, "Orders"],
           ["customers", Users, "Customers"],
-          ["inquiries", Mail, "Inquiries"],
           ["discounts", Tag, "Discounts"],
           ["profile", Pencil, "My profile"]
         ].map(([key, Icon, label]) => (
@@ -695,12 +637,6 @@ export default function Admin() {
           >
             <Icon size={18} />
             {label}
-
-            {key === "inquiries" && inquiries.length > 0 && (
-              <span className="inquiry-count">
-                {inquiries.length}
-              </span>
-            )}
           </button>
         ))}
 
@@ -887,16 +823,6 @@ export default function Admin() {
               />
             </section>
           </>
-        )}
-
-        {/* INQUIRIES */}
-        {tab === "inquiries" && (
-          <InquiryPage
-            inquiries={inquiries}
-            onStatus={updateInquiryStatus}
-            onDelete={deleteInquiry}
-            onRefresh={load}
-          />
         )}
 
         {/* ADMIN PROFILE */}
@@ -1138,8 +1064,7 @@ export default function Admin() {
                     })
                   }
                 >
-                  {
-                  [
+                  {[
                     "Bridal Dupatta",
                     "Bandhani",
                     "Designer Dupatta",
@@ -1454,233 +1379,6 @@ export default function Admin() {
         )}
       </main>
     </div>
-  );
-}
-
-// ==========================================
-// INQUIRY PAGE
-// ==========================================
-
-function InquiryPage({
-  inquiries,
-  onStatus,
-  onDelete,
-  onRefresh
-}) {
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All");
-
-  const filteredInquiries = inquiries.filter((inquiry) => {
-    const searchableText = [
-      inquiry.name,
-      inquiry.customerName,
-      inquiry.email,
-      inquiry.phone,
-      inquiry.subject,
-      inquiry.topic,
-      inquiry.message
-    ].filter(Boolean).join(" ").toLowerCase();
-
-    return (
-      searchableText.includes(search.toLowerCase()) &&
-      (
-        statusFilter === "All" ||
-        (inquiry.status || "New") === statusFilter
-      )
-    );
-  });
-
-  return (
-    <section className="admin-panel inquiry-panel">
-      <div className="inquiry-heading">
-        <div>
-          <h2>All inquiries</h2>
-          <p>Manage customer messages and respond to enquiries.</p>
-        </div>
-
-        <div className="inquiry-total">
-          {inquiries.length} Total
-        </div>
-      </div>
-
-      <div className="inquiry-toolbar">
-        <div className="inquiry-search">
-          <Search size={19} />
-          <input
-            type="text"
-            placeholder="Search name, email, phone or subject..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-
-          {search && (
-            <button
-              type="button"
-              className="inquiry-clear"
-              onClick={() => setSearch("")}
-            >
-              Clear
-            </button>
-          )}
-        </div>
-
-        <select
-          className="inquiry-filter"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-        >
-          <option value="All">All statuses</option>
-          <option value="New">New</option>
-          <option value="In Progress">In Progress</option>
-          <option value="Resolved">Resolved</option>
-        </select>
-
-        <button
-          className="inquiry-refresh"
-          type="button"
-          onClick={onRefresh}
-        >
-          <RefreshCw size={16} />
-          Refresh
-        </button>
-      </div>
-
-      <div className="table-wrap inquiry-table-wrap">
-        <table className="admin-table inquiry-table">
-          <thead>
-            <tr>
-              <th>Customer</th>
-              <th>Contact details</th>
-              <th>Subject</th>
-              <th>Message</th>
-              <th>Date</th>
-              <th>Status</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {filteredInquiries.map((inquiry) => (
-              <tr key={inquiry._id}>
-                <td>
-                  <div className="inquiry-customer">
-                    <div className="inquiry-avatar">
-                      {(inquiry.name || inquiry.customerName || "C")
-                        .charAt(0).toUpperCase()}
-                    </div>
-                    <b>
-                      {inquiry.name || inquiry.customerName || "Unknown customer"}
-                    </b>
-                  </div>
-                </td>
-
-                <td>
-                  <div className="inquiry-contact">
-                    {inquiry.email ? (
-                      <a href={`mailto:${inquiry.email}`}>
-                        {inquiry.email}
-                      </a>
-                    ) : (
-                      <span>No email</span>
-                    )}
-
-                    {inquiry.phone && (
-                      <a href={`tel:${inquiry.phone}`}>
-                        {inquiry.phone}
-                      </a>
-                    )}
-                  </div>
-                </td>
-
-                <td>
-                  <span className="inquiry-subject">
-                    {inquiry.subject || inquiry.topic || "General inquiry"}
-                  </span>
-                </td>
-
-                <td>
-                  <div
-                    className="inquiry-message"
-                    title={inquiry.message || inquiry.description || ""}
-                  >
-                    {inquiry.message || inquiry.description || "No message provided"}
-                  </div>
-                </td>
-
-                <td>
-                  <span className="inquiry-date">
-                    {inquiry.createdAt
-                      ? new Date(inquiry.createdAt).toLocaleDateString("en-IN")
-                      : "—"}
-                  </span>
-                </td>
-
-                <td>
-                  <select
-                    className={`inquiry-status-select status-${(
-                      inquiry.status || "New"
-                    ).toLowerCase().replace(/\s+/g, "-")}`}
-                    value={inquiry.status || "New"}
-                    onChange={(e) => onStatus(inquiry._id, e.target.value)}
-                  >
-                    <option value="New">New</option>
-                    <option value="In Progress">In Progress</option>
-                    <option value="Resolved">Resolved</option>
-                  </select>
-                </td>
-
-                <td>
-                  <button
-                    className="inquiry-delete"
-                    type="button"
-                    onClick={() => onDelete(inquiry._id)}
-                    title="Delete inquiry"
-                  >
-                    <Trash2 size={17} />
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-
-        {filteredInquiries.length === 0 && (
-          <div className="inquiry-empty">
-            <div className="inquiry-empty-icon">
-              <Mail size={32} />
-            </div>
-            <h3>
-              {search || statusFilter !== "All"
-                ? "No matching inquiries"
-                : "No inquiries received yet"}
-            </h3>
-            <p>
-              {search || statusFilter !== "All"
-                ? "Try changing your search or status filter."
-                : "Customer inquiries submitted through your website will appear here."}
-            </p>
-
-            {(search || statusFilter !== "All") && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearch("");
-                  setStatusFilter("All");
-                }}
-              >
-                Clear filters
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-
-      {inquiries.length > 0 && (
-        <div className="inquiry-footer">
-          Showing {filteredInquiries.length} of {inquiries.length} inquiries
-        </div>
-      )}
-    </section>
   );
 }
 
