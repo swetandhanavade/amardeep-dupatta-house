@@ -33,7 +33,6 @@ const blank = {
   compareAtPrice: "",
   image: "",
   images: [],
-  fabric: "",
   stock: "0",
   variations: [],
   featured: false,
@@ -329,11 +328,19 @@ export default function Admin() {
         return;
       }
 
+      // Fabric is intentionally excluded from the payload.
       const payload = {
-        ...form,
+        name: form.name.trim(),
+        category: form.category,
+        collection: form.collection,
+        description: form.description || "",
         price: Number(form.price),
         compareAtPrice: Number(form.compareAtPrice || 0),
+        image: form.image,
+        images: form.images || [],
         stock: Number(form.stock || 0),
+        featured: !!form.featured,
+        isActive: form.isActive !== false,
         variations: form.variations.map((v) => ({
           color: v.color.trim(),
           size: v.size.trim(),
@@ -1029,8 +1036,7 @@ export default function Admin() {
                 ["name", "Product name"],
                 ["price", "Selling price (₹)"],
                 ["compareAtPrice", "Original price (₹)"],
-                ["stock", "Stock quantity"],
-                ["fabric", "Fabric / material"]
+                ["stock", "Stock quantity"]
               ].map(([key, label]) => (
                 <label key={key}>
                   {label}
@@ -1825,7 +1831,6 @@ function OrderTable({ orders, onStatus, onDelete }) {
                         {it.name}
                         <small>
                           {it.color && `Colour: ${it.color} · `}
-                          {it.fabric && `Fabric: ${it.fabric} · `}
                           {it.size && `Size: ${it.size} · `}
                           Qty {it.quantity} × ₹
                           {Number(it.price).toLocaleString("en-IN")}
