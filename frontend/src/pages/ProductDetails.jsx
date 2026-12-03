@@ -19,9 +19,7 @@ import { useStore } from "../context/StoreContext";
 
 export default function ProductDetails() {
   const { slug, id } = useParams();
-
   const productIdentifier = slug || id;
-
   const navigate = useNavigate();
 
   const [product, setProduct] = useState(null);
@@ -75,19 +73,16 @@ export default function ProductDetails() {
           return;
         }
 
-        // SET PRODUCT
         setProduct(currentProduct);
 
-        // REDIRECT OLD MONGODB ID TO PRODUCT SLUG
+        // REDIRECT OLD ID TO SLUG
         if (
           currentProduct.slug &&
           productIdentifier !== currentProduct.slug
         ) {
           navigate(
             `/product/${encodeURIComponent(currentProduct.slug)}`,
-            {
-              replace: true
-            }
+            { replace: true }
           );
         }
 
@@ -99,9 +94,7 @@ export default function ProductDetails() {
         );
 
         if (activeVariations.length > 0) {
-          setSelectedVariationId(
-            activeVariations[0]._id
-          );
+          setSelectedVariationId(activeVariations[0]._id);
         }
 
         // LOAD RELATED PRODUCTS
@@ -116,27 +109,18 @@ export default function ProductDetails() {
 
           setRelated(
             (listResponse.data.products || [])
-              .filter(
-                item => item._id !== currentProduct._id
-              )
+              .filter(item => item._id !== currentProduct._id)
               .slice(0, 4)
           );
         } catch (relatedError) {
-          console.error(
-            "Related products error:",
-            relatedError
-          );
+          console.error("Related products error:", relatedError);
 
           if (!cancelled) {
             setRelated([]);
           }
         }
-
       } catch (err) {
-        console.error(
-          "Product details error:",
-          err
-        );
+        console.error("Product details error:", err);
 
         if (!cancelled) {
           setError(
@@ -152,7 +136,6 @@ export default function ProductDetails() {
     return () => {
       cancelled = true;
     };
-
   }, [productIdentifier, navigate]);
 
   // LOADING
@@ -168,16 +151,11 @@ export default function ProductDetails() {
   if (error) {
     return (
       <div className="empty-state">
-
         <h2>{error}</h2>
 
-        <Link
-          to="/products"
-          className="btn btn-dark"
-        >
+        <Link to="/products" className="btn btn-dark">
           Browse Products
         </Link>
-
       </div>
     );
   }
@@ -209,13 +187,6 @@ export default function ProductDetails() {
     )
   ];
 
-  // UNIQUE FABRICS
-  const fabrics = [
-    ...new Set(
-      variations.map(v => v.fabric).filter(Boolean)
-    )
-  ];
-
   // UNIQUE SIZES
   const sizes = [
     ...new Set(
@@ -231,7 +202,6 @@ export default function ProductDetails() {
 
     const desired = {
       color: current.color,
-      fabric: current.fabric,
       size: current.size,
       [field]: value
     };
@@ -239,10 +209,10 @@ export default function ProductDetails() {
     let matching = variations.find(
       variation =>
         variation.color === desired.color &&
-        variation.fabric === desired.fabric &&
         variation.size === desired.size
     );
 
+    // FALLBACK: FIND VARIATION MATCHING SELECTED FIELD
     if (!matching) {
       matching = variations.find(
         variation => variation[field] === value
@@ -268,18 +238,15 @@ export default function ProductDetails() {
 
     const cartProduct = {
       ...product,
-
       price: displayPrice,
       compareAtPrice: displayComparePrice,
       stock: displayStock,
       image: displayImage,
-
       variationId: selectedVariation?._id || null,
 
       selectedVariation: selectedVariation
         ? {
             color: selectedVariation.color,
-            fabric: selectedVariation.fabric,
             size: selectedVariation.size,
             sku: selectedVariation.sku,
             image: selectedVariation.image
@@ -295,7 +262,6 @@ export default function ProductDetails() {
     item => item._id === product._id
   );
 
-  // TOGGLE WISHLIST
   const handleWishlist = () => {
     toggleWishlist(product);
   };
@@ -323,7 +289,6 @@ export default function ProductDetails() {
 
           {/* PRICE */}
           <div className="price detail-price">
-
             ₹{displayPrice.toLocaleString("en-IN")}
 
             {displayComparePrice > displayPrice && (
@@ -331,7 +296,6 @@ export default function ProductDetails() {
                 ₹{displayComparePrice.toLocaleString("en-IN")}
               </del>
             )}
-
           </div>
 
           {/* DESCRIPTION */}
@@ -342,14 +306,12 @@ export default function ProductDetails() {
 
           {/* PRODUCT VARIATIONS */}
           {variations.length > 0 ? (
-
             <div className="product-variation-section">
 
               <h3>Select Product Variation</h3>
 
               {/* COLOUR */}
               <div className="variation-field">
-
                 <label htmlFor="variation-color">
                   Colour
                 </label>
@@ -367,35 +329,10 @@ export default function ProductDetails() {
                     </option>
                   ))}
                 </select>
-
-              </div>
-
-              {/* FABRIC */}
-              <div className="variation-field">
-
-                <label htmlFor="variation-fabric">
-                  Fabric
-                </label>
-
-                <select
-                  id="variation-fabric"
-                  value={selectedVariation?.fabric || ""}
-                  onChange={e =>
-                    updateVariation("fabric", e.target.value)
-                  }
-                >
-                  {fabrics.map(fabric => (
-                    <option key={fabric} value={fabric}>
-                      {fabric}
-                    </option>
-                  ))}
-                </select>
-
               </div>
 
               {/* SIZE */}
               <div className="variation-field">
-
                 <label htmlFor="variation-size">
                   Size / Length
                 </label>
@@ -413,7 +350,6 @@ export default function ProductDetails() {
                     </option>
                   ))}
                 </select>
-
               </div>
 
               {/* SELECTED VARIATION */}
@@ -429,7 +365,6 @@ export default function ProductDetails() {
                   <p>
                     <b>Selected:</b>{" "}
                     {selectedVariation.color} ·{" "}
-                    {selectedVariation.fabric} ·{" "}
                     {selectedVariation.size}
                   </p>
 
@@ -437,14 +372,7 @@ export default function ProductDetails() {
               )}
 
             </div>
-
-          ) : (
-            product.fabric && (
-              <p>
-                <b>Fabric:</b> {product.fabric}
-              </p>
-            )
-          )}
+          ) : null}
 
           {/* AVAILABILITY */}
           <p>
@@ -496,7 +424,6 @@ export default function ProductDetails() {
 
       {/* RELATED PRODUCTS */}
       {related.length > 0 && (
-
         <section className="products-section section-pad container">
 
           <div className="section-heading">
@@ -511,24 +438,19 @@ export default function ProductDetails() {
               </h2>
             </div>
 
-            <Link
-              className="text-link"
-              to="/products"
-            >
+            <Link className="text-link" to="/products">
               VIEW ALL COLLECTIONS ↗
             </Link>
 
           </div>
 
           <div className="product-grid">
-
             {related.map(item => (
               <ProductCard
                 key={item._id}
                 product={item}
               />
             ))}
-
           </div>
 
         </section>
