@@ -62,13 +62,17 @@ const pathToTab = {
 
 const tabToPath = {
   dashboard: "/admin",
+  analytics: "/admin/analytics",
   products: "/admin/products",
   orders: "/admin/orders",
   customers: "/admin/customers",
   profile: "/admin/profile",
-  analytics: "/admin/analytics",
   discounts: "/admin/discounts"
 };
+
+// ==========================================
+// ADMIN COMPONENT
+// ==========================================
 
 export default function Admin() {
   const { user, login, logout } = useStore();
@@ -97,6 +101,8 @@ export default function Admin() {
   const [editing, setEditing] = useState(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [variationUploading, setVariationUploading] = useState({});
 
   const [passwordForm, setPasswordForm] = useState({
     currentPassword: "",
@@ -114,7 +120,10 @@ export default function Admin() {
     confirm: false
   });
 
+  // ==========================================
   // LOAD ADMIN DATA
+  // ==========================================
+
   const load = async () => {
     try {
       const [p, o, c] = await Promise.all([
@@ -134,7 +143,10 @@ export default function Admin() {
     }
   };
 
+  // ==========================================
   // CHECK ADMIN LOGIN
+  // ==========================================
+
   useEffect(() => {
     if (!user || user.role !== "admin") {
       nav("/admin/login", { replace: true });
@@ -150,7 +162,10 @@ export default function Admin() {
     load();
   }, []);
 
+  // ==========================================
   // UPDATE TAB WHEN URL CHANGES
+  // ==========================================
+
   useEffect(() => {
     const currentTab = pathToTab[location.pathname];
 
@@ -159,7 +174,10 @@ export default function Admin() {
     }
   }, [location.pathname]);
 
+  // ==========================================
   // NAVIGATE ADMIN PAGES
+  // ==========================================
+
   const openTab = (key) => {
     setTab(key);
     setMessage("");
@@ -169,13 +187,21 @@ export default function Admin() {
     }
   };
 
+  // ==========================================
   // EDIT PRODUCT
+  // ==========================================
+
   const startEdit = (p) => {
     setEditing(p._id);
 
     setForm({
       ...blank,
       ...p,
+      price: String(p.price ?? ""),
+      compareAtPrice: String(p.compareAtPrice ?? ""),
+      stock: String(p.stock ?? "0"),
+      image: p.image || "",
+      images: p.images || [],
       variations: (p.variations || []).map((v) => ({
         ...blankVariation,
         color: v.color || "",
@@ -193,16 +219,24 @@ export default function Admin() {
     setMessage("");
   };
 
+  // ==========================================
   // RESET PRODUCT FORM
+  // ==========================================
+
   const reset = () => {
     setEditing(null);
     setForm({
       ...blank,
       variations: []
     });
+    setUploading(false);
+    setVariationUploading({});
   };
 
+  // ==========================================
   // ADD VARIATION
+  // ==========================================
+
   const addVariation = () => {
     setForm((old) => ({
       ...old,
@@ -213,7 +247,10 @@ export default function Admin() {
     }));
   };
 
+  // ==========================================
   // UPDATE VARIATION
+  // ==========================================
+
   const updateVariation = (index, field, value) => {
     setForm((old) => ({
       ...old,
@@ -225,9 +262,14 @@ export default function Admin() {
     }));
   };
 
+  // ==========================================
   // DELETE VARIATION
+  // ==========================================
+
   const deleteVariation = (index) => {
-    if (!window.confirm("Delete this product variation?")) return;
+    if (!window.confirm("Delete this product variation?")) {
+      return;
+    }
 
     setForm((old) => ({
       ...old,
@@ -235,80 +277,164 @@ export default function Admin() {
     }));
   };
 
+  // ==========================================
   // UPLOAD MAIN PRODUCT IMAGE
+  // Cloudinary API: POST /api/upload
+  // ==========================================
+
   const upload = async (e) => {
     const file = e.target.files?.[0];
+
     if (!file) return;
+
+    const input = e.target;
+
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      setMessage("Only JPG, PNG and WEBP images are allowed.");
+      input.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setMessage("Image size must be less than 5 MB.");
+      input.value = "";
+      return;
+    }
 
     const data = new FormData();
     data.append("image", file);
 
+    setUploading(true);
+    setMessage("");
+
     try {
-      const r = await api.post("/upload", data, {
-        headers: {
-          "Content-Type": "multipart/form-data"
-        }
-      });
+      const response = await api.post("/upload", data);
+
+      const uploadedUrl = response.data?.url;
+
+      if (!uploadedUrl) {
+        throw new Error("Server did not return an image URL.");
+      }
 
       setForm((old) => ({
         ...old,
-        image: r.data.url
+        image: uploadedUrl
       }));
 
       setMessage("Product image uploaded successfully.");
     } catch (e) {
       setMessage(
         e.response?.data?.message ||
+        e.message ||
         "Image upload failed."
       );
     } finally {
-      e.target.value = "";
+      setUploading(false);
+      input.value = "";
     }
   };
 
+  // ==========================================
   // UPLOAD VARIATION IMAGE
+  // ==========================================
+
   const uploadVariationImage = async (e, index) => {
     const file = e.target.files?.[0];
+
     if (!file) return;
+
+    const input = e.target;
+
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      setMessage("Only JPG, PNG and WEBP images are allowed.");
+      input.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setMessage("Image size must be less than 5 MB.");
+      input.value = "";
+      return;
+    }
 
     const data = new FormData();
     data.append("image", file);
 
-    try {
-      const r = await api.post("/upload", data, {
-        headers: {
-          "Content-Type": "multipart/form-data"
-        }
-      });
+    setVariationUploading((old) => ({
+      ...old,
+      [index]: true
+    }));
 
-      updateVariation(index, "image", r.data.url);
-      setMessage(`Variation ${index + 1} image uploaded successfully.`);
+    setMessage("");
+
+    try {
+      const response = await api.post("/upload", data);
+
+      const uploadedUrl = response.data?.url;
+
+      if (!uploadedUrl) {
+        throw new Error("Server did not return an image URL.");
+      }
+
+      updateVariation(index, "image", uploadedUrl);
+
+      setMessage(
+        `Variation ${index + 1} image uploaded successfully.`
+      );
     } catch (e) {
       setMessage(
         e.response?.data?.message ||
+        e.message ||
         "Variation image upload failed."
       );
     } finally {
-      e.target.value = "";
+      setVariationUploading((old) => ({
+        ...old,
+        [index]: false
+      }));
+
+      input.value = "";
     }
   };
 
-  // SAVE PRODUCT
+  // ==========================================
+  // SAVE / UPDATE PRODUCT
+  // ==========================================
+
   const save = async (e) => {
     e.preventDefault();
+
     setBusy(true);
     setMessage("");
 
     try {
       if (!form.name.trim()) {
         setMessage("Please enter product name.");
-        setBusy(false);
         return;
       }
 
       if (!form.image.trim()) {
         setMessage("Please add a main product image.");
-        setBusy(false);
+        return;
+      }
+
+      if (
+        uploading ||
+        Object.values(variationUploading).some(Boolean)
+      ) {
+        setMessage("Please wait until image uploads finish.");
         return;
       }
 
@@ -324,23 +450,22 @@ export default function Admin() {
         setMessage(
           "Please complete colour, size and selling price for every variation."
         );
-        setBusy(false);
         return;
       }
 
-      // Fabric is intentionally excluded from the payload.
       const payload = {
         name: form.name.trim(),
         category: form.category,
         collection: form.collection,
         description: form.description || "",
-        price: Number(form.price),
+        price: Number(form.price || 0),
         compareAtPrice: Number(form.compareAtPrice || 0),
-        image: form.image,
+        image: form.image.trim(),
         images: form.images || [],
         stock: Number(form.stock || 0),
         featured: !!form.featured,
         isActive: form.isActive !== false,
+
         variations: form.variations.map((v) => ({
           color: v.color.trim(),
           size: v.size.trim(),
@@ -355,19 +480,16 @@ export default function Admin() {
 
       if (editing) {
         await api.put(`/products/${editing}`, payload);
+        setMessage("Product updated successfully.");
       } else {
         await api.post("/products", payload);
+        setMessage("Product added successfully.");
       }
-
-      setMessage(
-        editing
-          ? "Product updated successfully."
-          : "Product added successfully."
-      );
 
       reset();
       setTab("products");
       nav("/admin/products");
+
       await load();
     } catch (e) {
       setMessage(
@@ -379,26 +501,39 @@ export default function Admin() {
     }
   };
 
+  // ==========================================
   // DELETE PRODUCT
+  // ==========================================
+
   const remove = async (id) => {
-    if (!window.confirm("Delete this product permanently?")) return;
+    if (!window.confirm("Delete this product permanently?")) {
+      return;
+    }
 
     try {
       await api.delete(`/products/${id}`);
+
       setMessage("Product deleted successfully.");
+
       await load();
     } catch (e) {
       setMessage(
-        e.response?.data?.message || "Delete failed."
+        e.response?.data?.message ||
+        "Delete failed."
       );
     }
   };
 
+  // ==========================================
   // DELETE ORDER
+  // ==========================================
+
   const deleteOrder = async (id) => {
     if (!window.confirm(
       "Are you sure you want to permanently delete this order?"
-    )) return;
+    )) {
+      return;
+    }
 
     try {
       await api.delete(`/orders/${id}`);
@@ -420,11 +555,16 @@ export default function Admin() {
     }
   };
 
+  // ==========================================
   // DELETE CUSTOMER
+  // ==========================================
+
   const deleteCustomer = async (id) => {
     if (!window.confirm(
       "Are you sure you want to permanently delete this customer account?"
-    )) return;
+    )) {
+      return;
+    }
 
     try {
       await api.delete(`/auth/customers/${id}`);
@@ -449,7 +589,10 @@ export default function Admin() {
     }
   };
 
+  // ==========================================
   // UPDATE ORDER STATUS
+  // ==========================================
+
   const status = async (id, value) => {
     try {
       await api.patch(`/orders/${id}/status`, {
@@ -457,12 +600,14 @@ export default function Admin() {
       });
 
       setMessage("Order status updated.");
+
       await load();
 
       if (selectedCustomer) {
         const r = await api.get(
           `/auth/customers/${selectedCustomer._id}`
         );
+
         setCustomerOrders(r.data.orders || []);
       }
     } catch (e) {
@@ -473,7 +618,10 @@ export default function Admin() {
     }
   };
 
+  // ==========================================
   // OPEN CUSTOMER DETAILS
+  // ==========================================
+
   const openCustomer = async (c) => {
     try {
       const r = await api.get(`/auth/customers/${c._id}`);
@@ -490,9 +638,13 @@ export default function Admin() {
     }
   };
 
+  // ==========================================
   // SAVE ADMIN PROFILE
+  // ==========================================
+
   const saveProfile = async (e) => {
     e.preventDefault();
+
     setBusy(true);
     setMessage("");
 
@@ -521,9 +673,13 @@ export default function Admin() {
     }
   };
 
+  // ==========================================
   // CHANGE ADMIN PASSWORD
+  // ==========================================
+
   const changePassword = async (e) => {
     e.preventDefault();
+
     setPasswordMessage("");
     setPasswordError("");
 
@@ -591,6 +747,10 @@ export default function Admin() {
     }
   };
 
+  // ==========================================
+  // ADMIN AUTH CHECK
+  // ==========================================
+
   if (!user || user.role !== "admin") {
     return null;
   }
@@ -607,10 +767,15 @@ export default function Admin() {
     "customer-detail": "Customer details"
   };
 
+  // ==========================================
+  // ADMIN UI
+  // ==========================================
+
   return (
     <div className="admin-shell">
 
       {/* SIDEBAR */}
+
       <aside className="admin-sidebar">
         <Link to="/" className="brand admin-brand">
           <img
@@ -618,6 +783,7 @@ export default function Admin() {
             alt="Amardeep Dupatta House"
             className="admin-brand-logo"
           />
+
           <small>ADMIN STUDIO</small>
         </Link>
 
@@ -668,12 +834,14 @@ export default function Admin() {
       </aside>
 
       {/* MAIN CONTENT */}
+
       <main className="admin-main">
         <header className="admin-top">
           <div>
             <span className="eyebrow">
               AMARDEEP DUPATTA HOUSE
             </span>
+
             <h1>{titles[tab]}</h1>
           </div>
 
@@ -689,6 +857,7 @@ export default function Admin() {
         )}
 
         {/* DASHBOARD */}
+
         {tab === "dashboard" && (
           <>
             <div className="stats-grid">
@@ -714,6 +883,7 @@ export default function Admin() {
             <section className="admin-panel">
               <div className="panel-head">
                 <h2>Recent orders</h2>
+
                 <button onClick={() => openTab("orders")}>
                   View all →
                 </button>
@@ -728,6 +898,7 @@ export default function Admin() {
             <section className="admin-panel">
               <div className="panel-head">
                 <h2>Recently registered customers</h2>
+
                 <button onClick={() => openTab("customers")}>
                   View customers →
                 </button>
@@ -742,6 +913,7 @@ export default function Admin() {
         )}
 
         {/* ANALYTICS */}
+
         {tab === "analytics" && (
           <Analytics
             products={products}
@@ -751,9 +923,11 @@ export default function Admin() {
         )}
 
         {/* DISCOUNTS */}
+
         {tab === "discounts" && <Discounts />}
 
         {/* CUSTOMERS */}
+
         {tab === "customers" && (
           <section className="admin-panel">
             <div className="panel-head">
@@ -771,11 +945,13 @@ export default function Admin() {
         )}
 
         {/* CUSTOMER DETAILS */}
+
         {tab === "customer-detail" && selectedCustomer && (
           <>
             <section className="admin-panel">
               <div className="panel-head">
                 <h2>{selectedCustomer.name}</h2>
+
                 <button onClick={() => openTab("customers")}>
                   ← Back to customers
                 </button>
@@ -833,8 +1009,10 @@ export default function Admin() {
         )}
 
         {/* ADMIN PROFILE */}
+
         {tab === "profile" && (
           <section className="admin-panel admin-profile-combined">
+
             <form
               className="admin-profile-form"
               onSubmit={saveProfile}
@@ -846,6 +1024,7 @@ export default function Admin() {
               <div className="admin-form-grid">
                 <label>
                   Full name
+
                   <input
                     required
                     value={profile.name}
@@ -860,6 +1039,7 @@ export default function Admin() {
 
                 <label>
                   Email address
+
                   <input
                     required
                     type="email"
@@ -875,6 +1055,7 @@ export default function Admin() {
 
                 <label>
                   Phone number
+
                   <input
                     value={profile.phone}
                     onChange={(e) =>
@@ -986,6 +1167,7 @@ export default function Admin() {
         )}
 
         {/* PRODUCTS */}
+
         {tab === "products" && (
           <section className="admin-panel">
             <div className="panel-head">
@@ -1012,11 +1194,17 @@ export default function Admin() {
         )}
 
         {/* ADD / EDIT PRODUCT */}
+
         {tab === "form" && (
-          <form className="admin-panel product-form" onSubmit={save}>
+          <form
+            className="admin-panel product-form"
+            onSubmit={save}
+          >
             <div className="panel-head">
               <h2>
-                {editing ? "Update product details" : "New product details"}
+                {editing
+                  ? "Update product details"
+                  : "New product details"}
               </h2>
 
               <button
@@ -1040,6 +1228,7 @@ export default function Admin() {
               ].map(([key, label]) => (
                 <label key={key}>
                   {label}
+
                   <input
                     required={["name", "price"].includes(key)}
                     type={
@@ -1061,6 +1250,7 @@ export default function Admin() {
 
               <label>
                 Category
+
                 <select
                   value={form.category}
                   onChange={(e) =>
@@ -1079,13 +1269,16 @@ export default function Admin() {
                     "Red Net Dupatta",
                     "Party Wear"
                   ].map((x) => (
-                    <option key={x} value={x}>{x}</option>
+                    <option key={x} value={x}>
+                      {x}
+                    </option>
                   ))}
                 </select>
               </label>
 
               <label>
                 Collection
+
                 <select
                   value={form.collection}
                   onChange={(e) =>
@@ -1108,6 +1301,7 @@ export default function Admin() {
 
               <label className="wide">
                 Description
+
                 <textarea
                   rows="4"
                   value={form.description}
@@ -1120,8 +1314,11 @@ export default function Admin() {
                 />
               </label>
 
+              {/* MAIN IMAGE URL */}
+
               <label className="wide">
                 Product image URL
+
                 <input
                   required
                   value={form.image}
@@ -1131,34 +1328,52 @@ export default function Admin() {
                       image: e.target.value
                     })
                   }
-                  placeholder="Paste an image URL or upload below"
+                  placeholder="Paste a direct image URL or upload below"
                 />
               </label>
 
+              {/* MAIN IMAGE UPLOAD */}
+
               <label className="upload-field">
                 <Upload size={17} />
-                Upload main product image
+
+                {uploading
+                  ? "Uploading image..."
+                  : "Upload main product image"}
+
                 <input
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
+                  disabled={uploading}
                   onChange={upload}
                 />
               </label>
             </div>
 
+            {/* MAIN IMAGE PREVIEW */}
+
             {form.image && (
-              <img
-                className="admin-preview"
-                src={imageUrl(form.image)}
-                alt="Product preview"
-              />
+              <div className="variation-preview-wrap">
+                <span>Product image preview</span>
+
+                <img
+                  className="admin-preview"
+                  src={imageUrl(form.image)}
+                  alt="Product preview"
+                  onError={(e) => {
+                    e.currentTarget.style.opacity = "0.35";
+                  }}
+                />
+              </div>
             )}
 
             {/* PRODUCT VARIATIONS */}
+
             <section className="variation-admin-section">
               <div className="variation-admin-heading">
                 <div>
                   <h3>Product Variations</h3>
+
                   <p>
                     Add different colours, sizes, prices, stock quantities and images for this product.
                   </p>
@@ -1177,14 +1392,19 @@ export default function Admin() {
               {form.variations.length === 0 ? (
                 <div className="variation-empty">
                   <Package size={30} />
+
                   <p>No variations added yet.</p>
+
                   <small>
                     Click "Add Variation" to add colour, size and price options.
                   </small>
                 </div>
               ) : (
                 form.variations.map((variation, index) => (
-                  <div className="variation-admin-card" key={variation._id || index}>
+                  <div
+                    className="variation-admin-card"
+                    key={variation._id || index}
+                  >
                     <div className="variation-card-heading">
                       <h4>Variation {index + 1}</h4>
 
@@ -1200,32 +1420,44 @@ export default function Admin() {
                     </div>
 
                     <div className="admin-form-grid variation-form-grid">
+
                       <label>
                         Colour *
+
                         <input
                           required
                           value={variation.color}
                           placeholder="Example: Royal Pink"
                           onChange={(e) =>
-                            updateVariation(index, "color", e.target.value)
+                            updateVariation(
+                              index,
+                              "color",
+                              e.target.value
+                            )
                           }
                         />
                       </label>
 
                       <label>
                         Size / Length *
+
                         <input
                           required
                           value={variation.size}
                           placeholder="Example: 2.5 Meter"
                           onChange={(e) =>
-                            updateVariation(index, "size", e.target.value)
+                            updateVariation(
+                              index,
+                              "size",
+                              e.target.value
+                            )
                           }
                         />
                       </label>
 
                       <label>
                         Selling Price (₹) *
+
                         <input
                           required
                           type="number"
@@ -1234,13 +1466,18 @@ export default function Admin() {
                           value={variation.price}
                           placeholder="1499"
                           onChange={(e) =>
-                            updateVariation(index, "price", e.target.value)
+                            updateVariation(
+                              index,
+                              "price",
+                              e.target.value
+                            )
                           }
                         />
                       </label>
 
                       <label>
                         Original Price (₹)
+
                         <input
                           type="number"
                           min="0"
@@ -1248,51 +1485,79 @@ export default function Admin() {
                           value={variation.compareAtPrice}
                           placeholder="1999"
                           onChange={(e) =>
-                            updateVariation(index, "compareAtPrice", e.target.value)
+                            updateVariation(
+                              index,
+                              "compareAtPrice",
+                              e.target.value
+                            )
                           }
                         />
                       </label>
 
                       <label>
                         Stock Quantity
+
                         <input
                           type="number"
                           min="0"
                           value={variation.stock}
                           onChange={(e) =>
-                            updateVariation(index, "stock", e.target.value)
+                            updateVariation(
+                              index,
+                              "stock",
+                              e.target.value
+                            )
                           }
                         />
                       </label>
 
                       <label>
                         SKU / Product Code
+
                         <input
                           value={variation.sku}
                           placeholder="Example: ADH-PINK-SILK"
                           onChange={(e) =>
-                            updateVariation(index, "sku", e.target.value)
+                            updateVariation(
+                              index,
+                              "sku",
+                              e.target.value
+                            )
                           }
                         />
                       </label>
 
+                      {/* VARIATION IMAGE URL */}
+
                       <label className="wide">
                         Variation Image URL
+
                         <input
                           value={variation.image}
                           placeholder="Paste variation image URL"
                           onChange={(e) =>
-                            updateVariation(index, "image", e.target.value)
+                            updateVariation(
+                              index,
+                              "image",
+                              e.target.value
+                            )
                           }
                         />
                       </label>
 
+                      {/* VARIATION IMAGE UPLOAD */}
+
                       <label className="upload-field">
                         <Upload size={17} />
-                        Upload variation image
+
+                        {variationUploading[index]
+                          ? "Uploading..."
+                          : "Upload variation image"}
+
                         <input
                           type="file"
                           accept="image/png,image/jpeg,image/webp"
+                          disabled={!!variationUploading[index]}
                           onChange={(e) =>
                             uploadVariationImage(e, index)
                           }
@@ -1304,20 +1569,31 @@ export default function Admin() {
                           type="checkbox"
                           checked={variation.isActive !== false}
                           onChange={(e) =>
-                            updateVariation(index, "isActive", e.target.checked)
+                            updateVariation(
+                              index,
+                              "isActive",
+                              e.target.checked
+                            )
                           }
                         />
+
                         Variation available on website
                       </label>
                     </div>
 
+                    {/* VARIATION IMAGE PREVIEW */}
+
                     {variation.image && (
                       <div className="variation-preview-wrap">
                         <span>Variation image preview</span>
+
                         <img
                           className="variation-admin-preview"
                           src={imageUrl(variation.image)}
                           alt={`${variation.color} ${variation.size}`}
+                          onError={(e) => {
+                            e.currentTarget.style.opacity = "0.35";
+                          }}
                         />
                       </div>
                     )}
@@ -1325,6 +1601,8 @@ export default function Admin() {
                 ))
               )}
             </section>
+
+            {/* PRODUCT OPTIONS */}
 
             <div className="admin-form-grid product-form-options">
               <label className="check-label">
@@ -1338,6 +1616,7 @@ export default function Admin() {
                     })
                   }
                 />
+
                 Featured product
               </label>
 
@@ -1352,12 +1631,20 @@ export default function Admin() {
                     })
                   }
                 />
+
                 Visible on website
               </label>
             </div>
 
+            {/* SAVE / UPDATE BUTTON */}
+
             <button
-              disabled={busy}
+              type="submit"
+              disabled={
+                busy ||
+                uploading ||
+                Object.values(variationUploading).some(Boolean)
+              }
               className="admin-primary save-product"
             >
               {busy
@@ -1370,6 +1657,7 @@ export default function Admin() {
         )}
 
         {/* ORDERS */}
+
         {tab === "orders" && (
           <section className="admin-panel">
             <div className="panel-head">
@@ -1479,6 +1767,7 @@ function Analytics({ products, orders, customers }) {
       }
 
       productSales[name].quantity += Number(item.quantity || 0);
+
       productSales[name].revenue +=
         Number(item.price || 0) * Number(item.quantity || 0);
     });
@@ -1548,6 +1837,7 @@ function Analytics({ products, orders, customers }) {
               <small>
                 ₹{month.revenue.toLocaleString("en-IN")}
               </small>
+
               <div
                 className="analytics-bar"
                 style={{
@@ -1557,6 +1847,7 @@ function Analytics({ products, orders, customers }) {
                   )}px`
                 }}
               />
+
               <span>{month.month}</span>
             </div>
           ))}
@@ -1575,6 +1866,7 @@ function Analytics({ products, orders, customers }) {
                 <span>{status}</span>
                 <b>{count}</b>
               </div>
+
               <div className="analytics-track">
                 <div
                   className="analytics-fill"
@@ -1665,7 +1957,11 @@ function ProductTable({ products, onEdit, onDelete }) {
             <tr key={p._id}>
               <td>
                 <div className="table-product">
-                  <img src={imageUrl(p.image)} alt="" />
+                  <img
+                    src={imageUrl(p.image)}
+                    alt={p.name}
+                  />
+
                   <span>{p.name}</span>
                 </div>
               </td>
@@ -1805,6 +2101,7 @@ function OrderTable({ orders, onStatus, onDelete }) {
             <tr key={o._id}>
               <td>
                 #{o._id.slice(-6).toUpperCase()}
+
                 <small>
                   {new Date(o.createdAt).toLocaleDateString("en-IN")}
                 </small>
@@ -1812,7 +2109,9 @@ function OrderTable({ orders, onStatus, onDelete }) {
 
               <td>
                 <b>{o.customerName}</b>
+
                 <small>{o.email} · {o.phone}</small>
+
                 <small>
                   {o.address}, {o.city} - {o.pincode}
                 </small>
@@ -1829,6 +2128,7 @@ function OrderTable({ orders, onStatus, onDelete }) {
 
                       <span>
                         {it.name}
+
                         <small>
                           {it.color && `Colour: ${it.color} · `}
                           {it.size && `Size: ${it.size} · `}
@@ -1845,6 +2145,7 @@ function OrderTable({ orders, onStatus, onDelete }) {
                 <b>
                   ₹{Number(o.total).toLocaleString("en-IN")}
                 </b>
+
                 <small>
                   {o.paymentMethod || "Cash on Delivery"}
                 </small>
