@@ -83,17 +83,23 @@ const collections = [
   ]
 ];
 
-// Normalize collection names before comparison
+// NORMALIZE COLLECTION
 const normalizeCollection = (value) =>
   String(value || "").trim().toLowerCase();
 
-// Reusable collection product section
-function CollectionProducts({ title, subtitle, products, collection }) {
+// REUSABLE COLLECTION PRODUCT SECTION
+function CollectionProducts({
+  title,
+  subtitle,
+  products,
+  collection
+}) {
   return (
     <section className="products-section section-pad">
       <div className="section-heading">
         <div>
           <span className="eyebrow">{subtitle}</span>
+
           <h2>
             {title}
           </h2>
@@ -110,7 +116,10 @@ function CollectionProducts({ title, subtitle, products, collection }) {
       {products.length > 0 ? (
         <div className="product-grid">
           {products.slice(0, 4).map((p) => (
-            <ProductCard key={p._id} product={p} />
+            <ProductCard
+              key={p._id}
+              product={p}
+            />
           ))}
         </div>
       ) : (
@@ -124,9 +133,9 @@ function CollectionProducts({ title, subtitle, products, collection }) {
 
 export default function Home() {
   const [products, setProducts] = useState(fallback);
-
   const [loading, setLoading] = useState(true);
 
+  // LOAD PRODUCTS
   useEffect(() => {
     let active = true;
 
@@ -155,27 +164,31 @@ export default function Home() {
     };
   }, []);
 
+  // IMAGE FALLBACK
   const safeImage = (e, fallbackSrc = images.red) => {
     e.currentTarget.onerror = null;
     e.currentTarget.src = fallbackSrc;
   };
 
-  // ONLY New Arrivals products
-  const newArrivals = products.filter(
+  // ACTIVE PRODUCTS ONLY
+  const activeProducts = products.filter(
+    (product) => product.isActive !== false
+  );
+
+  // ONLY NEW ARRIVALS
+  const newArrivals = activeProducts.filter(
     (product) =>
       normalizeCollection(product.collection) === "new arrivals"
   );
 
-  // ONLY Best Sellers products
-  const bestSellers = products.filter(
+  // ONLY BEST SELLERS
+  const bestSellers = activeProducts.filter(
     (product) =>
       normalizeCollection(product.collection) === "best sellers"
   );
 
-  // All products remain available in the general section
-  const allProducts = products.filter(
-    (product) => product.isActive !== false
-  );
+  // ALL ACTIVE PRODUCTS
+  const allProducts = activeProducts;
 
   return (
     <main>
@@ -242,6 +255,7 @@ export default function Home() {
               alt="Red bridal embroidered dupatta"
               onError={(e) => safeImage(e, images.magenta)}
             />
+
             <span>BRIDAL EDIT</span>
           </Link>
 
@@ -254,6 +268,7 @@ export default function Home() {
               alt="Traditional Bandhani dupatta"
               onError={(e) => safeImage(e, images.cream)}
             />
+
             <span>THE SIGNATURE EDIT</span>
           </Link>
 
@@ -266,6 +281,7 @@ export default function Home() {
               alt="Cream floral designer dupatta"
               onError={(e) => safeImage(e, images.white)}
             />
+
             <span>FLORAL COLLECTION</span>
           </Link>
         </div>
@@ -367,7 +383,7 @@ export default function Home() {
 
       </section>
 
-      {/* NEW ARRIVALS - FILTERED */}
+      {/* NEW ARRIVALS SECTION */}
 
       {!loading && (
         <CollectionProducts
@@ -378,7 +394,7 @@ export default function Home() {
         />
       )}
 
-      {/* BEST SELLERS - FILTERED */}
+      {/* BEST SELLERS SECTION */}
 
       {!loading && (
         <CollectionProducts
@@ -389,7 +405,7 @@ export default function Home() {
         />
       )}
 
-      {/* ALL PRODUCTS */}
+      {/* ALL PRODUCTS SECTION */}
 
       <section className="products-section section-pad">
         <div className="section-heading">
@@ -414,7 +430,10 @@ export default function Home() {
         ) : allProducts.length > 0 ? (
           <div className="product-grid">
             {allProducts.slice(0, 4).map((p) => (
-              <ProductCard key={p._id} product={p} />
+              <ProductCard
+                key={p._id}
+                product={p}
+              />
             ))}
           </div>
         ) : (

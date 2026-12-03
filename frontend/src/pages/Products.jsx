@@ -37,52 +37,51 @@ const categoryAliases = {
     "bridal-dupatta",
     "bridal",
     "bridal-dupattas",
-    "bridal-collection",
+    "bridal-collection"
   ],
   bandhani: ["bandhani", "bandhani-dupatta"],
   "designer-dupatta": [
     "designer-dupatta",
     "designer",
-    "designer-dupattas",
+    "designer-dupattas"
   ],
   "floral-dupatta": [
     "floral-dupatta",
     "floral",
-    "floral-dupattas",
+    "floral-dupattas"
   ],
   "white-embroidery": [
     "white-embroidery",
     "white-embroidered-dupatta",
-    "white-dupatta",
+    "white-dupatta"
   ],
   "red-net-dupatta": [
     "red-net-dupatta",
     "red-net",
-    "red-dupatta",
+    "red-dupatta"
   ],
   "party-wear": [
     "party-wear",
     "partywear",
-    "party-dupatta",
+    "party-dupatta"
   ],
 };
 
 const normalizeSlug = (value = "") =>
-  value
-    .toString()
+  String(value || "")
     .toLowerCase()
     .trim()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
 
-const getCategorySlug = (categoryName = "") =>
-  categorySlugMap[categoryName] || normalizeSlug(categoryName);
+const normalizeCollection = (value = "") =>
+  String(value || "").trim().toLowerCase();
 
 const getCategoryName = (slug = "") => {
-  const normalizedSlug = normalizeSlug(slug);
+  const normalized = normalizeSlug(slug);
 
   const found = Object.entries(categorySlugMap).find(
-    ([, value]) => value === normalizedSlug
+    ([, value]) => value === normalized
   );
 
   return found ? found[0] : slug;
@@ -112,17 +111,17 @@ export default function Products() {
   const search = params.get("search") || "";
   const collection = params.get("collection") || "";
 
-  // CATEGORY FROM URL
+  const selectedCollection = normalizeCollection(collection);
+
   const urlCategory = routeCategory
     ? getCategoryName(routeCategory)
     : params.get("category") || "";
 
-  // UPDATE CATEGORY
   useEffect(() => {
     setCategory(urlCategory);
   }, [urlCategory]);
 
-  // FETCH ALL PRODUCTS
+  // FETCH PRODUCTS
   useEffect(() => {
     let isMounted = true;
 
@@ -136,10 +135,11 @@ export default function Products() {
           query.search = search;
         }
 
-        if (collection === "Best Sellers") {
-          query.featured = "true";
-        } else if (collection === "New Arrivals") {
-          query.collection = collection;
+        // Fetch only the requested collection from backend.
+        if (selectedCollection === "new arrivals") {
+          query.collection = "New Arrivals";
+        } else if (selectedCollection === "best sellers") {
+          query.collection = "Best Sellers";
         }
 
         const response = await api.get("/products", {
@@ -147,16 +147,20 @@ export default function Products() {
         });
 
         if (isMounted) {
-          // SHOW ALL PRODUCTS RECEIVED FROM API
-          // Do not filter by active or isActive here.
-          const fetchedProducts = response.data.products || [];
-
-          console.log(
-            "Total products received from API:",
-            fetchedProducts.length
-          );
+          const fetchedProducts = response.data?.products || [];
 
           setProducts(fetchedProducts);
+
+          console.log("Products fetched:", fetchedProducts.length);
+
+          console.log(
+            "Available collections:",
+            fetchedProducts.map((product) => ({
+              name: product.name,
+              collection: product.collection,
+              isActive: product.isActive
+            }))
+          );
         }
       } catch (error) {
         console.error("Failed to load products:", error);
@@ -176,10 +180,19 @@ export default function Products() {
     return () => {
       isMounted = false;
     };
-  }, [search, collection]);
+  }, [search, selectedCollection]);
 
-  // FILTER BY CATEGORY
-  const filteredProducts = products.filter((product) =>
+  // FILTER COLLECTION
+  const collectionProducts = products.filter((product) => {
+    if (!selectedCollection) return true;
+
+    return (
+      normalizeCollection(product.collection) === selectedCollection
+    );
+  });
+
+  // FILTER CATEGORY
+  const filteredProducts = collectionProducts.filter((product) =>
     matchesCategory(product.category, category)
   );
 
@@ -193,10 +206,7 @@ export default function Products() {
       return Number(b.price || 0) - Number(a.price || 0);
     }
 
-    return (
-      new Date(b.createdAt || 0) -
-      new Date(a.createdAt || 0)
-    );
+    return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
   });
 
   // PAGE TITLE
@@ -208,13 +218,21 @@ export default function Products() {
   const handleCategoryChange = (selectedCategory) => {
     setCategory(selectedCategory);
 
-    if (!selectedCategory) {
-      navigate("/collections");
-      return;
+    const query = new URLSearchParams();
+
+    if (collection) {
+      query.set("collection", collection);
     }
 
-    const slug = getCategorySlug(selectedCategory);
-    navigate(`/collections/${slug}`);
+    if (selectedCategory) {
+      query.set("category", selectedCategory);
+    }
+
+    const queryString = query.toString();
+
+    navigate(
+      queryString ? `/products?${queryString}` : "/products"
+    );
   };
 
   return (
@@ -229,9 +247,9 @@ export default function Products() {
         <h1>{title}</h1>
 
         <p>
-          {collection === "Best Sellers"
+          {selectedCollection === "best sellers"
             ? "Our most-loved designs, selected by customers."
-            : collection === "New Arrivals"
+            : selectedCollection === "new arrivals"
             ? "Fresh designs and the latest additions to our collection."
             : category
             ? `Explore our beautiful ${category} collection.`
@@ -239,9 +257,36 @@ export default function Products() {
         </p>
       </div>
 
+      {/* COLLECTION NAVIGATION */}
+      <div className="category-filters">
+        <Link
+          to="/products?collection=New%20Arrivals"
+          className={
+            selectedCollection === "new arrivals" ? "active" : ""
+          }
+        >
+          NEW ARRIVALS
+        </Link>
+
+        <Link
+          to="/products?collection=Best%20Sellers"
+          className={
+            selectedCollection === "best sellers" ? "active" : ""
+          }
+        >
+          BEST SELLERS
+        </Link>
+
+        <Link
+          to="/products"
+          className={!selectedCollection ? "active" : ""}
+        >
+          ALL PRODUCTS
+        </Link>
+      </div>
+
       {/* CATEGORY FILTER + SORT */}
       <div className="catalog-toolbar">
-
         <div className="category-filters">
           {categories.map((c) => {
             const active =
@@ -267,7 +312,6 @@ export default function Products() {
           <option value="low">Price: Low to High</option>
           <option value="high">Price: High to Low</option>
         </select>
-
       </div>
 
       {/* PRODUCTS */}
@@ -295,15 +339,19 @@ export default function Products() {
           <h2>No pieces found just yet</h2>
 
           <p>
-            {collection === "Best Sellers"
-              ? "Mark products as Featured in the admin panel to show them here."
+            {selectedCollection === "best sellers"
+              ? "No products are currently assigned to Best Sellers."
+              : selectedCollection === "new arrivals"
+              ? "No products are currently assigned to New Arrivals."
               : category
-              ? `No products found in ${category}. Try another collection.`
-              : "Try another category or explore all collections."}
+              ? `No products found in ${category}.`
+              : "No products available currently."}
           </p>
 
-          <button onClick={() => handleCategoryChange("")}>
-            Explore All Collections
+          <button
+            onClick={() => navigate("/products")}
+          >
+            Explore All Products
           </button>
         </div>
       )}
@@ -327,8 +375,8 @@ export default function Products() {
             Best Sellers ↗
           </Link>
 
-          <Link to="/collections">
-            All Collections ↗
+          <Link to="/products">
+            All Products ↗
           </Link>
         </div>
       </section>

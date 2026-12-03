@@ -50,7 +50,9 @@ const variationSchema = new mongoose.Schema(
       default: true
     }
   },
-  { timestamps: true }
+  {
+    timestamps: true
+  }
 );
 
 // MAIN PRODUCT SCHEMA
@@ -72,12 +74,16 @@ const productSchema = new mongoose.Schema(
 
     category: {
       type: String,
-      required: true
+      required: true,
+      trim: true
     },
 
+    // ONLY TWO COLLECTIONS
     collection: {
       type: String,
-      default: "New Arrivals"
+      enum: ["New Arrivals", "Best Sellers"],
+      default: "New Arrivals",
+      trim: true
     },
 
     description: {
@@ -102,11 +108,10 @@ const productSchema = new mongoose.Schema(
       required: true
     },
 
-    images: [
-      {
-        type: String
-      }
-    ],
+    images: {
+      type: [String],
+      default: []
+    },
 
     stock: {
       type: Number,
@@ -134,4 +139,7 @@ const productSchema = new mongoose.Schema(
   }
 );
 
-export default mongoose.model("Product", productSchema);
+// EXPORT PRODUCT MODEL
+const Product = mongoose.model("Product", productSchema);
+
+export default Product;
