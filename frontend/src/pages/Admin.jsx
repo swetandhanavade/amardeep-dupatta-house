@@ -335,9 +335,8 @@ export default function Admin() {
         "Image upload failed."
       );
     } finally {
-      setUploading(false);
-      input.value = "";
-    }
+  setUploading(false);
+}
   };
 
   // ==========================================
@@ -400,13 +399,11 @@ export default function Admin() {
         "Variation image upload failed."
       );
     } finally {
-      setVariationUploading((old) => ({
-        ...old,
-        [index]: false
-      }));
-
-      input.value = "";
-    }
+  setVariationUploading((old) => ({
+    ...old,
+    [index]: false
+  }));
+}
   };
 
   // ==========================================
