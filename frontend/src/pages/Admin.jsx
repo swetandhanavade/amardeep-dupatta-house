@@ -24,6 +24,8 @@ import { useStore } from "../context/StoreContext";
 import Discounts from "./Discounts";
 import "./admin-profile.css";
 
+const COLLECTIONS = ["New Arrivals", "Best Sellers"];
+
 const blank = {
   name: "",
   category: "Bridal Dupatta",
@@ -197,6 +199,8 @@ export default function Admin() {
     setForm({
       ...blank,
       ...p,
+      // Keep only the two supported collections in the admin form.
+      collection: COLLECTIONS.includes(p.collection) ? p.collection : "New Arrivals",
       price: String(p.price ?? ""),
       compareAtPrice: String(p.compareAtPrice ?? ""),
       stock: String(p.stock ?? "0"),
@@ -453,7 +457,9 @@ export default function Admin() {
       const payload = {
         name: form.name.trim(),
         category: form.category,
-        collection: form.collection,
+        collection: COLLECTIONS.includes(form.collection)
+          ? form.collection
+          : "New Arrivals",
         description: form.description || "",
         price: Number(form.price || 0),
         compareAtPrice: Number(form.compareAtPrice || 0),
@@ -1277,7 +1283,8 @@ export default function Admin() {
                 Collection
 
                 <select
-                  value={form.collection}
+                  required
+                  value={COLLECTIONS.includes(form.collection) ? form.collection : "New Arrivals"}
                   onChange={(e) =>
                     setForm({
                       ...form,
@@ -1285,13 +1292,8 @@ export default function Admin() {
                     })
                   }
                 >
-                  {[
-                    "New Arrivals",
-                    "Best Sellers",
-                    "Festive Edit",
-                    "Bridal Edit"
-                  ].map((x) => (
-                    <option key={x}>{x}</option>
+                  {COLLECTIONS.map((x) => (
+                    <option key={x} value={x}>{x}</option>
                   ))}
                 </select>
               </label>
