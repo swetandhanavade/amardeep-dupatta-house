@@ -6,24 +6,25 @@ import { protect, adminOnly } from "../middleware/auth.js";
 
 const router = Router();
 
-// Store uploaded image temporarily in memory
 const storage = multer.memoryStorage();
+
+const allowedTypes = [
+  "image/jpeg",
+  "image/pjpeg",
+  "image/jfif",
+  "image/png",
+  "image/webp"
+];
 
 const upload = multer({
   storage,
   limits: {
-    fileSize: 5 * 1024 * 1024 // Maximum 5 MB
+    fileSize: 5 * 1024 * 1024
   },
   fileFilter: (_req, file, cb) => {
-    const allowedTypes = [
-      "image/jpeg",
-      "image/png",
-      "image/webp"
-    ];
-
     if (!allowedTypes.includes(file.mimetype)) {
       return cb(
-        new Error("Only JPG, PNG and WEBP images are allowed.")
+        new Error("Please select a JPG, JPEG, JFIF, PNG or WEBP image.")
       );
     }
 
@@ -31,7 +32,6 @@ const upload = multer({
   }
 });
 
-// Upload image to Cloudinary
 const uploadToCloudinary = (fileBuffer) => {
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
@@ -58,7 +58,6 @@ const uploadToCloudinary = (fileBuffer) => {
   });
 };
 
-// POST /api/upload
 router.post(
   "/",
   protect,
@@ -79,7 +78,6 @@ router.post(
         url: result.secure_url,
         publicId: result.public_id
       });
-
     } catch (error) {
       console.error("Cloudinary upload error:", error);
 
@@ -90,8 +88,9 @@ router.post(
   }
 );
 
-// Handle Multer errors
 router.use((error, _req, res, _next) => {
+  console.error("Upload middleware error:", error);
+
   if (error instanceof multer.MulterError) {
     return res.status(400).json({
       message:
