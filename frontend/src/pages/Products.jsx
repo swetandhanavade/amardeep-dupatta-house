@@ -4,8 +4,7 @@ import React, { useEffect, useState } from "react";
 import {
   useSearchParams,
   useParams,
-  useNavigate,
-  Link
+  useNavigate
 } from "react-router-dom";
 
 import api from "../api";
@@ -135,7 +134,6 @@ export default function Products() {
           query.search = search;
         }
 
-        // Fetch only the requested collection from backend.
         if (selectedCollection === "new arrivals") {
           query.collection = "New Arrivals";
         } else if (selectedCollection === "best sellers") {
@@ -152,7 +150,6 @@ export default function Products() {
           setProducts(fetchedProducts);
 
           console.log("Products fetched:", fetchedProducts.length);
-
           console.log(
             "Available collections:",
             fetchedProducts.map((product) => ({
@@ -212,7 +209,11 @@ export default function Products() {
   // PAGE TITLE
   const title = search
     ? `Search: ${search}`
-    : collection || category || "All Collections";
+    : selectedCollection === "new arrivals"
+    ? "New Arrivals"
+    : selectedCollection === "best sellers"
+    ? "Best Sellers"
+    : category || "All Collections";
 
   // CATEGORY NAVIGATION
   const handleCategoryChange = (selectedCategory) => {
@@ -255,34 +256,6 @@ export default function Products() {
             ? `Explore our beautiful ${category} collection.`
             : "Explore traditional, designer and embroidered dupattas."}
         </p>
-      </div>
-
-      {/* COLLECTION NAVIGATION */}
-      <div className="category-filters">
-        <Link
-          to="/products?collection=New%20Arrivals"
-          className={
-            selectedCollection === "new arrivals" ? "active" : ""
-          }
-        >
-          NEW ARRIVALS
-        </Link>
-
-        <Link
-          to="/products?collection=Best%20Sellers"
-          className={
-            selectedCollection === "best sellers" ? "active" : ""
-          }
-        >
-          BEST SELLERS
-        </Link>
-
-        <Link
-          to="/products"
-          className={!selectedCollection ? "active" : ""}
-        >
-          ALL PRODUCTS
-        </Link>
       </div>
 
       {/* CATEGORY FILTER + SORT */}
@@ -355,31 +328,6 @@ export default function Products() {
           </button>
         </div>
       )}
-
-      {/* MORE COLLECTIONS */}
-      <section className="more-collections">
-        <span className="eyebrow">
-          KEEP EXPLORING
-        </span>
-
-        <h2>
-          More beautiful <i>collections.</i>
-        </h2>
-
-        <div>
-          <Link to="/products?collection=New%20Arrivals">
-            New Arrivals ↗
-          </Link>
-
-          <Link to="/products?collection=Best%20Sellers">
-            Best Sellers ↗
-          </Link>
-
-          <Link to="/products">
-            All Products ↗
-          </Link>
-        </div>
-      </section>
 
     </main>
   );

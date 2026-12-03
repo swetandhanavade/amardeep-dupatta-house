@@ -40,29 +40,34 @@ export default function Header() {
   const submit = (e) => {
     e.preventDefault();
 
-    navigate(`/products?search=${encodeURIComponent(search.trim())}`);
+    if (!search.trim()) return;
+
+    navigate(
+      `/products?search=${encodeURIComponent(search.trim())}`
+    );
+
     closeMenu();
   };
 
   const openCategory = (category) => {
-  const categorySlugs = {
-    "Bridal Dupatta": "bridal-dupatta",
-    "Bandhani": "bandhani",
-    "Designer Dupatta": "designer-dupatta",
-    "Floral Dupatta": "floral-dupatta",
-    "White Embroidery": "white-embroidery",
-    "Red Net Dupatta": "red-net-dupatta",
-    "Party Wear": "party-wear"
+    const categorySlugs = {
+      "Bridal Dupatta": "bridal-dupatta",
+      Bandhani: "bandhani",
+      "Designer Dupatta": "designer-dupatta",
+      "Floral Dupatta": "floral-dupatta",
+      "White Embroidery": "white-embroidery",
+      "Red Net Dupatta": "red-net-dupatta",
+      "Party Wear": "party-wear"
+    };
+
+    if (category === "All Collections") {
+      navigate("/collections");
+    } else {
+      navigate(`/collections/${categorySlugs[category]}`);
+    }
+
+    closeMenu();
   };
-
-  if (category === "All Collections") {
-    navigate("/collections");
-  } else {
-    navigate(`/collections/${categorySlugs[category]}`);
-  }
-
-  closeMenu();
-};
 
   return (
     <>
@@ -73,6 +78,7 @@ export default function Header() {
       <header className="site-header">
         <div className="header-main container">
 
+          {/* MOBILE MENU */}
           <button
             className="icon-button mobile-menu"
             onClick={() => setMenu(!menu)}
@@ -105,9 +111,9 @@ export default function Header() {
             />
           </form>
 
+          {/* HEADER ACTIONS */}
           <div className="header-actions">
 
-            {/* ACCOUNT */}
             <Link
               className="icon-button"
               to="/account"
@@ -117,7 +123,6 @@ export default function Header() {
               <UserRound />
             </Link>
 
-            {/* CART */}
             <Link
               className="icon-button bag-link"
               to="/cart"
@@ -129,7 +134,6 @@ export default function Header() {
               {cartCount > 0 && <b>{cartCount}</b>}
             </Link>
 
-            {/* WHATSAPP */}
             <a
               className="concierge"
               href="https://wa.me/918696386967"
@@ -142,7 +146,7 @@ export default function Header() {
           </div>
         </div>
 
-        {/* NAVIGATION */}
+        {/* MAIN NAVIGATION */}
         <nav className={`main-nav ${menu ? "open" : ""}`}>
 
           <NavLink to="/" onClick={closeMenu}>
@@ -184,13 +188,21 @@ export default function Header() {
 
           </div>
 
-          <NavLink to="/new-arrivals" onClick={closeMenu}>
+          {/* NEW ARRIVALS */}
+          <Link
+            to="/products?collection=New%20Arrivals"
+            onClick={closeMenu}
+          >
             NEW ARRIVALS
-          </NavLink>
+          </Link>
 
-          <NavLink to="/best-sellers" onClick={closeMenu}>
+          {/* BEST SELLERS */}
+          <Link
+            to="/products?collection=Best%20Sellers"
+            onClick={closeMenu}
+          >
             BEST SELLERS
-          </NavLink>
+          </Link>
 
           <NavLink to="/about" onClick={closeMenu}>
             ABOUT US
