@@ -6,10 +6,7 @@ const BACKEND_URL = "https://amardeep-dupatta-house.onrender.com";
 const api = axios.create({
   baseURL:
     import.meta.env.VITE_API_URL ||
-    `${BACKEND_URL}/api`,
-  headers: {
-    "Content-Type": "application/json"
-  }
+    `${BACKEND_URL}/api`
 });
 
 // Automatically attach login token
@@ -18,7 +15,14 @@ api.interceptors.request.use(
     const token = localStorage.getItem("amardeep_token");
 
     if (token) {
+      config.headers = config.headers || {};
       config.headers.Authorization = `Bearer ${token}`;
+    }
+
+    // FormData upload ke liye Content-Type manually set mat karo.
+    // Browser automatically multipart boundary set karega.
+    if (config.data instanceof FormData) {
+      delete config.headers["Content-Type"];
     }
 
     return config;
@@ -43,7 +47,7 @@ export const imageUrl = (value) => {
     );
   }
 
-  // Keep other external image URLs
+  // Keep external image URLs
   if (/^https?:\/\//i.test(value)) {
     return value;
   }
