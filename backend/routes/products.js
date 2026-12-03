@@ -17,7 +17,6 @@ const slugify = (value = "") =>
 // GENERATE UNIQUE SLUG
 const generateUniqueSlug = async (name, excludeId = null) => {
   const baseSlug = slugify(name) || "product";
-
   let slug = baseSlug;
   let counter = 1;
 
@@ -44,12 +43,12 @@ const prepareVariations = (variations) => {
 
   return variations.map((variation, index) => {
     const color = String(variation.color || "").trim();
-    const fabric = String(variation.fabric || "").trim();
     const size = String(variation.size || "").trim();
 
-    if (!color || !fabric || !size) {
+    // FABRIC IS NOT REQUIRED
+    if (!color || !size) {
       throw new Error(
-        `Variation ${index + 1}: Colour, fabric and size are required.`
+        `Variation ${index + 1}: Colour and size are required.`
       );
     }
 
@@ -81,7 +80,6 @@ const prepareVariations = (variations) => {
     return {
       ...(variation._id ? { _id: variation._id } : {}),
       color,
-      fabric,
       size,
       price: Number(variation.price),
       compareAtPrice,
@@ -102,6 +100,9 @@ const prepareProductData = (body, isUpdate = false) => {
   delete data.createdAt;
   delete data.updatedAt;
   delete data.slug;
+
+  // Remove old top-level fabric if present
+  delete data.fabric;
 
   if (data.price !== undefined) {
     data.price = Number(data.price);
@@ -208,7 +209,6 @@ router.get("/slug/:slug", async (req, res) => {
       slug: value
     });
 
-    // Support old MongoDB ID URLs
     if (!product && mongoose.Types.ObjectId.isValid(value)) {
       product = await Product.findById(value);
     }
