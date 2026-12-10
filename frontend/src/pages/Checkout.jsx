@@ -9,8 +9,9 @@ import {
   CheckCircle
 } from "lucide-react";
 
-import api from "../api";
+import api, { imageUrl } from "../api";
 import { useStore } from "../context/StoreContext";
+import { FREE_SHIPPING_THRESHOLD } from "../utils/productHelpers";
 
 export default function Checkout() {
   const {
@@ -312,19 +313,28 @@ export default function Checkout() {
                   className="checkout-product-row"
                   key={product.cartItemId || product._id}
                 >
-
-                  <div className="checkout-product-info">
-                    <span>{product.name}</span>
-
-                    <small>
-                      Quantity: {quantity}
-                    </small>
+                  <div className="checkout-product-left">
+                    <img
+                      src={imageUrl(product.image)}
+                      alt={product.name}
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = "/images/red-embroidered-dupatta.jfif";
+                      }}
+                    />
+                    <div className="checkout-product-info">
+                      <span>{product.name}</span>
+                      <small>
+                        Qty: {quantity}
+                        {product.color ? ` · ${product.color}` : ""}
+                        {product.size ? ` · ${product.size}` : ""}
+                      </small>
+                    </div>
                   </div>
 
                   <strong>
                     ₹{(price * quantity).toLocaleString("en-IN")}
                   </strong>
-
                 </div>
               );
             })}
@@ -376,7 +386,11 @@ export default function Checkout() {
           <div className="summary-line">
             <span>Shipping</span>
 
-            <strong>Calculated at checkout</strong>
+            <strong>
+              {subtotal >= FREE_SHIPPING_THRESHOLD
+                ? "FREE"
+                : "Standard Pan-India"}
+            </strong>
           </div>
 
           <hr />

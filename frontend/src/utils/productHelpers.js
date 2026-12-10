@@ -10,6 +10,7 @@ export const FABRICS = [
   "Organza",
   "Cotton",
   "Silk",
+  "Georgette",
   "Net",
   "Velvet"
 ];
@@ -36,7 +37,52 @@ export const COLOR_PALETTE = [
   { name: "Gold", hex: "#C5A059", aliases: ["gold", "golden", "champagne", "mustard", "yellow", "haldi"] },
   { name: "Pastel Pink", hex: "#E6A4B4", aliases: ["pink", "pastel pink", "rose", "blush", "magenta", "rani", "fuchsia"] },
   { name: "Emerald Green", hex: "#1B5E3F", aliases: ["green", "emerald", "mehendi", "mint", "teal", "bottle green"] },
-  { name: "Ivory", hex: "#F3ECE0", border: "#D5C7B2", aliases: ["ivory", "cream", "white", "off-white", "beige", "ecru"] }
+  { name: "Ivory", hex: "#F3ECE0", border: "#C8B89E", aliases: ["ivory", "cream", "white", "off-white", "beige", "ecru"] }
+];
+
+export const FABRIC_SHOWCASE = [
+  {
+    name: "Banarasi",
+    tagline: "Woven Zari Heirloom",
+    image: "https://res.cloudinary.com/ecwe1pgq/image/upload/v1796289063/amardeep-dupatta-house/products/lntphwj8atrshk1gxyj3.jpg",
+    fallback: "/images/red-embroidered-dupatta.jfif",
+    query: "/products?fabric=Banarasi"
+  },
+  {
+    name: "Phulkari",
+    tagline: "Vibrant Punjabi Threadwork",
+    image: "https://res.cloudinary.com/ecwe1pgq/image/upload/v1796288626/amardeep-dupatta-house/products/gi7yp1phfjklekfqfynx.jpg",
+    fallback: "/images/magenta-embroidered-dupatta.jfif",
+    query: "/products?fabric=Phulkari"
+  },
+  {
+    name: "Bandhani",
+    tagline: "Hand-Tied Gujarati Craft",
+    image: "/images/bandhani-dupatta-model.jfif",
+    fallback: "/images/bandhani-dupatta-model.jfif",
+    query: "/products?category=Bandhani"
+  },
+  {
+    name: "Organza",
+    tagline: "Sheer Floral Elegance",
+    image: "https://res.cloudinary.com/ecwe1pgq/image/upload/v1796288251/amardeep-dupatta-house/products/hfggokehybucbpjoeipy.jpg",
+    fallback: "/images/cream-embroidered-dupatta-model.jfif",
+    query: "/products?fabric=Organza"
+  },
+  {
+    name: "Bridal Dupattas",
+    tagline: "Sacred Wedding Drapes",
+    image: "https://res.cloudinary.com/ecwe1pgq/image/upload/v1796289166/amardeep-dupatta-house/products/j7ldvuymlly2emvbem8s.jpg",
+    fallback: "/images/red-net-dupatta.jfif",
+    query: "/products?category=Bridal%20Dupatta"
+  },
+  {
+    name: "Chanderi & Cotton",
+    tagline: "Breathable Grace",
+    image: "https://res.cloudinary.com/ecwe1pgq/image/upload/v1796288319/amardeep-dupatta-house/products/otimu6njnxremqyuxgea.jpg",
+    fallback: "/images/white-floral-dupatta.jfif",
+    query: "/products?fabric=Cotton"
+  }
 ];
 
 export const PRICE_RANGES = [
@@ -44,45 +90,6 @@ export const PRICE_RANGES = [
   { id: "1000-2000", label: "₹1,000 – ₹2,000", min: 1000, max: 2000 },
   { id: "2000-3500", label: "₹2,000 – ₹3,500", min: 2000, max: 3500 },
   { id: "above-3500", label: "Above ₹3,500", min: 3501, max: Infinity }
-];
-
-export const FABRIC_SHOWCASE = [
-  {
-    name: "Banarasi",
-    tagline: "Woven Zari Heirloom",
-    image: "/images/red-embroidered-dupatta.jfif",
-    query: "/products?fabric=Banarasi"
-  },
-  {
-    name: "Phulkari",
-    tagline: "Vibrant Punjabi Threadwork",
-    image: "/images/magenta-embroidered-dupatta.jfif",
-    query: "/products?fabric=Phulkari"
-  },
-  {
-    name: "Bandhani",
-    tagline: "Hand-Tied Gujarati Craft",
-    image: "/images/bandhani-dupatta-model.jfif",
-    query: "/products?category=Bandhani"
-  },
-  {
-    name: "Organza",
-    tagline: "Sheer Floral Elegance",
-    image: "/images/cream-embroidered-dupatta-model.jfif",
-    query: "/products?fabric=Organza"
-  },
-  {
-    name: "Bridal Dupattas",
-    tagline: "Sacred Wedding Drapes",
-    image: "/images/red-net-dupatta.jfif",
-    query: "/products?category=Bridal%20Dupatta"
-  },
-  {
-    name: "Chanderi & Cotton",
-    tagline: "Breathable Grace",
-    image: "/images/white-floral-dupatta.jfif",
-    query: "/products?fabric=Chanderi"
-  }
 ];
 
 export const formatINR = (amount) =>
@@ -95,6 +102,34 @@ export const getProductDiscount = (price, compareAtPrice) => {
     return Math.round(((c - p) / c) * 100);
   }
   return 0;
+};
+
+// Ensures ProductCard pricing stays consistent with PDP / QuickView auto-selected variations
+export const getProductDisplayPricing = (product) => {
+  const activeVars = (product?.variations || []).filter(
+    (v) => v.isActive !== false
+  );
+
+  if (activeVars.length > 0) {
+    const sorted = [...activeVars].sort(
+      (a, b) => Number(a.price || 0) - Number(b.price || 0)
+    );
+    const minVar = sorted[0];
+    const maxVar = sorted[sorted.length - 1];
+    return {
+      price: Number(minVar.price || 0),
+      compareAtPrice: Number(minVar.compareAtPrice || 0),
+      hasRange: Number(minVar.price || 0) !== Number(maxVar.price || 0),
+      defaultVariation: minVar
+    };
+  }
+
+  return {
+    price: Number(product?.price || 0),
+    compareAtPrice: Number(product?.compareAtPrice || 0),
+    hasRange: false,
+    defaultVariation: null
+  };
 };
 
 const getSearchableText = (product) => {
@@ -152,7 +187,7 @@ export const getProductOccasions = (product) => {
   if ((cat.includes("party") || cat.includes("designer")) && !matched.includes("Party Wear")) {
     matched.push("Party Wear");
   }
-  if ((cat.includes("bandhani") || cat.includes("red net")) && !matched.includes("Festive")) {
+  if ((cat.includes("bandhani") || cat.includes("red net") || cat.includes("dupattas")) && !matched.includes("Festive")) {
     matched.push("Festive");
   }
   if ((cat.includes("white") || cat.includes("floral")) && !matched.includes("Daily Wear")) {
@@ -172,7 +207,6 @@ export const getProductColors = (product) => {
     }
   });
 
-  // Also check explicit variation colors
   (product?.variations || []).forEach((v) => {
     const c = String(v.color || "").toLowerCase();
     COLOR_PALETTE.forEach((swatch) => {
@@ -185,8 +219,7 @@ export const getProductColors = (product) => {
   if (matched.size === 0) {
     const cat = String(product?.category || "").toLowerCase();
     if (cat.includes("bridal") || cat.includes("red")) matched.add("Red");
-    else if (cat.includes("white")) matched.add("Ivory");
-    else if (cat.includes("floral")) matched.add("Ivory");
+    else if (cat.includes("white") || cat.includes("floral") || cat.includes("dupattas")) matched.add("Ivory");
     else if (cat.includes("party")) matched.add("Pastel Pink");
     else matched.add("Gold");
   }
@@ -211,7 +244,6 @@ export const getProductGallery = (product, selectedVariation = null) => {
     });
   }
 
-  // Deduplicate preserving order
   return Array.from(new Set(list.filter(Boolean)));
 };
 

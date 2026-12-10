@@ -182,6 +182,10 @@ export default function Cart() {
                     className="cart-item-image"
                     src={imageUrl(product.image)}
                     alt={product.name}
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = "/images/red-embroidered-dupatta.jfif";
+                    }}
                   />
                 </Link>
 

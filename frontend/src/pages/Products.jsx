@@ -25,6 +25,7 @@ import {
   PRICE_RANGES,
   getProductColors,
   getProductCrafts,
+  getProductDisplayPricing,
   getProductFabrics,
   getProductOccasions
 } from "../utils/productHelpers";
@@ -133,6 +134,14 @@ export default function Products() {
     ? getCategoryName(routeCategory)
     : params.get("category") || "";
 
+  // Add body class so footer clears fixed mobile filter/sort bar
+  useEffect(() => {
+    document.body.classList.add("has-mobile-plp-bar");
+    return () => {
+      document.body.classList.remove("has-mobile-plp-bar");
+    };
+  }, []);
+
   // Sync URL query filters when navigating from Mega-menu or Homepage swatches
   useEffect(() => {
     setCategory(urlCategory);
@@ -196,6 +205,15 @@ export default function Products() {
     setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
+  const handleCategoryPillClick = (nextCat) => {
+    setCategory(nextCat);
+    const nextParams = new URLSearchParams(params);
+    if (nextCat) nextParams.set("category", nextCat);
+    else nextParams.delete("category");
+    const qs = nextParams.toString();
+    navigate(qs ? `/products?${qs}` : "/products", { replace: true });
+  };
+
   const clearAllFilters = () => {
     setCategory("");
     setSelectedPrices([]);
@@ -218,7 +236,7 @@ export default function Products() {
       .filter((p) => matchesCategory(p.category, category))
       .filter((p) => {
         if (selectedPrices.length === 0) return true;
-        const price = Number(p.price || 0);
+        const price = getProductDisplayPricing(p).price;
         return selectedPrices.some((rangeId) => {
           const range = PRICE_RANGES.find((r) => r.id === rangeId);
           return range ? price >= range.min && price <= range.max : true;
@@ -246,8 +264,10 @@ export default function Products() {
       });
 
     return [...filtered].sort((a, b) => {
-      if (sort === "low") return Number(a.price || 0) - Number(b.price || 0);
-      if (sort === "high") return Number(b.price || 0) - Number(a.price || 0);
+      const priceA = getProductDisplayPricing(a).price;
+      const priceB = getProductDisplayPricing(b).price;
+      if (sort === "low") return priceA - priceB;
+      if (sort === "high") return priceB - priceA;
       if (sort === "featured") {
         const featDiff = (b.featured ? 1 : 0) - (a.featured ? 1 : 0);
         if (featDiff !== 0) return featDiff;
@@ -465,7 +485,7 @@ export default function Products() {
                 type="button"
                 key={c || "all"}
                 className={`plp-cat-pill ${active ? "active" : ""}`}
-                onClick={() => setCategory(c)}
+                onClick={() => handleCategoryPillClick(c)}
               >
                 {c || "All Categories"}
               </button>

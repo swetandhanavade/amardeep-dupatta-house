@@ -39,7 +39,9 @@ const HERO_SLIDES = [
     ctaLink: "/products?occasion=Bridal",
     secondaryText: "Explore All Dupattas",
     secondaryLink: "/products",
-    image: "/images/red-embroidered-dupatta.jfif"
+    image:
+      "https://res.cloudinary.com/ecwe1pgq/image/upload/v1796289166/amardeep-dupatta-house/products/j7ldvuymlly2emvbem8s.jpg",
+    fallback: "/images/red-embroidered-dupatta.jfif"
   },
   {
     id: "festive",
@@ -55,7 +57,9 @@ const HERO_SLIDES = [
     ctaLink: "/products?category=Bandhani",
     secondaryText: "View Best Sellers",
     secondaryLink: "/products?collection=Best%20Sellers",
-    image: "/images/bandhani-dupatta-model.jfif"
+    image:
+      "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=900&q=85",
+    fallback: "/images/bandhani-dupatta-model.jfif"
   },
   {
     id: "organza",
@@ -71,7 +75,9 @@ const HERO_SLIDES = [
     ctaLink: "/products?collection=New%20Arrivals",
     secondaryText: "Shop Ivory Edit",
     secondaryLink: "/products?color=Ivory",
-    image: "/images/cream-embroidered-dupatta-model.jfif"
+    image:
+      "https://res.cloudinary.com/ecwe1pgq/image/upload/v1796288251/amardeep-dupatta-house/products/hfggokehybucbpjoeipy.jpg",
+    fallback: "/images/cream-embroidered-dupatta-model.jfif"
   }
 ];
 
@@ -79,25 +85,33 @@ const LOOKBOOK_ITEMS = [
   {
     title: "Royal Sindoori Bridal Drape",
     tag: "Bridal Edit",
-    image: "/images/red-net-dupatta.jfif",
+    image:
+      "https://res.cloudinary.com/ecwe1pgq/image/upload/v1796289063/amardeep-dupatta-house/products/lntphwj8atrshk1gxyj3.jpg",
+    fallback: "/images/red-net-dupatta.jfif",
     link: "/products?category=Bridal%20Dupatta"
   },
   {
     title: "Bandhani Festive Heritage",
     tag: "Gujarati Craft",
-    image: "/images/bandhani-dupatta-model.jfif",
+    image:
+      "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=900&q=85",
+    fallback: "/images/bandhani-dupatta-model.jfif",
     link: "/products?category=Bandhani"
   },
   {
     title: "Ivory Resham Grace",
     tag: "Daytime Floral",
-    image: "/images/cream-embroidered-dupatta-model.jfif",
+    image:
+      "https://res.cloudinary.com/ecwe1pgq/image/upload/v1796288590/amardeep-dupatta-house/products/olfivd7abdzzy18aldil.jpg",
+    fallback: "/images/cream-embroidered-dupatta-model.jfif",
     link: "/products?color=Ivory"
   },
   {
     title: "Rani Phulkari Statement",
     tag: "Party Wear",
-    image: "/images/magenta-embroidered-dupatta.jfif",
+    image:
+      "https://res.cloudinary.com/ecwe1pgq/image/upload/v1796288626/amardeep-dupatta-house/products/gi7yp1phfjklekfqfynx.jpg",
+    fallback: "/images/magenta-embroidered-dupatta.jfif",
     link: "/products?category=Party%20Wear"
   }
 ];
@@ -132,7 +146,6 @@ export default function Home() {
   const [curatedTab, setCuratedTab] = useState("bestsellers");
   const [activeColor, setActiveColor] = useState("Red");
 
-  // Load products from backend API (fallback safely if unreachable)
   useEffect(() => {
     let active = true;
     api
@@ -153,7 +166,6 @@ export default function Home() {
     };
   }, []);
 
-  // Auto-advance hero slider
   useEffect(() => {
     const timer = setInterval(() => {
       setSlideIndex((prev) => (prev + 1) % HERO_SLIDES.length);
@@ -189,15 +201,20 @@ export default function Home() {
   }, [activeProducts, curatedTab]);
 
   const colorFilteredProducts = useMemo(() => {
-    const matched = activeProducts.filter((p) =>
-      getProductColors(p).includes(activeColor)
-    );
-    return (matched.length > 0 ? matched : activeProducts).slice(0, 4);
+    return activeProducts
+      .filter((p) => getProductColors(p).includes(activeColor))
+      .slice(0, 4);
   }, [activeProducts, activeColor]);
+
+  const safeImgError = (e, fallbackSrc) => {
+    if (e.currentTarget.dataset.fallbackApplied) return;
+    e.currentTarget.dataset.fallbackApplied = "1";
+    e.currentTarget.src = fallbackSrc;
+  };
 
   return (
     <main>
-      {/* 1. FULL-WIDTH HERO SLIDER */}
+      {/* 1. HERO PROMOTIONAL SLIDER */}
       <section className="hero-slider" aria-label="Featured Collections">
         {HERO_SLIDES.map((slide, idx) => (
           <div
@@ -206,22 +223,36 @@ export default function Home() {
           >
             <img
               src={slide.image}
-              alt={slide.eyebrow}
-              className="hero-slide-bg"
+              alt=""
+              className="hero-ambient-bg"
+              onError={(e) => safeImgError(e, slide.fallback)}
             />
-            <div className="hero-slide-scrim" />
 
-            <div className="container hero-slide-content">
-              <span className="hero-pill">✦ {slide.eyebrow}</span>
-              <h1>{slide.title}</h1>
-              <p>{slide.subtitle}</p>
-              <div className="hero-cta-group">
-                <Link to={slide.ctaLink} className="btn btn-gold">
-                  {slide.ctaText}
-                </Link>
-                <Link to={slide.secondaryLink} className="btn btn-outline">
-                  {slide.secondaryText}
-                </Link>
+            <div className="container hero-slide-grid">
+              <div className="hero-slide-content">
+                <span className="hero-pill">✦ {slide.eyebrow}</span>
+                <h1>{slide.title}</h1>
+                <p>{slide.subtitle}</p>
+                <div className="hero-cta-group">
+                  <Link to={slide.ctaLink} className="btn btn-gold">
+                    {slide.ctaText}
+                  </Link>
+                  <Link to={slide.secondaryLink} className="btn btn-outline">
+                    {slide.secondaryText}
+                  </Link>
+                </div>
+              </div>
+
+              <div className="hero-visual-wrap">
+                <div className="hero-arch-frame">
+                  <div className="hero-arch-img-box">
+                    <img
+                      src={slide.image}
+                      alt={slide.eyebrow}
+                      onError={(e) => safeImgError(e, slide.fallback)}
+                    />
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -264,7 +295,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 2. SHOP BY CATEGORY / FABRIC GRID */}
+      {/* 2. SHOP BY FABRIC / CATEGORY GRID */}
       <section className="fabric-strip-section">
         <div className="container">
           <div className="section-heading">
@@ -283,7 +314,12 @@ export default function Home() {
             {FABRIC_SHOWCASE.map((item) => (
               <Link key={item.name} to={item.query} className="fabric-card">
                 <div className="fabric-thumb-ring">
-                  <img src={item.image} alt={item.name} loading="lazy" />
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    loading="lazy"
+                    onError={(e) => safeImgError(e, item.fallback)}
+                  />
                 </div>
                 <h3>{item.name}</h3>
                 <span>{item.tagline}</span>
@@ -337,7 +373,10 @@ export default function Home() {
         {loading ? (
           <p className="notice">Curating our finest drapes...</p>
         ) : (
-          <div className="product-grid">
+          <div
+            className="home-product-grid"
+            data-count={curatedProducts.length}
+          >
             {curatedProducts.map((product) => (
               <ProductCard key={product._id} product={product} />
             ))}
@@ -387,11 +426,23 @@ export default function Home() {
             })}
           </div>
 
-          <div className="product-grid">
-            {colorFilteredProducts.map((product) => (
-              <ProductCard key={product._id} product={product} />
-            ))}
-          </div>
+          {colorFilteredProducts.length > 0 ? (
+            <div
+              className="home-product-grid"
+              data-count={colorFilteredProducts.length}
+            >
+              {colorFilteredProducts.map((product) => (
+                <ProductCard key={product._id} product={product} />
+              ))}
+            </div>
+          ) : (
+            <div className="empty-state">
+              <p>
+                No pieces currently tagged in {activeColor}. Explore all shades
+                in our full catalog.
+              </p>
+            </div>
+          )}
 
           <div className="swatch-cta-wrap">
             <Link
@@ -408,40 +459,45 @@ export default function Home() {
       <section className="section-pad container">
         <div className="split-banners-grid">
           <article className="split-banner-card">
-            <img
-              src="/images/red-net-dupatta.jfif"
-              alt="Bridal Red and Gold Edit"
-              loading="lazy"
-            />
-            <div className="split-banner-scrim" />
             <div className="split-banner-copy">
               <span className="eyebrow">WEDDING TROUSSEAU</span>
               <h3>Bridal Red &amp; Gold Edit</h3>
               <p>
-                Auspicious crimson and antique zari drapes crafted to pair effortlessly with bridal lehengas.
+                Auspicious crimson and antique zari drapes crafted to pair
+                effortlessly with bridal lehengas.
               </p>
               <Link to="/products?occasion=Bridal" className="btn btn-gold">
                 Shop Bridal Edit
               </Link>
             </div>
+            <div className="split-banner-media">
+              <img
+                src="/images/red-net-dupatta.jfif"
+                alt="Bridal Red and Gold Edit"
+                loading="lazy"
+              />
+            </div>
           </article>
 
-          <article className="split-banner-card">
-            <img
-              src="/images/white-floral-dupatta.jfif"
-              alt="Everyday Comfort Cottons"
-              loading="lazy"
-            />
-            <div className="split-banner-scrim" />
+          <article className="split-banner-card light-theme">
             <div className="split-banner-copy">
               <span className="eyebrow">EFFORTLESS GRACE</span>
               <h3>Everyday Comfort Cottons</h3>
               <p>
-                Breathable Chanderi, cotton, and subtle floral embroidery designed for all-day Indian elegance.
+                Breathable Chanderi, cotton, and subtle floral embroidery
+                designed for all-day Indian elegance.
               </p>
-              <Link to="/products?fabric=Cotton" className="btn btn-gold">
+              <Link to="/products?fabric=Cotton" className="btn btn-dark">
                 Shop Daily Wear
               </Link>
+            </div>
+            <div className="split-banner-media">
+              <img
+                src="https://images.unsplash.com/photo-1603217192097-13c306522271?auto=format&fit=crop&w=900&q=85"
+                alt="Everyday Comfort Cottons"
+                loading="lazy"
+                onError={(e) => safeImgError(e, "/images/white-floral-dupatta.jfif")}
+              />
             </div>
           </article>
         </div>
@@ -509,7 +565,12 @@ export default function Home() {
         <div className="lookbook-grid">
           {LOOKBOOK_ITEMS.map((item) => (
             <Link key={item.title} to={item.link} className="lookbook-card">
-              <img src={item.image} alt={item.title} loading="lazy" />
+              <img
+                src={item.image}
+                alt={item.title}
+                loading="lazy"
+                onError={(e) => safeImgError(e, item.fallback)}
+              />
               <div className="lookbook-overlay">
                 <span>{item.tag}</span>
                 <b>{item.title}</b>

@@ -136,7 +136,7 @@ export default function Header() {
             setSearchQuery(e.target.value);
             setSearchFocused(true);
           }}
-          placeholder="Search Banarasi, Bridal, Bandhani..."
+          placeholder="Search dupattas, fabrics..."
           aria-label="Search dupattas"
         />
         {searchQuery && (
@@ -166,7 +166,14 @@ export default function Header() {
                   className="predictive-item"
                   onClick={closeAll}
                 >
-                  <img src={imageUrl(p.image)} alt={p.name} />
+                  <img
+                    src={imageUrl(p.image)}
+                    alt={p.name}
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = "/images/red-embroidered-dupatta.jfif";
+                    }}
+                  />
                   <div className="predictive-item-info">
                     <b>{p.name}</b>
                     <small>{p.category}</small>
@@ -364,6 +371,24 @@ export default function Header() {
               onClick={closeAll}
             >
               All Dupattas
+            </NavLink>
+
+            <NavLink
+              to="/about"
+              className="nav-item-link"
+              onMouseEnter={() => setActiveMenu(null)}
+              onClick={closeAll}
+            >
+              About
+            </NavLink>
+
+            <NavLink
+              to="/contact"
+              className="nav-item-link"
+              onMouseEnter={() => setActiveMenu(null)}
+              onClick={closeAll}
+            >
+              Contact
             </NavLink>
 
             {/* MEGA MENU DROPDOWN PANEL */}
@@ -627,7 +652,12 @@ export default function Header() {
                     >
                       <span
                         className="mega-color-dot"
-                        style={{ background: c.hex }}
+                        style={{
+                          background: c.hex,
+                          border: c.border
+                            ? `1px solid ${c.border}`
+                            : "1px solid rgba(0, 0, 0, 0.12)"
+                        }}
                       />
                       {c.name}
                     </Link>

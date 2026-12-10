@@ -20,15 +20,14 @@ import {
 
 import api, { imageUrl } from "../api";
 import { useStore } from "../context/StoreContext";
+import ProductCard from "../components/ProductCard";
 
 export default function Account() {
   const {
     user,
     login,
     logout,
-    wishlist,
-    toggleWishlist,
-    addToCart
+    wishlist
   } = useStore();
 
   const nav = useNavigate();
@@ -623,47 +622,11 @@ export default function Account() {
             <h2>Your saved pieces</h2>
 
             {wishlist.length ? (
-
-              <div className="account-wishlist-grid">
-
+              <div className="product-grid">
                 {wishlist.map((p) => (
-                  <article key={p._id}>
-
-                    <img
-                      src={imageUrl(p.image)}
-                      alt={p.name}
-                    />
-
-                    <div>
-                      <b>{p.name}</b>
-
-                      <span>{money(p.price)}</span>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          addToCart(p);
-                          toggleWishlist(p);
-                        }}
-                      >
-                        ADD TO BAG
-                      </button>
-
-                      <button
-                        type="button"
-                        className="remove-wish"
-                        onClick={() => toggleWishlist(p)}
-                      >
-                        REMOVE
-                      </button>
-
-                    </div>
-
-                  </article>
+                  <ProductCard key={p._id} product={p} />
                 ))}
-
               </div>
-
             ) : (
 
               <div className="account-empty">
@@ -875,6 +838,10 @@ function OrderCards({ orders }) {
                 <img
                   src={imageUrl(it.image)}
                   alt={it.name}
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = "/images/red-embroidered-dupatta.jfif";
+                  }}
                 />
 
                 <span>

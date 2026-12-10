@@ -64,6 +64,22 @@
   font-size: 13px;
 }
 
+.checkout-product-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.checkout-product-left img {
+  width: 44px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
 .checkout-product-info {
   display: grid;
   gap: 2px;
@@ -71,6 +87,11 @@
 
 .checkout-product-info small {
   color: var(--muted);
+}
+
+.checkout-discount-line,
+.checkout-discount-line strong {
+  color: #1E6B42;
 }
 
 .checkout-applied-coupon {

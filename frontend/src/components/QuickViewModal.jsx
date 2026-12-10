@@ -1,5 +1,5 @@
 import "./QuickViewModal.css";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { X, ShoppingBag, Heart } from "lucide-react";
 
@@ -24,6 +24,7 @@ export default function QuickViewModal() {
 
   const [selectedVariationId, setSelectedVariationId] = useState("");
   const [activeImage, setActiveImage] = useState("");
+  const [brokenUrls, setBrokenUrls] = useState([]);
 
   const variations = (quickViewProduct?.variations || []).filter(
     (v) => v.isActive !== false
@@ -35,10 +36,14 @@ export default function QuickViewModal() {
 
   useEffect(() => {
     if (!quickViewProduct) return;
+    setBrokenUrls([]);
     const activeVars = (quickViewProduct.variations || []).filter(
       (v) => v.isActive !== false
     );
-    const firstVar = activeVars[0] || null;
+    const sortedVars = [...activeVars].sort(
+      (a, b) => Number(a.price || 0) - Number(b.price || 0)
+    );
+    const firstVar = sortedVars[0] || null;
     setSelectedVariationId(firstVar?._id || "");
     setActiveImage(firstVar?.image || quickViewProduct.image || "");
   }, [quickViewProduct]);
@@ -57,9 +62,25 @@ export default function QuickViewModal() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [quickViewProduct, closeQuickView]);
 
+  const gallery = useMemo(
+    () =>
+      getProductGallery(quickViewProduct, selectedVariation).filter(
+        (img) => !brokenUrls.includes(img)
+      ),
+    [quickViewProduct, selectedVariation, brokenUrls]
+  );
+
   if (!quickViewProduct) return null;
 
-  const gallery = getProductGallery(quickViewProduct, selectedVariation);
+  const markBroken = (url) => {
+    setBrokenUrls((prev) => (prev.includes(url) ? prev : [...prev, url]));
+  };
+
+  const displayMainImg =
+    activeImage && !brokenUrls.includes(activeImage)
+      ? activeImage
+      : gallery[0] || quickViewProduct.image;
+
   const price = selectedVariation
     ? Number(selectedVariation.price)
     : Number(quickViewProduct.price || 0);
@@ -129,8 +150,9 @@ export default function QuickViewModal() {
         <div className="qv-gallery">
           <img
             className="qv-main-img"
-            src={imageUrl(activeImage || gallery[0])}
+            src={imageUrl(displayMainImg)}
             alt={quickViewProduct.name}
+            onError={() => markBroken(displayMainImg)}
           />
           {gallery.length > 1 && (
             <div className="qv-thumbs">
@@ -138,10 +160,14 @@ export default function QuickViewModal() {
                 <button
                   type="button"
                   key={img}
-                  className={activeImage === img ? "active" : ""}
+                  className={displayMainImg === img ? "active" : ""}
                   onClick={() => setActiveImage(img)}
                 >
-                  <img src={imageUrl(img)} alt="" />
+                  <img
+                    src={imageUrl(img)}
+                    alt=""
+                    onError={() => markBroken(img)}
+                  />
                 </button>
               ))}
             </div>
@@ -174,7 +200,9 @@ export default function QuickViewModal() {
                 Fabric: {f}
               </span>
             ))}
-            <span className="qv-spec-pill">Length: 2.5 meters</span>
+            <span className="qv-spec-pill">
+              Length: {selectedVariation?.size || "2.5 meters"}
+            </span>
             <span className="qv-spec-pill">
               {stock > 0 ? `In Stock (${stock})` : "Out of Stock"}
             </span>
@@ -250,7 +278,7 @@ export default function QuickViewModal() {
             className="qv-details-link"
             onClick={closeQuickView}
           >
-            View Full Product Details & Pincode Check →
+            View Full Product Details &amp; Pincode Check →
           </Link>
         </div>
       </div>

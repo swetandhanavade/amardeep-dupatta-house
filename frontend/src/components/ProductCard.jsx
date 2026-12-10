@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Heart, ShoppingBag, Eye } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -7,17 +7,19 @@ import { useStore } from "../context/StoreContext";
 import {
   formatINR,
   getProductDiscount,
+  getProductDisplayPricing,
   getProductFabrics,
   getProductGallery
 } from "../utils/productHelpers";
 
 export default function ProductCard({ product }) {
   const { addToCart, wishlist, toggleWishlist, openQuickView } = useStore();
+  const [primaryBroken, setPrimaryBroken] = useState(false);
+  const [secondaryBroken, setSecondaryBroken] = useState(false);
 
   const saved = wishlist.some((item) => item._id === product._id);
 
-  const price = Number(product.price || 0);
-  const compareAtPrice = Number(product.compareAtPrice || 0);
+  const { price, compareAtPrice, hasRange } = getProductDisplayPricing(product);
   const discount = getProductDiscount(price, compareAtPrice);
 
   const productUrl = `/product/${product.slug || product._id}`;
@@ -63,16 +65,22 @@ export default function ProductCard({ product }) {
         >
           <img
             className="product-image-primary"
-            src={imageUrl(product.image)}
+            src={
+              primaryBroken
+                ? "/images/red-embroidered-dupatta.jfif"
+                : imageUrl(product.image)
+            }
             alt={product.name}
             loading="lazy"
+            onError={() => setPrimaryBroken(true)}
           />
-          {secondaryImage && (
+          {secondaryImage && !secondaryBroken && (
             <img
               className="product-image-secondary"
               src={imageUrl(secondaryImage)}
               alt={`${product.name} alternate view`}
               loading="lazy"
+              onError={() => setSecondaryBroken(true)}
             />
           )}
         </Link>
@@ -130,6 +138,7 @@ export default function ProductCard({ product }) {
 
         <div className="price-row">
           <div className="price">
+            {hasRange && <span className="price-from">From </span>}
             {formatINR(price)}
             {compareAtPrice > price && <del>{formatINR(compareAtPrice)}</del>}
           </div>

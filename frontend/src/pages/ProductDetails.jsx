@@ -50,6 +50,7 @@ export default function ProductDetails() {
   const [isZoomed, setIsZoomed] = useState(false);
   const [zoomOrigin, setZoomOrigin] = useState("50% 50%");
   const [zoomModalOpen, setZoomModalOpen] = useState(false);
+  const [brokenUrls, setBrokenUrls] = useState([]);
 
   // Pincode checker
   const [pincode, setPincode] = useState("");
@@ -83,6 +84,7 @@ export default function ProductDetails() {
       setSelectedVariationId("");
       setQuantity(1);
       setPincodeResult(null);
+      setBrokenUrls([]);
 
       try {
         const response = await api.get(
@@ -115,8 +117,11 @@ export default function ProductDetails() {
         );
 
         if (activeVariations.length > 0) {
-          setSelectedVariationId(activeVariations[0]._id);
-          setActiveImage(activeVariations[0].image || currentProduct.image);
+          const sortedVars = [...activeVariations].sort(
+            (a, b) => Number(a.price || 0) - Number(b.price || 0)
+          );
+          setSelectedVariationId(sortedVars[0]._id);
+          setActiveImage(sortedVars[0].image || currentProduct.image);
         } else {
           setActiveImage(currentProduct.image);
         }
@@ -200,9 +205,18 @@ export default function ProductDetails() {
     ? Number(selectedVariation.stock || 0)
     : Number(product.stock || 0);
 
+  const markBroken = (url) => {
+    setBrokenUrls((prev) => (prev.includes(url) ? prev : [...prev, url]));
+  };
+
   const displayImage = selectedVariation?.image || product.image;
-  const gallery = getProductGallery(product, selectedVariation);
-  const currentMainImage = activeImage || displayImage || gallery[0];
+  const gallery = getProductGallery(product, selectedVariation).filter(
+    (img) => !brokenUrls.includes(img)
+  );
+  const currentMainImage =
+    activeImage && !brokenUrls.includes(activeImage)
+      ? activeImage
+      : gallery[0] || displayImage;
 
   const discount = getProductDiscount(displayPrice, displayComparePrice);
   const sku = getProductSku(product, selectedVariation);
@@ -312,7 +326,11 @@ export default function ProductDetails() {
                     onClick={() => setActiveImage(img)}
                     aria-label={`View angle ${i + 1}`}
                   >
-                    <img src={imageUrl(img)} alt={`${product.name} angle ${i + 1}`} />
+                    <img
+                      src={imageUrl(img)}
+                      alt={`${product.name} angle ${i + 1}`}
+                      onError={() => markBroken(img)}
+                    />
                   </button>
                 ))}
               </div>
@@ -332,10 +350,12 @@ export default function ProductDetails() {
                 src={imageUrl(currentMainImage)}
                 alt={product.name}
                 style={{ transformOrigin: zoomOrigin }}
+                onError={() => markBroken(currentMainImage)}
               />
               <span className="pdp-zoom-hint">
                 <ZoomIn size={13} />
-                Hover or click to zoom
+                <span className="zoom-pointer-text">Hover or click to zoom</span>
+                <span className="zoom-touch-text">Tap to zoom</span>
               </span>
             </div>
           </div>
@@ -352,12 +372,20 @@ export default function ProductDetails() {
             <h1 className="pdp-title">{product.name}</h1>
 
             <div className="pdp-rating-row">
-              <div className="pdp-stars">
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <Star key={n} size={14} fill="currentColor" />
-                ))}
-              </div>
-              <span>4.9 · Authentic Handloom Craft</span>
+              {Number(product.reviewsCount || 0) > 0 ? (
+                <>
+                  <div className="pdp-stars">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <Star key={n} size={14} fill="currentColor" />
+                    ))}
+                  </div>
+                  <span>
+                    {Number(product.rating).toFixed(1)} ({product.reviewsCount} reviews) · Authentic Handloom Craft
+                  </span>
+                </>
+              ) : (
+                <span>✦ Authentic Amardeep Handloom Craft</span>
+              )}
             </div>
 
             {/* PRICING */}
@@ -605,7 +633,8 @@ export default function ProductDetails() {
                         <strong>Work / Craft:</strong> {crafts.join(", ")}
                       </li>
                       <li>
-                        <strong>Length:</strong> 2.5 meters (approx. 98 inches)
+                        <strong>Length:</strong>{" "}
+                        {selectedVariation?.size || "2.5 meters (approx. 98 inches)"}
                       </li>
                       <li>
                         <strong>Width:</strong> 1.05 meters (approx. 42 inches)
