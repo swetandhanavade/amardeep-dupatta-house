@@ -1,151 +1,145 @@
-
 import React from "react";
-import { Heart, ShoppingBag } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Heart, ShoppingBag, Eye } from "lucide-react";
+import { Link } from "react-router-dom";
 
 import { imageUrl } from "../api";
 import { useStore } from "../context/StoreContext";
+import {
+  formatINR,
+  getProductDiscount,
+  getProductFabrics,
+  getProductGallery
+} from "../utils/productHelpers";
 
 export default function ProductCard({ product }) {
-  const navigate = useNavigate();
+  const { addToCart, wishlist, toggleWishlist, openQuickView } = useStore();
 
-  const { addToCart, wishlist, toggleWishlist } = useStore();
+  const saved = wishlist.some((item) => item._id === product._id);
 
-  // CHECK WISHLIST
-  const saved = wishlist.some(
-    item => item._id === product._id
-  );
-
-  // PRODUCT PRICE
   const price = Number(product.price || 0);
   const compareAtPrice = Number(product.compareAtPrice || 0);
+  const discount = getProductDiscount(price, compareAtPrice);
 
-  // DISCOUNT
-  const discount =
-    compareAtPrice > price && compareAtPrice > 0
-      ? Math.round(
-          ((compareAtPrice - price) / compareAtPrice) * 100
-        )
-      : 0;
+  const productUrl = `/product/${product.slug || product._id}`;
+  const gallery = getProductGallery(product);
+  const secondaryImage = gallery.length > 1 ? gallery[1] : null;
+  const primaryFabric = getProductFabrics(product)[0];
 
-  // SEO FRIENDLY URL
-  const productUrl = `/product/${
-    product.slug || product._id
-  }`;
-
-  // CHECK ACTIVE VARIATIONS
-  const hasVariations = (
-    product.variations || []
-  ).some(
-    variation => variation.isActive !== false
+  const hasVariations = (product.variations || []).some(
+    (variation) => variation.isActive !== false
   );
 
-  // QUICK ADD TO CART
-  const handleQuickAdd = () => {
-    // Open details page when variations are available
-    if (hasVariations) {
-      navigate(productUrl);
-      return;
-    }
+  const handleQuickAdd = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
 
-    // CHECK STOCK
-    if (Number(product.stock || 0) < 1) {
-      alert("This product is currently out of stock.");
+    if (hasVariations) {
+      openQuickView(product);
       return;
     }
 
     addToCart(product);
   };
 
-  // WISHLIST
-  const handleWishlist = () => {
+  const handleWishlist = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
     toggleWishlist(product);
+  };
+
+  const handleQuickView = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    openQuickView(product);
   };
 
   return (
     <article className="product-card">
-
-      {/* PRODUCT IMAGE */}
       <div className="product-image-wrap">
-
         <Link
           to={productUrl}
+          className="product-image-link"
           aria-label={`View ${product.name}`}
         >
           <img
+            className="product-image-primary"
             src={imageUrl(product.image)}
             alt={product.name}
             loading="lazy"
           />
+          {secondaryImage && (
+            <img
+              className="product-image-secondary"
+              src={imageUrl(secondaryImage)}
+              alt={`${product.name} alternate view`}
+              loading="lazy"
+            />
+          )}
         </Link>
 
-        {/* DISCOUNT */}
-        {discount > 0 && (
-          <span className="sale-tag">
-            {discount}% OFF
-          </span>
-        )}
-
-        {/* WISHLIST */}
-        <button
-          type="button"
-          className={`wish-button ${saved ? "saved" : ""}`}
-          onClick={handleWishlist}
-          aria-label={
-            saved
-              ? "Remove from wishlist"
-              : "Add to wishlist"
-          }
-        >
-          <Heart
-            size={18}
-            fill={saved ? "currentColor" : "none"}
-          />
-        </button>
-
-        {/* QUICK ADD */}
-        <button
-          type="button"
-          className="quick-add"
-          onClick={handleQuickAdd}
-        >
-          <ShoppingBag size={15} />
-
-          {hasVariations
-            ? "SELECT OPTIONS"
-            : "QUICK ADD"}
-        </button>
-
-      </div>
-
-      {/* PRODUCT INFORMATION */}
-      <div className="product-info">
-
-        <span className="product-category">
-          {product.category}
-        </span>
-
-        {/* PRODUCT NAME */}
-        <Link
-          to={productUrl}
-          className="product-name"
-        >
-          {product.name}
-        </Link>
-
-        {/* PRODUCT PRICE */}
-        <div className="price">
-          ₹{price.toLocaleString("en-IN")}
-
-          {compareAtPrice > price && (
-            <del>
-              ₹{compareAtPrice.toLocaleString("en-IN")}
-            </del>
+        {/* Badges */}
+        <div className="product-badges">
+          {discount > 0 && <span className="sale-tag">{discount}% OFF</span>}
+          {product.collection === "New Arrivals" && (
+            <span className="collection-tag">New</span>
           )}
         </div>
 
+        {/* Wishlist & Quick View Icons */}
+        <div className="product-card-actions-top">
+          <button
+            type="button"
+            className={`wish-button ${saved ? "saved" : ""}`}
+            onClick={handleWishlist}
+            aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}
+          >
+            <Heart size={16} fill={saved ? "currentColor" : "none"} />
+          </button>
+
+          <button
+            type="button"
+            className="quickview-icon-btn"
+            onClick={handleQuickView}
+            aria-label={`Quick view ${product.name}`}
+          >
+            <Eye size={16} />
+          </button>
+        </div>
+
+        {/* Quick Add Bar */}
+        <div className="product-hover-bar">
+          <button type="button" className="quick-add" onClick={handleQuickAdd}>
+            <ShoppingBag size={14} />
+            {hasVariations ? "Select Options" : "Add to Bag"}
+          </button>
+        </div>
       </div>
 
+      {/* Product Info */}
+      <div className="product-info">
+        <div className="product-meta-row">
+          <span className="product-category">{product.category}</span>
+          {primaryFabric && (
+            <span className="product-fabric-pill">{primaryFabric}</span>
+          )}
+        </div>
+
+        <Link to={productUrl} className="product-name">
+          {product.name}
+        </Link>
+
+        <div className="price-row">
+          <div className="price">
+            {formatINR(price)}
+            {compareAtPrice > price && <del>{formatINR(compareAtPrice)}</del>}
+          </div>
+          {discount > 0 && (
+            <span className="price-save-label">
+              Save {formatINR(compareAtPrice - price)}
+            </span>
+          )}
+        </div>
+      </div>
     </article>
   );
 }

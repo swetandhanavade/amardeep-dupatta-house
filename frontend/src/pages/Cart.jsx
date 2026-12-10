@@ -1,4 +1,3 @@
-
 import "./Cart.css";
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -8,11 +7,14 @@ import {
   Trash2,
   Tag,
   X,
-  ShoppingBag
+  ShoppingBag,
+  Truck,
+  Sparkles
 } from "lucide-react";
 
 import api, { imageUrl } from "../api";
 import { useStore } from "../context/StoreContext";
+import { FREE_SHIPPING_THRESHOLD, formatINR } from "../utils/productHelpers";
 
 export default function Cart() {
   const {
@@ -34,11 +36,13 @@ export default function Cart() {
   const subtotal = Number(cartTotal) || 0;
   const discount = Number(appliedCoupon?.discountAmount) || 0;
   const finalTotal = Math.max(0, subtotal - discount);
+  const progress = Math.min(100, Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100));
+  const remaining = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
+  const freeShippingUnlocked = subtotal >= FREE_SHIPPING_THRESHOLD;
 
   const getCartItemId = (product) =>
     product.cartItemId || `${product._id}_default`;
 
-  // APPLY COUPON
   const applyCoupon = async () => {
     const code = couponInput.trim().toUpperCase();
 
@@ -58,15 +62,10 @@ export default function Cart() {
     setCouponLoading(true);
 
     try {
-      console.log("Sending coupon:", code);
-      console.log("Sending subtotal:", subtotal);
-
       const response = await api.post("/coupons/validate", {
         code: code,
         subtotal: subtotal
       });
-
-      console.log("Coupon response:", response.data);
 
       setAppliedCoupon({
         code: response.data.code,
@@ -78,20 +77,16 @@ export default function Cart() {
         response.data.message || "Coupon applied successfully!"
       );
     } catch (error) {
-      console.error("Coupon error:", error.response?.data || error);
-
       setAppliedCoupon(null);
-
       setCouponError(
         error.response?.data?.message ||
-        "Unable to apply coupon. Please try again."
+          "Unable to apply coupon. Please try again."
       );
     } finally {
       setCouponLoading(false);
     }
   };
 
-  // REMOVE COUPON
   const removeCoupon = () => {
     setAppliedCoupon(null);
     setCouponInput("");
@@ -99,7 +94,6 @@ export default function Cart() {
     setCouponError("");
   };
 
-  // QUANTITY
   const increaseQuantity = (product) => {
     const itemId = getCartItemId(product);
     updateQuantity(itemId, product.quantity + 1);
@@ -107,17 +101,14 @@ export default function Cart() {
 
   const decreaseQuantity = (product) => {
     if (product.quantity <= 1) return;
-
     const itemId = getCartItemId(product);
     updateQuantity(itemId, product.quantity - 1);
   };
 
-  // REMOVE PRODUCT
   const handleRemove = (product) => {
     removeFromCart(getCartItemId(product));
   };
 
-  // CHECKOUT
   const handleCheckout = () => {
     const token = localStorage.getItem("amardeep_token");
 
@@ -141,11 +132,10 @@ export default function Cart() {
       <main className="container section-pad">
         <div className="empty-state">
           <ShoppingBag size={45} />
-          <h2>Your bag is empty.</h2>
-          <p>Discover something beautiful for your collection.</p>
-
+          <h2>Your shopping bag is empty</h2>
+          <p>Discover handcrafted Banarasi, Bandhani, and Bridal dupattas for your collection.</p>
           <Link to="/products" className="btn btn-dark">
-            SHOP COLLECTION
+            Shop Collection
           </Link>
         </div>
       </main>
@@ -154,15 +144,32 @@ export default function Cart() {
 
   return (
     <main className="container section-pad cart-page">
+      <span className="eyebrow">YOUR CURATED BAG</span>
+      <h1>Shopping Bag</h1>
 
-      <span className="eyebrow">YOUR COLLECTION</span>
-      <h1>Shopping bag</h1>
+      {/* Free Shipping Progress */}
+      <div className="cart-shipping-banner">
+        <div className="shipping-progress-text">
+          {freeShippingUnlocked ? <Sparkles size={17} /> : <Truck size={17} />}
+          {freeShippingUnlocked ? (
+            <span>Congratulations! Your order qualifies for FREE Pan-India Shipping.</span>
+          ) : (
+            <span>
+              Add <strong>{formatINR(remaining)}</strong> more to unlock FREE Pan-India Shipping
+            </span>
+          )}
+        </div>
+        <div className="shipping-progress-track">
+          <div
+            className={`shipping-progress-fill ${freeShippingUnlocked ? "unlocked" : ""}`}
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+      </div>
 
       <div className="cart-layout">
-
         {/* CART PRODUCTS */}
         <section className="cart-items">
-
           {cart.map((product) => {
             const itemId = getCartItemId(product);
             const quantity = Number(product.quantity) || 1;
@@ -170,38 +177,26 @@ export default function Cart() {
 
             return (
               <article className="cart-item" key={itemId}>
-
-                <img
-                  className="cart-item-image"
-                  src={imageUrl(product.image)}
-                  alt={product.name}
-                  onError={(e) => {
-                    e.currentTarget.style.visibility = "hidden";
-                  }}
-                />
+                <Link to={`/product/${product.slug || product._id}`}>
+                  <img
+                    className="cart-item-image"
+                    src={imageUrl(product.image)}
+                    alt={product.name}
+                  />
+                </Link>
 
                 <div className="cart-item-info">
+                  <Link to={`/product/${product.slug || product._id}`}>
+                    <h3>{product.name}</h3>
+                  </Link>
 
-                  <h3>{product.name}</h3>
+                  {product.color && <p>Colour: {product.color}</p>}
+                  {product.fabric && <p>Fabric: {product.fabric}</p>}
+                  {product.size && <p>Size: {product.size}</p>}
 
-                  {product.color && (
-                    <p>Colour: {product.color}</p>
-                  )}
-
-                  {product.fabric && (
-                    <p>Fabric: {product.fabric}</p>
-                  )}
-
-                  {product.size && (
-                    <p>Size: {product.size}</p>
-                  )}
-
-                  <strong>
-                    ₹{price.toLocaleString("en-IN")}
-                  </strong>
+                  <strong>{formatINR(price)}</strong>
 
                   <div className="cart-quantity">
-
                     <button
                       type="button"
                       onClick={() => decreaseQuantity(product)}
@@ -220,14 +215,11 @@ export default function Cart() {
                     >
                       <Plus size={15} />
                     </button>
-
                   </div>
 
                   <p className="cart-item-total">
-                    Item total: ₹
-                    {(price * quantity).toLocaleString("en-IN")}
+                    Item total: {formatINR(price * quantity)}
                   </p>
-
                 </div>
 
                 <button
@@ -238,36 +230,27 @@ export default function Cart() {
                   <Trash2 size={16} />
                   Remove
                 </button>
-
               </article>
             );
           })}
-
         </section>
 
         {/* ORDER SUMMARY */}
         <aside className="cart-summary">
+          <h2>Order Summary</h2>
 
-          <h2>Order summary</h2>
-
-          {/* SUBTOTAL */}
           <div className="summary-line">
             <span>Subtotal</span>
-            <strong>
-              ₹{subtotal.toLocaleString("en-IN")}
-            </strong>
+            <strong>{formatINR(subtotal)}</strong>
           </div>
 
-          {/* COUPON BOX */}
           <div className="coupon-box">
-
             <div className="coupon-heading">
               <Tag size={17} />
               <strong>Apply discount coupon</strong>
             </div>
 
             <div className="coupon-input-row">
-
               <input
                 type="text"
                 placeholder="Enter coupon code"
@@ -299,50 +282,29 @@ export default function Cart() {
                   {couponLoading ? "CHECKING..." : "APPLY"}
                 </button>
               )}
-
             </div>
 
-            {couponMessage && (
-              <p className="coupon-success">
-                {couponMessage}
-              </p>
-            )}
-
-            {couponError && (
-              <p className="coupon-error">
-                {couponError}
-              </p>
-            )}
-
+            {couponMessage && <p className="coupon-success">{couponMessage}</p>}
+            {couponError && <p className="coupon-error">{couponError}</p>}
           </div>
 
-          {/* DISCOUNT */}
           {appliedCoupon && (
             <div className="summary-line discount-line">
-              <span>
-                Discount ({appliedCoupon.code})
-              </span>
-
-              <strong>
-                - ₹{discount.toLocaleString("en-IN")}
-              </strong>
+              <span>Discount ({appliedCoupon.code})</span>
+              <strong>- {formatINR(discount)}</strong>
             </div>
           )}
 
-          {/* SHIPPING */}
           <div className="summary-line">
             <span>Shipping</span>
-            <strong>Calculated at checkout</strong>
+            <strong>{freeShippingUnlocked ? "FREE" : "Calculated at checkout"}</strong>
           </div>
 
           <hr />
 
-          {/* FINAL TOTAL */}
           <div className="summary-line summary-total">
             <strong>Total</strong>
-            <strong>
-              ₹{finalTotal.toLocaleString("en-IN")}
-            </strong>
+            <strong>{formatINR(finalTotal)}</strong>
           </div>
 
           <button
@@ -350,18 +312,13 @@ export default function Cart() {
             className="btn btn-dark full-btn cart-checkout-btn"
             onClick={handleCheckout}
           >
-            PROCEED TO CHECKOUT
+            Proceed to Checkout
           </button>
 
-          <Link
-            to="/products"
-            className="continue-shopping"
-          >
+          <Link to="/products" className="continue-shopping">
             Continue shopping
           </Link>
-
         </aside>
-
       </div>
     </main>
   );

@@ -1,4 +1,3 @@
-
 import axios from "axios";
 
 const BACKEND_URL = "https://amardeep-dupatta-house.onrender.com";
@@ -34,10 +33,14 @@ export default api;
 
 // Product image helper
 export const imageUrl = (value) => {
-  const fallback =
-    "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=85";
+  const fallback = "/images/red-embroidered-dupatta.jfif";
 
   if (!value) return fallback;
+
+  // Keep local public assets local
+  if (value.startsWith("/images/") || value.startsWith("/amardeep-logo")) {
+    return value;
+  }
 
   // Replace old localhost image URLs
   if (value.startsWith("http://localhost:5000")) {

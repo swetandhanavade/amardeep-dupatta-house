@@ -1,4 +1,112 @@
-/* Checkout page styles.
-   Shared design tokens and existing layout rules are maintained in ../styles/global.css.
-   Keep styles specific to this page in this file. */
+.checkout-page h1 {
+  font-family: var(--serif);
+  font-size: clamp(30px, 3.6vw, 42px);
+  color: var(--maroon);
+  margin: 8px 0 24px;
+}
 
+.checkout-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--maroon);
+}
+
+.checkout-heading h3 {
+  margin: 0;
+}
+
+.checkout-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.payment-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.payment-option svg {
+  color: #1E6B42;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.checkout-error {
+  padding: 12px 14px;
+  background: #FDEAEA;
+  color: #A52235;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+}
+
+.checkout-secure-note {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+  margin: 0;
+}
+
+.checkout-products {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.checkout-product-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.checkout-product-info {
+  display: grid;
+  gap: 2px;
+}
+
+.checkout-product-info small {
+  color: var(--muted);
+}
+
+.checkout-applied-coupon {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  background: var(--bg-warm);
+  border: 1px dashed var(--gold);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  margin: 12px 0;
+}
+
+.checkout-coupon-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--maroon);
+}
+
+.checkout-savings {
+  margin-top: 14px;
+  padding: 10px 12px;
+  background: #EDF7EF;
+  color: #1E6B42;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 600px) {
+  .checkout-form-row {
+    grid-template-columns: 1fr;
+  }
+}

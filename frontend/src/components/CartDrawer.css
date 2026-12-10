@@ -1,0 +1,264 @@
+.cart-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: rgba(24, 10, 12, 0.55);
+  backdrop-filter: blur(4px);
+  display: flex;
+  justify-content: flex-end;
+  animation: fadeInOverlay 0.2s ease;
+}
+
+@keyframes fadeInOverlay {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.cart-drawer {
+  width: min(440px, 96vw);
+  height: 100%;
+  background: var(--bg-ivory);
+  display: flex;
+  flex-direction: column;
+  box-shadow: -12px 0 42px rgba(0, 0, 0, 0.2);
+  animation: slideInDrawer 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes slideInDrawer {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+.cart-drawer-head {
+  padding: 18px 22px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cart-drawer-head h2 {
+  font-family: var(--serif);
+  font-size: 22px;
+  color: var(--maroon);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cart-drawer-close {
+  border: 1px solid var(--line);
+  background: var(--bg-ivory);
+  color: var(--charcoal);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+/* Free Shipping Progress Bar */
+.shipping-progress-banner {
+  padding: 14px 22px;
+  background: var(--bg-warm);
+  border-bottom: 1px solid var(--line);
+}
+
+.shipping-progress-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--charcoal);
+  margin-bottom: 8px;
+}
+
+.shipping-progress-text svg {
+  color: var(--maroon);
+  flex-shrink: 0;
+}
+
+.shipping-progress-track {
+  width: 100%;
+  height: 7px;
+  background: #E2D6C5;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.shipping-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--maroon), var(--gold));
+  border-radius: 99px;
+  transition: width 0.35s ease;
+}
+
+.shipping-progress-fill.unlocked {
+  background: linear-gradient(90deg, #1E6B42, #3BA56A);
+}
+
+/* Drawer Body */
+.cart-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 22px;
+}
+
+.drawer-empty {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 30px 16px;
+}
+
+.drawer-empty svg {
+  color: var(--gold);
+  margin-bottom: 14px;
+}
+
+.drawer-empty h3 {
+  font-family: var(--serif);
+  font-size: 24px;
+  color: var(--maroon);
+  margin: 0 0 8px;
+}
+
+.drawer-empty p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 22px;
+}
+
+.drawer-item {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.drawer-item img {
+  width: 76px;
+  height: 98px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+}
+
+.drawer-item-details {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.drawer-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.drawer-item-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--charcoal);
+  line-height: 1.35;
+}
+
+.drawer-item-remove {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 2px;
+}
+
+.drawer-item-remove:hover {
+  color: var(--maroon);
+}
+
+.drawer-item-meta {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.drawer-item-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.drawer-qty-control {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  background: var(--bg-surface);
+  border-radius: var(--radius-sm);
+}
+
+.drawer-qty-control button {
+  border: 0;
+  background: transparent;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  color: var(--charcoal);
+}
+
+.drawer-qty-control span {
+  min-width: 24px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.drawer-item-price {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--maroon);
+}
+
+/* Drawer Footer */
+.cart-drawer-foot {
+  padding: 18px 22px 22px;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 12px;
+}
+
+.drawer-subtotal-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 15px;
+}
+
+.drawer-subtotal-row strong {
+  font-size: 18px;
+  color: var(--maroon);
+}
+
+.drawer-shipping-note {
+  font-size: 11px;
+  color: var(--muted);
+  margin: -6px 0 4px;
+}
+
+.drawer-view-bag {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--maroon);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

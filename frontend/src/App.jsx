@@ -1,6 +1,4 @@
-
 import React, { useEffect } from "react";
-
 import {
   Routes,
   Route,
@@ -10,6 +8,9 @@ import {
 
 import Header from "./components/Header";
 import Footer from "./components/Footer";
+import CartDrawer from "./components/CartDrawer";
+import QuickViewModal from "./components/QuickViewModal";
+import ToastContainer from "./components/ToastContainer";
 
 import Home from "./pages/Home";
 import Products from "./pages/Products";
@@ -54,139 +55,83 @@ export default function App() {
       {!isAdmin && <Header />}
 
       <Routes>
-
         {/* HOME */}
-        <Route
-          path="/"
-          element={<Home />}
-        />
+        <Route path="/" element={<Home />} />
 
         {/* COLLECTIONS */}
-        <Route
-          path="/collections"
-          element={<Products />}
-        />
+        <Route path="/collections" element={<Products />} />
 
         {/* CATEGORY COLLECTION */}
-        <Route
-          path="/collections/:category"
-          element={<Products />}
-        />
+        <Route path="/collections/:category" element={<Products />} />
 
         {/* ALL PRODUCTS */}
-        <Route
-          path="/products"
-          element={<Products />}
-        />
+        <Route path="/products" element={<Products />} />
 
         {/* NEW ARRIVALS */}
-        <Route
-          path="/new-arrivals"
-          element={<Products />}
-        />
+        <Route path="/new-arrivals" element={<Products />} />
 
         {/* BEST SELLERS */}
-        <Route
-          path="/best-sellers"
-          element={<Products />}
-        />
+        <Route path="/best-sellers" element={<Products />} />
 
         {/* PRODUCT DETAILS - SEO FRIENDLY URL */}
-        <Route
-          path="/product/:slug"
-          element={<ProductDetails />}
-        />
+        <Route path="/product/:slug" element={<ProductDetails />} />
 
         {/* CART */}
-        <Route
-          path="/cart"
-          element={<Cart />}
-        />
+        <Route path="/cart" element={<Cart />} />
 
         {/* CHECKOUT */}
-        <Route
-          path="/checkout"
-          element={<Checkout />}
-        />
+        <Route path="/checkout" element={<Checkout />} />
 
         {/* ORDER SUCCESS */}
-        <Route
-          path="/order-success"
-          element={<OrderSuccess />}
-        />
+        <Route path="/order-success" element={<OrderSuccess />} />
 
         {/* CUSTOMER ACCOUNT */}
-        <Route
-          path="/account"
-          element={<Account />}
-        />
+        <Route path="/account" element={<Account />} />
 
         {/* CUSTOMER LOGIN */}
-        <Route
-          path="/login"
-          element={<Navigate to="/account" replace />}
-        />
+        <Route path="/login" element={<Navigate to="/account" replace />} />
 
         {/* CUSTOMER REGISTER */}
-        <Route
-          path="/register"
-          element={<Navigate to="/account" replace />}
-        />
+        <Route path="/register" element={<Navigate to="/account" replace />} />
 
         {/* WISHLIST */}
-        <Route
-          path="/wishlist"
-          element={<Wishlist />}
-        />
+        <Route path="/wishlist" element={<Wishlist />} />
 
         {/* ABOUT */}
-        <Route
-          path="/about"
-          element={<About />}
-        />
+        <Route path="/about" element={<About />} />
 
         {/* CONTACT */}
-        <Route
-          path="/contact"
-          element={<Contact />}
-        />
+        <Route path="/contact" element={<Contact />} />
 
         {/* ADMIN LOGIN */}
-        <Route
-          path="/admin/login"
-          element={<AdminLogin />}
-        />
+        <Route path="/admin/login" element={<AdminLogin />} />
 
         {/* ADMIN DASHBOARD */}
-        <Route
-          path="/admin/*"
-          element={<Admin />}
-        />
+        <Route path="/admin/*" element={<Admin />} />
 
         {/* 404 */}
         <Route
           path="*"
           element={
-            <main className="empty-state">
-
+            <main className="empty-state container">
+              <span className="eyebrow">404 · PAGE NOT FOUND</span>
               <h1>Page not found</h1>
-
-              <a
-                href="/"
-                className="btn btn-dark"
-              >
-                Return home
+              <p>The drape or collection you are looking for may have moved.</p>
+              <a href="/" className="btn btn-dark">
+                Return Home
               </a>
-
             </main>
           }
         />
-
       </Routes>
+
+      {/* GLOBAL STORE OVERLAYS */}
+      {!isAdmin && <CartDrawer />}
+      {!isAdmin && <QuickViewModal />}
+      {!isAdmin && <ToastContainer />}
 
       {/* CUSTOMER FOOTER */}
       {!isAdmin && <Footer />}
-
     </>
   );
 }
