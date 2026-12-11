@@ -25,6 +25,8 @@ import AdminLogin from "./pages/AdminLogin";
 
 import About from "./pages/About";
 import Contact from "./pages/Contact";
+import PolicyPage from "./pages/PolicyPage";
+import { SiteConfigProvider } from "./context/SiteConfigContext";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -46,7 +48,7 @@ export default function App() {
   const isAdmin = location.pathname.startsWith("/admin");
 
   return (
-    <>
+    <SiteConfigProvider>
       <ScrollToTop />
 
       {!isAdmin && <Header />}
@@ -150,6 +152,25 @@ export default function App() {
           element={<Navigate to="/contact" replace />}
         />
 
+        {/* POLICY & CMS PAGES */}
+        <Route
+          path="/privacy-policy"
+          element={<PolicyPage slug="privacy-policy" />}
+        />
+        <Route
+          path="/terms-and-conditions"
+          element={<PolicyPage slug="terms-and-conditions" />}
+        />
+        <Route
+          path="/shipping-policy"
+          element={<PolicyPage slug="shipping-policy" />}
+        />
+        <Route
+          path="/return-policy"
+          element={<PolicyPage slug="return-policy" />}
+        />
+        <Route path="/pages/:slug" element={<PolicyPage />} />
+
         {/* ADMIN */}
         <Route path="/admin/login" element={<AdminLogin />} />
         <Route path="/admin/*" element={<Admin />} />
@@ -184,6 +205,6 @@ export default function App() {
       {!isAdmin && <ToastContainer />}
 
       {!isAdmin && <Footer />}
-    </>
+    </SiteConfigProvider>
   );
 }

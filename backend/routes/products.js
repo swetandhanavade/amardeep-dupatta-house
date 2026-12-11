@@ -91,39 +91,31 @@ const prepareVariations = (variations) => {
   });
 };
 
-// PREPARE PRODUCT DATA
-const prepareProductData = (body, isUpdate = false) => {
-  const data = { ...body };
+// PREPARE PRODUCT DATA (EXPLICIT ALLOWLIST)
+const prepareProductData = (body = {}, isUpdate = false) => {
+  const data = {};
 
-  delete data._id;
-  delete data.__v;
-  delete data.createdAt;
-  delete data.updatedAt;
-  delete data.slug;
-
-  // Remove old top-level fabric if present
-  delete data.fabric;
-
-  if (data.price !== undefined) {
-    data.price = Number(data.price);
+  if (body.name !== undefined) data.name = String(body.name).trim();
+  if (body.category !== undefined) data.category = String(body.category).trim();
+  if (body.collection !== undefined) data.collection = String(body.collection).trim();
+  if (body.fabric !== undefined) data.fabric = String(body.fabric).trim();
+  if (body.craft !== undefined) data.craft = String(body.craft).trim();
+  if (body.occasion !== undefined) data.occasion = String(body.occasion).trim();
+  if (body.description !== undefined) data.description = String(body.description);
+  if (body.image !== undefined) data.image = String(body.image).trim();
+  if (Array.isArray(body.images)) {
+    data.images = body.images.map((img) => String(img || "").trim()).filter(Boolean);
   }
-
-  if (data.compareAtPrice !== undefined) {
-    data.compareAtPrice = Number(data.compareAtPrice || 0);
+  if (body.price !== undefined) data.price = Number(body.price);
+  if (body.compareAtPrice !== undefined) {
+    data.compareAtPrice = Number(body.compareAtPrice || 0);
   }
-
-  if (data.stock !== undefined) {
-    data.stock = Number(data.stock || 0);
+  if (body.stock !== undefined) data.stock = Number(body.stock || 0);
+  if (body.variations !== undefined) {
+    data.variations = prepareVariations(body.variations);
   }
-
-  if (data.variations !== undefined) {
-    data.variations = prepareVariations(data.variations);
-  }
-
-  if (data.name !== undefined) {
-    data.name = String(data.name).trim();
-  }
-
+  if (body.featured !== undefined) data.featured = Boolean(body.featured);
+  if (body.isActive !== undefined) data.isActive = Boolean(body.isActive);
   if (!isUpdate && data.isActive === undefined) {
     data.isActive = true;
   }
@@ -134,17 +126,17 @@ const prepareProductData = (body, isUpdate = false) => {
 // FORMAT PRODUCT
 const formatCustomerProduct = (product) => product.toObject();
 
-// GET ALL PRODUCTS
+// GET ALL ACTIVE PRODUCTS (PUBLIC)
 router.get("/", async (req, res) => {
   try {
-    const filter = {};
+    const filter = { isActive: { $ne: false } };
 
     if (req.query.category) {
-      filter.category = req.query.category;
+      filter.category = String(req.query.category).trim();
     }
 
     if (req.query.collection) {
-      filter.collection = req.query.collection;
+      filter.collection = String(req.query.collection).trim();
     }
 
     if (req.query.featured === "true") {
@@ -206,11 +198,15 @@ router.get("/slug/:slug", async (req, res) => {
     const value = req.params.slug;
 
     let product = await Product.findOne({
-      slug: value
+      slug: value,
+      isActive: { $ne: false }
     });
 
     if (!product && mongoose.Types.ObjectId.isValid(value)) {
-      product = await Product.findById(value);
+      product = await Product.findOne({
+        _id: value,
+        isActive: { $ne: false }
+      });
     }
 
     if (!product) {
@@ -240,7 +236,10 @@ router.get("/:id", async (req, res) => {
       });
     }
 
-    const product = await Product.findById(req.params.id);
+    const product = await Product.findOne({
+      _id: req.params.id,
+      isActive: { $ne: false }
+    });
 
     if (!product) {
       return res.status(404).json({
@@ -307,11 +306,18 @@ router.put("/:id", protect, adminOnly, async (req, res) => {
       });
     }
 
+    const existing = await Product.findById(req.params.id);
+    if (!existing) {
+      return res.status(404).json({
+        message: "Product not found."
+      });
+    }
+
     const body = prepareProductData(req.body, true);
 
-    if (body.name) {
+    if ((!existing.slug || req.body.regenerateSlug) && (body.name || existing.name)) {
       body.slug = await generateUniqueSlug(
-        body.name,
+        body.name || existing.name,
         req.params.id
       );
     }

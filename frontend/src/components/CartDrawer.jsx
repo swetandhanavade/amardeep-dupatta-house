@@ -13,7 +13,8 @@ import {
 
 import { imageUrl } from "../api";
 import { useStore } from "../context/StoreContext";
-import { FREE_SHIPPING_THRESHOLD, formatINR } from "../utils/productHelpers";
+import { useSiteConfig } from "../context/SiteConfigContext";
+import { formatINR } from "../utils/productHelpers";
 
 export default function CartDrawer() {
   const {
@@ -26,6 +27,7 @@ export default function CartDrawer() {
     removeFromCart,
     user
   } = useStore();
+  const { businessInfo } = useSiteConfig();
 
   const navigate = useNavigate();
 
@@ -39,9 +41,10 @@ export default function CartDrawer() {
 
   if (!isCartOpen) return null;
 
-  const progress = Math.min(100, Math.round((cartTotal / FREE_SHIPPING_THRESHOLD) * 100));
-  const remaining = Math.max(0, FREE_SHIPPING_THRESHOLD - cartTotal);
-  const unlocked = cartTotal >= FREE_SHIPPING_THRESHOLD;
+  const threshold = Number(businessInfo.freeShippingThreshold ?? 999);
+  const progress = Math.min(100, Math.round((cartTotal / threshold) * 100));
+  const remaining = Math.max(0, threshold - cartTotal);
+  const unlocked = cartTotal >= threshold;
 
   const getCartItemId = (item) => item.cartItemId || `${item._id}_default`;
 

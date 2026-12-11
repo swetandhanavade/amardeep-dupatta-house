@@ -1,17 +1,18 @@
 
 import "./Checkout.css";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   MapPin,
   Tag,
   ShoppingBag,
-  CheckCircle
+  CheckCircle,
+  CreditCard
 } from "lucide-react";
 
 import api, { imageUrl } from "../api";
 import { useStore } from "../context/StoreContext";
-import { FREE_SHIPPING_THRESHOLD } from "../utils/productHelpers";
+import { useSiteConfig } from "../context/SiteConfigContext";
 
 export default function Checkout() {
   const {
@@ -50,8 +51,36 @@ export default function Checkout() {
     pincode: ""
   });
 
+  const [paymentMethod, setPaymentMethod] = useState("COD");
+  const [razorpayEnabled, setRazorpayEnabled] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const { businessInfo } = useSiteConfig();
+
+  useEffect(() => {
+    let active = true;
+    api
+      .get("/payments/config")
+      .then((res) => {
+        if (active && res.data?.razorpayEnabled) {
+          setRazorpayEnabled(true);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const loadRazorpayScript = () =>
+    new Promise((resolve) => {
+      if (window.Razorpay) return resolve(true);
+      const script = document.createElement("script");
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
 
   // Handle input changes
   const change = (e) => {
@@ -69,22 +98,93 @@ export default function Checkout() {
 
     setError("");
 
+    const token = localStorage.getItem("amardeep_token");
+    if (!token || !user) {
+      navigate("/account", { state: { from: "/checkout" } });
+      return;
+    }
+
     if (!cart || cart.length === 0) {
       setError("Your shopping bag is empty.");
       return;
     }
 
+    const orderItems = cart.map((product) => ({
+      product: product._id,
+      variationId: product.variationId || null,
+      quantity: product.quantity
+    }));
+
     setBusy(true);
 
     try {
+      if (paymentMethod === "Razorpay" && razorpayEnabled) {
+        const sdkOk = await loadRazorpayScript();
+        if (!sdkOk) {
+          throw new Error("Could not load payment gateway SDK.");
+        }
+
+        const rpOrderRes = await api.post("/payments/razorpay/order", {
+          items: orderItems,
+          couponCode
+        });
+
+        const { keyId, razorpayOrderId, amount, currency } = rpOrderRes.data;
+
+        const rzp = new window.Razorpay({
+          key: keyId,
+          amount,
+          currency,
+          name: businessInfo.brandName || "Amardeep Dupatta House",
+          description: "Dupatta Order Payment",
+          order_id: razorpayOrderId,
+          prefill: {
+            name: form.customerName,
+            email: form.email,
+            contact: form.phone
+          },
+          handler: async (paymentResponse) => {
+            try {
+              const verifyRes = await api.post("/payments/razorpay/verify", {
+                ...form,
+                items: orderItems,
+                couponCode,
+                ...paymentResponse
+              });
+              const order = verifyRes.data.order;
+              setCart([]);
+              navigate("/order-success", {
+                state: {
+                  orderId: order._id,
+                  subtotal: order.subtotal,
+                  discountAmount: order.discountAmount,
+                  couponCode: order.couponCode,
+                  total: order.total,
+                  paymentMethod: order.paymentMethod
+                }
+              });
+            } catch (verifyErr) {
+              setError(
+                verifyErr.response?.data?.message ||
+                  "Payment verification failed."
+              );
+              setBusy(false);
+            }
+          },
+          modal: {
+            ondismiss: () => {
+              setBusy(false);
+            }
+          }
+        });
+
+        rzp.open();
+        return;
+      }
+
       const response = await api.post("/orders", {
         ...form,
-
-        items: cart.map((product) => ({
-          product: product._id,
-          quantity: product.quantity
-        })),
-
+        items: orderItems,
         // Backend verifies this coupon again
         couponCode
       });
@@ -120,7 +220,9 @@ export default function Checkout() {
       );
 
     } finally {
-      setBusy(false);
+      if (paymentMethod !== "Razorpay") {
+        setBusy(false);
+      }
     }
   };
 
@@ -257,8 +359,15 @@ export default function Checkout() {
 
             <h3>Payment method</h3>
 
-            <div className="payment-option">
-              <CheckCircle size={19} />
+            <label
+              className="payment-option"
+              style={{ cursor: "pointer" }}
+              onClick={() => setPaymentMethod("COD")}
+            >
+              <CheckCircle
+                size={19}
+                style={{ opacity: paymentMethod === "COD" ? 1 : 0.35 }}
+              />
 
               <div>
                 <strong>Cash on Delivery</strong>
@@ -267,7 +376,28 @@ export default function Checkout() {
                   Pay when your order is delivered.
                 </p>
               </div>
-            </div>
+            </label>
+
+            {razorpayEnabled && (
+              <label
+                className="payment-option"
+                style={{ cursor: "pointer", marginTop: 10 }}
+                onClick={() => setPaymentMethod("Razorpay")}
+              >
+                <CreditCard
+                  size={19}
+                  style={{ opacity: paymentMethod === "Razorpay" ? 1 : 0.35 }}
+                />
+
+                <div>
+                  <strong>Online Payment (UPI / Cards / NetBanking)</strong>
+
+                  <p>
+                    Pay securely via Razorpay gateway.
+                  </p>
+                </div>
+              </label>
+            )}
 
           </div>
 

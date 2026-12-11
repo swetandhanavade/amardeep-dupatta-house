@@ -89,8 +89,8 @@ img {
 }
 
 .section-pad {
-  padding-top: 72px;
-  padding-bottom: 72px;
+  padding-top: var(--section-spacing, 72px);
+  padding-bottom: var(--section-spacing, 72px);
 }
 
 .eyebrow {
@@ -111,9 +111,9 @@ img {
 }
 
 .section-heading h2 {
-  font-family: var(--sans);
+  font-family: var(--display, var(--sans));
   font-weight: 600;
-  font-size: clamp(26px, 3vw, 38px);
+  font-size: calc(clamp(26px, 3vw, 38px) * var(--heading-scale, 1));
   line-height: 1.22;
   color: var(--charcoal);
   margin: 8px 0 0;
@@ -166,8 +166,8 @@ img {
 
 .btn-dark,
 .btn-primary {
-  background: var(--maroon);
-  color: #FFFFFF;
+  background: var(--btn-bg, var(--maroon));
+  color: var(--btn-text, #FFFFFF);
 }
 
 .btn-dark:hover,
@@ -1252,7 +1252,7 @@ img {
 .admin-sidebar {
   background: #28101A;
   color: #FFFFFF;
-  padding: 20px 18px;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
   position: sticky;
@@ -1264,28 +1264,30 @@ img {
 .admin-brand {
   color: var(--gold2);
   align-self: flex-start;
-  margin: 0 0 24px 8px;
+  margin: 0 0 12px 4px;
 }
 
 .admin-label {
   font-size: 9px;
   letter-spacing: 2px;
   color: #B49A91;
-  padding-left: 12px;
-  margin: 0 0 8px;
+  padding-left: 10px;
+  margin: 0 0 4px;
 }
 
 .admin-sidebar > button,
 .admin-side-bottom button {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   border: 0;
   background: none;
   color: #E3D5CF;
-  padding: 10px 12px;
+  padding: 7px 10px;
   text-align: left;
   font-size: 12px;
+  line-height: 1.3;
+  border-radius: 5px;
 }
 
 .admin-sidebar > button.selected {
@@ -1295,16 +1297,17 @@ img {
 
 .admin-side-bottom {
   margin-top: auto;
-  padding-top: 10px;
+  padding-top: 8px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
 }
 
 .admin-side-bottom a {
-  padding: 10px 12px;
+  padding: 7px 10px;
   color: #D8C6BD;
   font-size: 12px;
+  line-height: 1.3;
 }
 
 .admin-main {
@@ -1332,7 +1335,7 @@ img {
 
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 18px;
   margin-bottom: 25px;
 }

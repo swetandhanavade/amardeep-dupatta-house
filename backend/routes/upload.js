@@ -1,4 +1,3 @@
-
 import { Router } from "express";
 import multer from "multer";
 import cloudinary from "../config/cloudinary.js";
@@ -13,8 +12,19 @@ const allowedTypes = [
   "image/pjpeg",
   "image/jfif",
   "image/png",
-  "image/webp"
+  "image/webp",
+  "image/svg+xml",
+  "image/x-icon",
+  "image/vnd.microsoft.icon"
 ];
+
+const ALLOWED_FOLDERS = new Set([
+  "products",
+  "categories",
+  "branding",
+  "sections",
+  "pages"
+]);
 
 const upload = multer({
   storage,
@@ -24,7 +34,7 @@ const upload = multer({
   fileFilter: (_req, file, cb) => {
     if (!allowedTypes.includes(file.mimetype)) {
       return cb(
-        new Error("Please select a JPG, JPEG, JFIF, PNG or WEBP image.")
+        new Error("Please select a JPG, JPEG, JFIF, PNG, WEBP, SVG or ICO image.")
       );
     }
 
@@ -32,19 +42,24 @@ const upload = multer({
   }
 });
 
-const uploadToCloudinary = (fileBuffer) => {
+const uploadToCloudinary = (fileBuffer, folderName = "products", isVectorOrIcon = false) => {
   return new Promise((resolve, reject) => {
+    const options = {
+      folder: `amardeep-dupatta-house/${folderName}`,
+      resource_type: "image"
+    };
+
+    if (!isVectorOrIcon) {
+      options.transformation = [
+        {
+          quality: "auto",
+          fetch_format: "auto"
+        }
+      ];
+    }
+
     const stream = cloudinary.uploader.upload_stream(
-      {
-        folder: "amardeep-dupatta-house/products",
-        resource_type: "image",
-        transformation: [
-          {
-            quality: "auto",
-            fetch_format: "auto"
-          }
-        ]
-      },
+      options,
       (error, result) => {
         if (error) {
           return reject(error);
@@ -71,7 +86,25 @@ router.post(
         });
       }
 
-      const result = await uploadToCloudinary(req.file.buffer);
+      const requestedFolder = String(
+        req.query.folder || req.body?.folder || "products"
+      )
+        .trim()
+        .toLowerCase();
+      const folder = ALLOWED_FOLDERS.has(requestedFolder)
+        ? requestedFolder
+        : "products";
+
+      const isVectorOrIcon =
+        req.file.mimetype === "image/svg+xml" ||
+        req.file.mimetype === "image/x-icon" ||
+        req.file.mimetype === "image/vnd.microsoft.icon";
+
+      const result = await uploadToCloudinary(
+        req.file.buffer,
+        folder,
+        isVectorOrIcon
+      );
 
       return res.status(201).json({
         message: "Image uploaded successfully.",

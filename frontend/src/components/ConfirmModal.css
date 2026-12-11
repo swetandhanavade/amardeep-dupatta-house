@@ -1,0 +1,110 @@
+.confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(24, 10, 16, 0.58);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.confirm-card {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  background: #ffffff;
+  border: 1px solid #eadfd5;
+  border-radius: 10px;
+  padding: 28px 24px 22px;
+  box-shadow: 0 24px 60px rgba(24, 10, 16, 0.25);
+  text-align: center;
+}
+
+.confirm-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  border: 0;
+  background: transparent;
+  color: #81716c;
+  padding: 6px;
+  border-radius: 6px;
+}
+
+.confirm-close:hover {
+  background: #f5efe9;
+  color: #300b18;
+}
+
+.confirm-icon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #f7efe5;
+  color: #7a1c24;
+}
+
+.confirm-icon.danger {
+  background: #fdecec;
+  color: #b42318;
+}
+
+.confirm-card h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #28101a;
+}
+
+.confirm-card p {
+  margin: 0 0 22px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #6a5f5a;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.confirm-btn-cancel,
+.confirm-btn-ok {
+  min-width: 112px;
+  padding: 10px 18px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.confirm-btn-cancel {
+  border: 1px solid #dfd3c8;
+  background: #fff;
+  color: #3b2a26;
+}
+
+.confirm-btn-cancel:hover {
+  background: #faf6f2;
+}
+
+.confirm-btn-ok {
+  border: 0;
+  background: #7a1c24;
+  color: #fff;
+}
+
+.confirm-btn-ok.danger {
+  background: #b42318;
+}
+
+.confirm-btn-ok:disabled,
+.confirm-btn-cancel:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}

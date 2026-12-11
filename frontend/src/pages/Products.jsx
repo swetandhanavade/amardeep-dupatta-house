@@ -18,6 +18,7 @@ import {
 
 import api from "../api";
 import ProductCard from "../components/ProductCard";
+import { useSiteConfig } from "../context/SiteConfigContext";
 
 import {
   COLOR_PALETTE,
@@ -206,6 +207,7 @@ const getColorNameFromSlug = (slug = "") => {
 /* ---------------- PRODUCTS PAGE ---------------- */
 
 export default function Products() {
+  const { categories: siteCategories, businessInfo } = useSiteConfig();
   const [params] = useSearchParams();
 
   const routeParams = useParams();
@@ -295,7 +297,24 @@ export default function Products() {
   const selectedCollection =
     normalizeCollection(urlCollection);
 
-  /* ---------------- MOBILE BODY CLASS ---------------- */
+  const dynamicCategoryList = useMemo(() => {
+    if (siteCategories && siteCategories.length > 0) {
+      return ["", ...siteCategories.map((c) => c.name)];
+    }
+    return CATEGORIES;
+  }, [siteCategories]);
+
+  const resolvedUrlCategory = useMemo(() => {
+    if (!urlCategory) return "";
+    if (siteCategories && siteCategories.length > 0) {
+      const slugNorm = normalizeSlug(urlCategory);
+      const match = siteCategories.find(
+        (c) => normalizeSlug(c.slug) === slugNorm || normalizeSlug(c.name) === slugNorm
+      );
+      if (match) return match.name;
+    }
+    return urlCategory;
+  }, [urlCategory, siteCategories]);
 
   useEffect(() => {
     document.body.classList.add("has-mobile-plp-bar");
@@ -308,7 +327,7 @@ export default function Products() {
   /* ---------------- SET FILTERS FROM URL ---------------- */
 
   useEffect(() => {
-    setCategory(urlCategory);
+    setCategory(resolvedUrlCategory);
 
     const queryFabric = params.get("fabric");
     const activeFabric = routeFabricName || queryFabric;
@@ -345,7 +364,7 @@ export default function Products() {
       priceParam ? [priceParam] : []
     );
   }, [
-    urlCategory,
+    resolvedUrlCategory,
     routeFabricName,
     routeColorName,
     routeOccasionName,
@@ -860,7 +879,8 @@ export default function Products() {
           <p>
             Handpicked Indian dupattas crafted in fine silks,
             Banarasi zari, Bandhani, organza, and festive
-            weaves. Free Pan-India shipping above ₹999.
+            weaves. Free Pan-India shipping above ₹
+            {Number(businessInfo.freeShippingThreshold ?? 999)}.
           </p>
         </div>
       </section>
@@ -868,7 +888,7 @@ export default function Products() {
       <div className="container plp-shell">
         {/* CATEGORY PILLS */}
         <div className="plp-category-pills">
-          {CATEGORIES.map((item) => {
+          {dynamicCategoryList.map((item) => {
             const active =
               normalizeSlug(category) === normalizeSlug(item);
 
