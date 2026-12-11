@@ -165,17 +165,25 @@ export default function Admin() {
 
   const load = async () => {
     try {
-      const [p, o, c, cat] = await Promise.all([
+      const [p, o, c, cat] = await Promise.allSettled([
         api.get("/products/admin/all"),
         api.get("/orders"),
         api.get("/auth/customers"),
         api.get("/categories/admin")
       ]);
 
-      setProducts(p.data.products || []);
-      setOrders(o.data.orders || []);
-      setCustomers(c.data.customers || []);
-      setCategories(cat.data.categories || []);
+      if (p.status === "fulfilled") setProducts(p.value.data.products || []);
+      if (o.status === "fulfilled") setOrders(o.value.data.orders || []);
+      if (c.status === "fulfilled") setCustomers(c.value.data.customers || []);
+      if (cat.status === "fulfilled") setCategories(cat.value.data.categories || []);
+
+      const firstErr = [p, o, c, cat].find((r) => r.status === "rejected");
+      if (firstErr) {
+        setMessage(
+          firstErr.reason?.response?.data?.message ||
+          "Some admin data could not be refreshed."
+        );
+      }
     } catch (e) {
       setMessage(
         e.response?.data?.message ||
@@ -857,7 +865,7 @@ export default function Admin() {
   const filteredProducts = products.filter((p) => {
     const matchesSearch =
       !productSearch.trim() ||
-      p.name.toLowerCase().includes(productSearch.trim().toLowerCase()) ||
+      (p.name || "").toLowerCase().includes(productSearch.trim().toLowerCase()) ||
       (p.category || "").toLowerCase().includes(productSearch.trim().toLowerCase());
     const matchesCat =
       productCategoryFilter === "all" || p.category === productCategoryFilter;
@@ -932,14 +940,14 @@ export default function Admin() {
             }
             onClick={() => openTab(key)}
           >
-            <Icon size={18} />
+            <Icon size={15} />
             {label}
           </button>
         ))}
 
         <div className="admin-side-bottom">
           <button onClick={load}>
-            <RefreshCw size={17} />
+            <RefreshCw size={15} />
             Refresh data
           </button>
 
@@ -949,7 +957,7 @@ export default function Admin() {
               nav("/");
             }}
           >
-            <LogOut size={17} />
+            <LogOut size={15} />
             Sign out
           </button>
 

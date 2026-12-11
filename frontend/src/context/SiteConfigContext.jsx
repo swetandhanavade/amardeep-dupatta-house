@@ -6,6 +6,7 @@ import React, {
   useMemo,
   useState
 } from "react";
+import { useLocation } from "react-router-dom";
 import api from "../api";
 
 const SiteConfigContext = createContext(null);
@@ -109,6 +110,251 @@ export const FALLBACK_NAVIGATION = {
   ]
 };
 
+export const FALLBACK_HOMEPAGE_SECTIONS = [
+  {
+    id: "sec-announcement",
+    type: "announcement_bar",
+    title: "Announcement Bar",
+    visible: true,
+    backgroundColor: "#581118",
+    textColor: "#FAF8F5",
+    settings: {
+      text: "✦ Free Shipping Across India on Orders Above ₹999 | Cash on Delivery Available ✦",
+      link: "/products"
+    }
+  },
+  {
+    id: "sec-header",
+    type: "header",
+    title: "Header Navigation",
+    visible: true,
+    backgroundColor: "#FFFFFF",
+    textColor: "#222222",
+    settings: { sticky: true, showSearch: true, showWishlist: true, showBag: true }
+  },
+  {
+    id: "sec-hero",
+    type: "hero_banner",
+    title: "Hero Banner",
+    visible: true,
+    backgroundColor: "#3D0A10",
+    textColor: "#FFFFFF",
+    settings: {
+      autoPlay: true,
+      intervalMs: 6500,
+      slides: [
+        {
+          id: "bridal",
+          eyebrow: "The Royal Bridal Edit 2026",
+          title: "Draped in Tradition, Woven for Your Grandest Day",
+          highlightWord: "Tradition,",
+          subtitle:
+            "Heirloom red and antique gold Zari, Gota Patti, and hand-embroidered bridal dupattas crafted for timeless wedding memories.",
+          ctaText: "Shop Bridal Collection",
+          ctaLink: "/products?occasion=Bridal",
+          secondaryText: "Explore All Dupattas",
+          secondaryLink: "/products",
+          image: "/images/red-embroidered-dupatta.jfif",
+          fallback: "/images/red-embroidered-dupatta.jfif"
+        },
+        {
+          id: "festive",
+          eyebrow: "Authentic Artisanal Craft",
+          title: "Timeless Bandhani & Festive Silk Drapes",
+          highlightWord: "Bandhani",
+          subtitle:
+            "Celebrate sangeet, mehendi, and festive gatherings with vibrant Gujarati Bandhani and lustrous Banarasi weaves.",
+          ctaText: "Shop Festive Edit",
+          ctaLink: "/products?category=Bandhani",
+          secondaryText: "View Best Sellers",
+          secondaryLink: "/products?collection=Best%20Sellers",
+          image: "/images/magenta-embroidered-dupatta.jfif",
+          fallback: "/images/magenta-embroidered-dupatta.jfif"
+        },
+        {
+          id: "organza",
+          eyebrow: "New Arrivals · Ivory & Pastels",
+          title: "Featherlight Organza & Floral Elegance",
+          highlightWord: "Organza",
+          subtitle:
+            "Delicate floral resham and Chanderi drapes tailored for effortless grace from daytime pujas to evening soirées.",
+          ctaText: "Shop New Arrivals",
+          ctaLink: "/products?collection=New%20Arrivals",
+          secondaryText: "Shop Ivory Edit",
+          secondaryLink: "/products?color=Ivory",
+          image: "/images/cream-embroidered-dupatta-model.jfif",
+          fallback: "/images/cream-embroidered-dupatta-model.jfif"
+        }
+      ]
+    }
+  },
+  {
+    id: "sec-categories",
+    type: "featured_categories",
+    title: "Featured Categories",
+    visible: true,
+    backgroundColor: "#FFFFFF",
+    textColor: "#222222",
+    settings: {
+      eyebrow: "SHOP BY FABRIC & WEAVE",
+      heading: "Signature Indian Weaves",
+      highlightWord: "Weaves",
+      viewAllText: "View All Fabrics →",
+      viewAllLink: "/products",
+      useDatabaseCategories: true,
+      items: []
+    }
+  },
+  {
+    id: "sec-featured-products",
+    type: "featured_products",
+    title: "Featured Products",
+    visible: true,
+    backgroundColor: "",
+    textColor: "#222222",
+    settings: {
+      eyebrow: "CURATED FOR EVERY CELEBRATION",
+      heading: "Most-Loved Collections",
+      highlightWord: "Collections",
+      showTabs: true,
+      defaultTab: "bestsellers",
+      limit: 4
+    }
+  },
+  {
+    id: "sec-color-palette",
+    type: "color_palette",
+    title: "Interactive Colour Palette",
+    visible: true,
+    backgroundColor: "#7A1C24",
+    textColor: "#FFFFFF",
+    settings: {
+      eyebrow: "INTERACTIVE PALETTE",
+      heading: "Shop by Colour",
+      highlightWord: "Colour",
+      description: "Tap a shade below to preview matching dupattas from our collection.",
+      limit: 4
+    }
+  },
+  {
+    id: "sec-promo-banners",
+    type: "promotional_banner",
+    title: "Promotional Banner",
+    visible: true,
+    backgroundColor: "",
+    textColor: "#222222",
+    settings: {
+      cards: [
+        {
+          eyebrow: "WEDDING TROUSSEAU",
+          heading: "Bridal Red & Gold Edit",
+          description:
+            "Auspicious crimson and antique zari drapes crafted to pair effortlessly with bridal lehengas.",
+          ctaText: "Shop Bridal Edit",
+          ctaLink: "/products?occasion=Bridal",
+          image: "/images/red-embroidered-dupatta.jfif",
+          theme: "dark"
+        },
+        {
+          eyebrow: "EFFORTLESS GRACE",
+          heading: "Everyday Comfort Cottons",
+          description:
+            "Breathable Chanderi, cotton, and subtle floral embroidery designed for all-day Indian elegance.",
+          ctaText: "Shop Daily Wear",
+          ctaLink: "/products?fabric=Cotton",
+          image: "/images/white-floral-dupatta.jfif",
+          theme: "light"
+        }
+      ]
+    }
+  },
+  {
+    id: "sec-trust",
+    type: "trust_strip",
+    title: "Trust & Heritage Strip",
+    visible: true,
+    backgroundColor: "#FFFFFF",
+    textColor: "#222222",
+    settings: {
+      items: [
+        { icon: "Award", title: "100% Authentic Handloom", description: "Curated directly from master weavers & heritage karigars." },
+        { icon: "Truck", title: "Pan-India Delivery", description: "Free shipping on orders above ₹999 with Cash on Delivery." },
+        { icon: "RotateCcw", title: "Easy Returns", description: "Hassle-free 7-day return & exchange assurance." },
+        { icon: "ShieldCheck", title: "Decades of Trust", description: "Serving Indian families from Kashi Market, Surat since generations." }
+      ]
+    }
+  },
+  {
+    id: "sec-social",
+    type: "social_media",
+    title: "Instagram / Social Media Section",
+    visible: true,
+    backgroundColor: "",
+    textColor: "#222222",
+    settings: {
+      eyebrow: "@AMARDEEPDUPATTAHOUSE · LOOKBOOK",
+      heading: "Styled by Our Community",
+      highlightWord: "Community",
+      ctaText: "Shop Styled Looks →",
+      ctaLink: "/products",
+      items: [
+        { title: "Royal Sindoori Bridal Drape", tag: "Bridal Edit", image: "/images/red-embroidered-dupatta.jfif", fallback: "/images/red-embroidered-dupatta.jfif", link: "/products?category=Bridal%20Dupatta" },
+        { title: "Bandhani Festive Heritage", tag: "Gujarati Craft", image: "/images/magenta-embroidered-dupatta.jfif", fallback: "/images/magenta-embroidered-dupatta.jfif", link: "/products?category=Bandhani" },
+        { title: "Ivory Resham Grace", tag: "Daytime Floral", image: "/images/cream-embroidered-dupatta-model.jfif", fallback: "/images/cream-embroidered-dupatta-model.jfif", link: "/products?color=Ivory" },
+        { title: "Rani Phulkari Statement", tag: "Party Wear", image: "/images/white-floral-dupatta.jfif", fallback: "/images/white-floral-dupatta.jfif", link: "/products?category=Party%20Wear" }
+      ]
+    }
+  },
+  {
+    id: "sec-testimonials",
+    type: "testimonials",
+    title: "Testimonials",
+    visible: true,
+    backgroundColor: "",
+    textColor: "#222222",
+    settings: {
+      eyebrow: "CUSTOMER STORIES",
+      heading: "Loved Across India",
+      highlightWord: "India",
+      items: [
+        { quote: "Ordered a red bridal zari dupatta for my sister's wedding in Jaipur. The border detailing and 2.5m fall looked truly royal, and delivery arrived in 3 days!", author: "Ananya Sharma", city: "Jaipur, Rajasthan", rating: 5 },
+        { quote: "The Bandhani silk dupatta has such rich colourfast dye and soft drape. Amardeep Dupatta House is my go-to boutique for festive gifting.", author: "Meera Patel", city: "Ahmedabad, Gujarat", rating: 5 },
+        { quote: "Bought three ivory floral and Chanderi dupattas for summer ceremonies. Authentic handloom feel and seamless Cash on Delivery experience.", author: "Ritu Malhotra", city: "New Delhi", rating: 5 }
+      ]
+    }
+  },
+  {
+    id: "sec-store",
+    type: "store_locator",
+    title: "Flagship Store Visit Band",
+    visible: true,
+    backgroundColor: "#F3ECE2",
+    textColor: "#222222",
+    settings: {
+      eyebrow: "VISIT OUR FLAGSHIP BOUTIQUE",
+      heading: "Amardeep Dupatta House, Surat",
+      highlightWord: "Surat",
+      ctaText: "Get Directions ↗",
+      secondaryText: "Contact Store"
+    }
+  },
+  {
+    id: "sec-footer",
+    type: "footer",
+    title: "Footer",
+    visible: true,
+    backgroundColor: "#3D0A10",
+    textColor: "#FAF8F5",
+    settings: {
+      showConciergeBand: true,
+      conciergeEyebrow: "THE AMARDEEP STYLING CONCIERGE",
+      conciergeHeading: "Find the drape that tells your story.",
+      conciergeHighlight: "your story.",
+      conciergeButtonText: "Chat on WhatsApp ↗"
+    }
+  }
+];
+
 const adjustHex = (hex, amount) => {
   if (!/^#[0-9a-f]{6}$/i.test(String(hex || ""))) return hex;
   const num = parseInt(hex.slice(1), 16);
@@ -209,19 +455,19 @@ const applyThemeToDocument = (theme = {}) => {
 };
 
 export function SiteConfigProvider({ children }) {
+  const location = useLocation();
   const [siteConfig, setSiteConfig] = useState({
     theme: FALLBACK_THEME,
     businessInfo: FALLBACK_BUSINESS_INFO,
     navigation: FALLBACK_NAVIGATION,
-    homepageSections: []
+    homepageSections: FALLBACK_HOMEPAGE_SECTIONS
   });
   const [previewOverride, setPreviewOverride] = useState(null);
   const [categories, setCategories] = useState([]);
   const [loadingConfig, setLoadingConfig] = useState(true);
 
   const isPreviewMode =
-    typeof window !== "undefined" &&
-    new URLSearchParams(window.location.search).get("preview") === "1";
+    new URLSearchParams(location.search).get("preview") === "1";
 
   const refreshSiteConfig = useCallback(async () => {
     try {
@@ -272,13 +518,13 @@ export function SiteConfigProvider({ children }) {
 
   const activeConfig = previewOverride || siteConfig;
 
-  const isAdminRoute =
-    typeof window !== "undefined" &&
-    window.location.pathname.startsWith("/admin");
+  const isAdminRoute = location.pathname.startsWith("/admin");
 
   useEffect(() => {
     if (!isAdminRoute || isPreviewMode) {
       applyThemeToDocument(activeConfig.theme);
+    } else if (typeof document !== "undefined") {
+      document.body.style.fontSize = "";
     }
   }, [activeConfig.theme, isAdminRoute, isPreviewMode]);
 
@@ -302,7 +548,11 @@ export function SiteConfigProvider({ children }) {
           ...(activeConfig.navigation?.announcementBar || {})
         }
       },
-      homepageSections: activeConfig.homepageSections || [],
+      homepageSections:
+        Array.isArray(activeConfig.homepageSections) &&
+        activeConfig.homepageSections.length > 0
+          ? activeConfig.homepageSections
+          : FALLBACK_HOMEPAGE_SECTIONS,
       categories,
       loadingConfig,
       isPreviewMode,

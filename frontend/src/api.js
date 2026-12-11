@@ -5,7 +5,8 @@ const BACKEND_URL = "https://amardeep-dupatta-house.onrender.com";
 const api = axios.create({
   baseURL:
     import.meta.env.VITE_API_URL ||
-    `${BACKEND_URL}/api`
+    `${BACKEND_URL}/api`,
+  timeout: 20000
 });
 
 // Automatically attach login token
