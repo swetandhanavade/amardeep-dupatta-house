@@ -197,12 +197,17 @@ export const getProductOccasions = (product) => {
   return matched.length > 0 ? matched : ["Festive"];
 };
 
+const escapeRegExp = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const hasWordMatch = (text, alias) =>
+  new RegExp(`\\b${escapeRegExp(alias)}\\b`, "i").test(text);
+
 export const getProductColors = (product) => {
   const text = getSearchableText(product);
   const matched = new Set();
 
   COLOR_PALETTE.forEach((swatch) => {
-    if (swatch.aliases.some((alias) => text.includes(alias))) {
+    if (swatch.aliases.some((alias) => hasWordMatch(text, alias))) {
       matched.add(swatch.name);
     }
   });
@@ -210,7 +215,7 @@ export const getProductColors = (product) => {
   (product?.variations || []).forEach((v) => {
     const c = String(v.color || "").toLowerCase();
     COLOR_PALETTE.forEach((swatch) => {
-      if (swatch.aliases.some((alias) => c.includes(alias))) {
+      if (swatch.aliases.some((alias) => hasWordMatch(c, alias))) {
         matched.add(swatch.name);
       }
     });
