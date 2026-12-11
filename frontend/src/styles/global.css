@@ -1252,16 +1252,19 @@ img {
 .admin-sidebar {
   background: #28101A;
   color: #FFFFFF;
-  padding: 28px 18px;
+  padding: 20px 18px;
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
 }
 
 .admin-brand {
   color: var(--gold2);
   align-self: flex-start;
-  margin: 0 0 42px 8px;
+  margin: 0 0 24px 8px;
 }
 
 .admin-label {
@@ -1269,6 +1272,7 @@ img {
   letter-spacing: 2px;
   color: #B49A91;
   padding-left: 12px;
+  margin: 0 0 8px;
 }
 
 .admin-sidebar > button,
@@ -1279,7 +1283,7 @@ img {
   border: 0;
   background: none;
   color: #E3D5CF;
-  padding: 14px 12px;
+  padding: 10px 12px;
   text-align: left;
   font-size: 12px;
 }
@@ -1291,12 +1295,14 @@ img {
 
 .admin-side-bottom {
   margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
 }
 
 .admin-side-bottom a {
-  padding: 14px 12px;
+  padding: 10px 12px;
   color: #D8C6BD;
   font-size: 12px;
 }
@@ -2292,7 +2298,10 @@ img {
   }
 
   .admin-sidebar {
+    position: static;
+    height: auto;
     min-height: auto;
+    overflow-y: visible;
     padding: 12px;
     flex-direction: row;
     align-items: center;

@@ -6,13 +6,14 @@
 
 /* Amardeep logo in the admin sidebar */
 .admin-sidebar .admin-brand {
-  width: 190px;
-  min-height: 92px;
+  width: 100%;
+  max-width: 190px;
+  min-height: 76px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 10px 14px;
-  margin: 0 0 34px 4px;
+  padding: 8px 12px;
+  margin: 0 0 22px 0;
   background: #FAF8F5;
   border-radius: 8px;
   border: 0;
@@ -23,7 +24,7 @@
   display: block;
   width: 100%;
   max-width: 180px;
-  height: 78px;
+  height: 60px;
   object-fit: contain;
 }
 
