@@ -780,14 +780,16 @@ export default function Admin() {
       {/* SIDEBAR */}
 
       <aside className="admin-sidebar">
-        <Link to="/" className="brand admin-brand">
+        <Link
+          to="/admin"
+          className="brand admin-brand"
+          onClick={() => setTab("dashboard")}
+        >
           <img
             src="/amardeep-logo.png"
             alt="Amardeep Dupatta House"
             className="admin-brand-logo"
           />
-
-          <small>ADMIN STUDIO</small>
         </Link>
 
         <p className="admin-label">WORKSPACE</p>

@@ -228,7 +228,6 @@ export default function Home() {
 
             <div className="container hero-slide-grid">
               <div className="hero-slide-content">
-                <span className="hero-pill">✦ {slide.eyebrow}</span>
                 <h1>{slide.title}</h1>
                 <p>{slide.subtitle}</p>
                 <div className="hero-cta-group">
