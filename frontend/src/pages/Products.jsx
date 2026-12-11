@@ -1,3 +1,4 @@
+
 import "./Products.css";
 import React, { useEffect, useMemo, useState } from "react";
 import {
@@ -5,13 +6,13 @@ import {
   useParams,
   useNavigate,
   useLocation,
-  Link
+  Link,
 } from "react-router-dom";
 import {
   SlidersHorizontal,
   ArrowUpDown,
   ChevronDown,
-  X
+  X,
 } from "lucide-react";
 
 import api from "../api";
@@ -27,69 +28,132 @@ import {
   getProductCrafts,
   getProductDisplayPricing,
   getProductFabrics,
-  getProductOccasions
+  getProductOccasions,
 } from "../utils/productHelpers";
 
 const CATEGORIES = [
   "",
   "Bridal Dupatta",
-  "Bandhani",
+  "Bandbandhi",
   "Designer Dupatta",
   "Floral Dupatta",
   "White Embroidery",
   "Red Net Dupatta",
-  "Party Wear"
+  "Party Wear",
 ];
 
 const categorySlugMap = {
   "Bridal Dupatta": "bridal-dupatta",
-  Bandhani: "bandhani",
+  Bandbandhi: "bandbandhi",
   "Designer Dupatta": "designer-dupatta",
   "Floral Dupatta": "floral-dupatta",
   "White Embroidery": "white-embroidery",
   "Red Net Dupatta": "red-net-dupatta",
-  "Party Wear": "party-wear"
+  "Party Wear": "party-wear",
 };
 
 const categoryAliases = {
-  "bridal-dupatta": ["bridal-dupatta", "bridal", "bridal-dupattas", "bridal-collection"],
-  bandhani: ["bandhani", "bandhani-dupatta"],
-  "designer-dupatta": ["designer-dupatta", "designer", "designer-dupattas"],
-  "floral-dupatta": ["floral-dupatta", "floral", "floral-dupattas"],
-  "white-embroidery": ["white-embroidery", "white-embroidered-dupatta", "white-dupatta"],
-  "red-net-dupatta": ["red-net-dupatta", "red-net", "red-dupatta"],
-  "party-wear": ["party-wear", "partywear", "party-dupatta"]
+  "bridal-dupatta": [
+    "bridal-dupatta",
+    "bridal",
+    "bridal-dupattas",
+    "bridal-collection",
+  ],
+  bandbandhi: ["bandbandhi", "bandhani", "bandhani-dupatta"],
+  "designer-dupatta": [
+    "designer-dupatta",
+    "designer",
+    "designer-dupattas",
+  ],
+  "floral-dupatta": [
+    "floral-dupatta",
+    "floral",
+    "floral-dupattas",
+  ],
+  "white-embroidery": [
+    "white-embroidery",
+    "white-embroidered-dupatta",
+    "white-dupatta",
+  ],
+  "red-net-dupatta": [
+    "red-net-dupatta",
+    "red-net",
+    "red-dupatta",
+  ],
+  "party-wear": [
+    "party-wear",
+    "partywear",
+    "party-dupatta",
+  ],
 };
 
 const normalizeSlug = (value = "") =>
   String(value || "")
     .toLowerCase()
     .trim()
+    .replace(/&/g, "and")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
+
+const normalizeFacet = (value = "") =>
+  String(value || "")
+    .toLowerCase()
+    .trim()
+    .replace(/&/g, "and")
+    .replace(/[^a-z0-9]+/g, "");
 
 const normalizeCollection = (value = "") =>
   String(value || "").trim().toLowerCase();
 
 const getCategoryName = (slug = "") => {
   const normalized = normalizeSlug(slug);
+
   const found = Object.entries(categorySlugMap).find(
     ([, value]) => value === normalized
   );
+
   return found ? found[0] : slug;
 };
 
 const matchesCategory = (productCategory, selectedCategory) => {
   if (!selectedCategory) return true;
+
   const productSlug = normalizeSlug(productCategory);
   const selectedSlug = normalizeSlug(selectedCategory);
   const aliases = categoryAliases[selectedSlug] || [selectedSlug];
+
   return aliases.includes(productSlug);
+};
+
+// Match colours regardless of uppercase/lowercase or spaces.
+const matchesSelectedColor = (product, selectedColors) => {
+  if (!selectedColors.length) return true;
+
+  const productColors = getProductColors(product).map(normalizeFacet);
+
+  return selectedColors.some((color) =>
+    productColors.includes(normalizeFacet(color))
+  );
+};
+
+// Convert a colour URL slug into its actual palette name.
+const getColorNameFromSlug = (slug = "") => {
+  const normalized = normalizeSlug(slug);
+
+  const matchingColor = COLOR_PALETTE.find(
+    (color) => normalizeSlug(color.name) === normalized
+  );
+
+  if (matchingColor) return matchingColor.name;
+
+  return decodeURIComponent(slug)
+    .replace(/-/g, " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
 };
 
 export default function Products() {
   const [params] = useSearchParams();
-  const { category: routeCategory } = useParams();
+  const routeParams = useParams();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -99,27 +163,45 @@ export default function Products() {
   const [category, setCategory] = useState("");
   const [sort, setSort] = useState("featured");
 
-  // Multi-facet filter states
   const [selectedPrices, setSelectedPrices] = useState([]);
   const [selectedFabrics, setSelectedFabrics] = useState([]);
   const [selectedCrafts, setSelectedCrafts] = useState([]);
   const [selectedColors, setSelectedColors] = useState([]);
   const [selectedOccasions, setSelectedOccasions] = useState([]);
 
-  // Collapsible sidebar group states
   const [openGroups, setOpenGroups] = useState({
     price: true,
     fabric: true,
     craft: true,
     color: true,
-    occasion: true
+    occasion: true,
   });
 
-  // Mobile bottom sheets
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [mobileSortOpen, setMobileSortOpen] = useState(false);
 
   const search = params.get("search") || "";
+
+  // Support /colors/red, /colors/royal-maroon, etc.
+  const colorRouteSlug = location.pathname.startsWith("/colors/")
+    ? location.pathname.split("/").filter(Boolean).pop() || ""
+    : "";
+
+  const routeColorName = colorRouteSlug
+    ? getColorNameFromSlug(colorRouteSlug)
+    : "";
+
+  // Support both /category/:category and ?category=...
+  const routeCategory =
+    routeParams.category ||
+    (location.pathname.startsWith("/category/")
+      ? location.pathname.split("/").filter(Boolean).pop()
+      : "");
+
+  const urlCategory = routeCategory
+    ? getCategoryName(routeCategory)
+    : params.get("category") || "";
+
   const urlCollection =
     params.get("collection") ||
     (location.pathname === "/new-arrivals"
@@ -130,27 +212,26 @@ export default function Products() {
 
   const selectedCollection = normalizeCollection(urlCollection);
 
-  const urlCategory = routeCategory
-    ? getCategoryName(routeCategory)
-    : params.get("category") || "";
-
-  // Add body class so footer clears fixed mobile filter/sort bar
+  // Mobile sticky bar spacing.
   useEffect(() => {
     document.body.classList.add("has-mobile-plp-bar");
+
     return () => {
       document.body.classList.remove("has-mobile-plp-bar");
     };
   }, []);
 
-  // Sync URL query filters when navigating from Mega-menu or Homepage swatches
+  // Read filters from URL whenever the URL changes.
   useEffect(() => {
     setCategory(urlCategory);
 
     const fabricParam = params.get("fabric");
     setSelectedFabrics(fabricParam ? [fabricParam] : []);
 
-    const colorParam = params.get("color");
-    setSelectedColors(colorParam ? [colorParam] : []);
+    const queryColor = params.get("color");
+    const activeColor = routeColorName || queryColor;
+
+    setSelectedColors(activeColor ? [activeColor] : []);
 
     const occasionParam = params.get("occasion");
     setSelectedOccasions(occasionParam ? [occasionParam] : []);
@@ -160,35 +241,61 @@ export default function Products() {
 
     const priceParam = params.get("price");
     setSelectedPrices(priceParam ? [priceParam] : []);
-  }, [urlCategory, params]);
+  }, [urlCategory, routeColorName, params]);
 
-  // Fetch products from API
+  // Fetch products.
   useEffect(() => {
     let isMounted = true;
-    setLoading(true);
 
-    const query = {};
-    if (search) query.search = search;
-    if (selectedCollection === "new arrivals") query.collection = "New Arrivals";
-    else if (selectedCollection === "best sellers") query.collection = "Best Sellers";
+    const fetchProducts = async () => {
+      setLoading(true);
 
-    api
-      .get("/products", { params: query })
-      .then((res) => {
+      const query = {};
+
+      if (search) query.search = search;
+
+      if (selectedCollection === "new arrivals") {
+        query.collection = "New Arrivals";
+      } else if (selectedCollection === "best sellers") {
+        query.collection = "Best Sellers";
+      }
+
+      try {
+        const response = await api.get("/products", {
+          params: query,
+        });
+
         if (!isMounted) return;
-        const fetched = res.data?.products || [];
+
+        const data = response.data;
+
+        const fetched = Array.isArray(data)
+          ? data
+          : data?.products || data?.data || [];
+
         setProducts(
           fetched.length > 0 || search || selectedCollection
             ? fetched
-            : FALLBACK_PRODUCTS
+            : FALLBACK_PRODUCTS || []
         );
-      })
-      .catch(() => {
-        if (isMounted) setProducts(FALLBACK_PRODUCTS);
-      })
-      .finally(() => {
-        if (isMounted) setLoading(false);
-      });
+      } catch (error) {
+        console.error("Products loading error:", error);
+
+        if (isMounted) {
+          setProducts(
+            search || selectedCollection
+              ? []
+              : FALLBACK_PRODUCTS || []
+          );
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchProducts();
 
     return () => {
       isMounted = false;
@@ -196,22 +303,36 @@ export default function Products() {
   }, [search, selectedCollection]);
 
   const toggleItem = (setter, value) => {
-    setter((prev) =>
-      prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value]
+    setter((previous) =>
+      previous.includes(value)
+        ? previous.filter((item) => item !== value)
+        : [...previous, value]
     );
   };
 
   const toggleGroup = (key) => {
-    setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+    setOpenGroups((previous) => ({
+      ...previous,
+      [key]: !previous[key],
+    }));
   };
 
-  const handleCategoryPillClick = (nextCat) => {
-    setCategory(nextCat);
+  const handleCategoryPillClick = (nextCategory) => {
+    setCategory(nextCategory);
+
     const nextParams = new URLSearchParams(params);
-    if (nextCat) nextParams.set("category", nextCat);
-    else nextParams.delete("category");
-    const qs = nextParams.toString();
-    navigate(qs ? `/products?${qs}` : "/products", { replace: true });
+
+    if (nextCategory) {
+      nextParams.set("category", nextCategory);
+    } else {
+      nextParams.delete("category");
+    }
+
+    const queryString = nextParams.toString();
+
+    navigate(
+      queryString ? `/products?${queryString}` : "/products"
+    );
   };
 
   const clearAllFilters = () => {
@@ -221,58 +342,104 @@ export default function Products() {
     setSelectedCrafts([]);
     setSelectedColors([]);
     setSelectedOccasions([]);
-    if (location.search || routeCategory) {
-      navigate("/products");
-    }
+
+    navigate("/products");
   };
 
+  // Apply all selected filters to products.
   const visibleProducts = useMemo(() => {
     const filtered = products
-      .filter((p) => p.isActive !== false)
-      .filter((p) => {
+      .filter((product) => product.isActive !== false)
+
+      .filter((product) => {
         if (!selectedCollection) return true;
-        return normalizeCollection(p.collection) === selectedCollection;
+
+        return (
+          normalizeCollection(product.collection) ===
+          selectedCollection
+        );
       })
-      .filter((p) => matchesCategory(p.category, category))
-      .filter((p) => {
-        if (selectedPrices.length === 0) return true;
-        const price = getProductDisplayPricing(p).price;
+
+      .filter((product) =>
+        matchesCategory(product.category, category)
+      )
+
+      .filter((product) => {
+        if (!selectedPrices.length) return true;
+
+        const price = getProductDisplayPricing(product).price;
+
         return selectedPrices.some((rangeId) => {
-          const range = PRICE_RANGES.find((r) => r.id === rangeId);
-          return range ? price >= range.min && price <= range.max : true;
+          const range = PRICE_RANGES.find(
+            (item) => item.id === rangeId
+          );
+
+          return range
+            ? price >= range.min && price <= range.max
+            : true;
         });
       })
-      .filter((p) => {
-        if (selectedFabrics.length === 0) return true;
-        const pFabrics = getProductFabrics(p);
-        return selectedFabrics.some((f) => pFabrics.includes(f));
+
+      .filter((product) => {
+        if (!selectedFabrics.length) return true;
+
+        const productFabrics = getProductFabrics(product).map(
+          normalizeFacet
+        );
+
+        return selectedFabrics.some((fabric) =>
+          productFabrics.includes(normalizeFacet(fabric))
+        );
       })
-      .filter((p) => {
-        if (selectedCrafts.length === 0) return true;
-        const pCrafts = getProductCrafts(p);
-        return selectedCrafts.some((c) => pCrafts.includes(c));
+
+      .filter((product) => {
+        if (!selectedCrafts.length) return true;
+
+        const productCrafts = getProductCrafts(product).map(
+          normalizeFacet
+        );
+
+        return selectedCrafts.some((craft) =>
+          productCrafts.includes(normalizeFacet(craft))
+        );
       })
-      .filter((p) => {
-        if (selectedColors.length === 0) return true;
-        const pColors = getProductColors(p);
-        return selectedColors.some((col) => pColors.includes(col));
-      })
-      .filter((p) => {
-        if (selectedOccasions.length === 0) return true;
-        const pOcc = getProductOccasions(p);
-        return selectedOccasions.some((occ) => pOcc.includes(occ));
+
+      .filter((product) =>
+        matchesSelectedColor(product, selectedColors)
+      )
+
+      .filter((product) => {
+        if (!selectedOccasions.length) return true;
+
+        const productOccasions = getProductOccasions(product).map(
+          normalizeFacet
+        );
+
+        return selectedOccasions.some((occasion) =>
+          productOccasions.includes(normalizeFacet(occasion))
+        );
       });
 
     return [...filtered].sort((a, b) => {
       const priceA = getProductDisplayPricing(a).price;
       const priceB = getProductDisplayPricing(b).price;
+
       if (sort === "low") return priceA - priceB;
       if (sort === "high") return priceB - priceA;
+
       if (sort === "featured") {
-        const featDiff = (b.featured ? 1 : 0) - (a.featured ? 1 : 0);
-        if (featDiff !== 0) return featDiff;
+        const featuredDifference =
+          (b.featured ? 1 : 0) - (a.featured ? 1 : 0);
+
+        if (featuredDifference !== 0) {
+          return featuredDifference;
+        }
       }
-      return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+
+      return (
+        new Date(b.createdAt || 0) -
+        new Date(a.createdAt || 0)
+      );
     });
   }, [
     products,
@@ -283,7 +450,7 @@ export default function Products() {
     selectedCrafts,
     selectedColors,
     selectedOccasions,
-    sort
+    sort,
   ]);
 
   const activeFilterCount =
@@ -300,26 +467,29 @@ export default function Products() {
     ? "New Arrivals"
     : selectedCollection === "best sellers"
     ? "Best Sellers"
+    : selectedColors.length === 1
+    ? `${selectedColors[0]} Dupattas`
     : selectedFabrics.length === 1
     ? `${selectedFabrics[0]} Dupattas`
     : selectedOccasions.length === 1
     ? `${selectedOccasions[0]} Collection`
-    : selectedColors.length === 1
-    ? `${selectedColors[0]} Dupattas`
     : category || "All Dupatta Collections";
 
   const renderFilterSections = () => (
     <>
-      {/* Price Range */}
+      {/* PRICE RANGE */}
       <div className="filter-group">
         <button
           type="button"
-          className={`filter-group-trigger ${openGroups.price ? "open" : ""}`}
+          className={`filter-group-trigger ${
+            openGroups.price ? "open" : ""
+          }`}
           onClick={() => toggleGroup("price")}
         >
           <span>Price Range (₹)</span>
           <ChevronDown size={16} />
         </button>
+
         {openGroups.price && (
           <div className="filter-options">
             {PRICE_RANGES.map((range) => (
@@ -327,7 +497,9 @@ export default function Products() {
                 <input
                   type="checkbox"
                   checked={selectedPrices.includes(range.id)}
-                  onChange={() => toggleItem(setSelectedPrices, range.id)}
+                  onChange={() =>
+                    toggleItem(setSelectedPrices, range.id)
+                  }
                 />
                 <span>{range.label}</span>
               </label>
@@ -336,16 +508,19 @@ export default function Products() {
         )}
       </div>
 
-      {/* Fabric */}
+      {/* FABRIC */}
       <div className="filter-group">
         <button
           type="button"
-          className={`filter-group-trigger ${openGroups.fabric ? "open" : ""}`}
+          className={`filter-group-trigger ${
+            openGroups.fabric ? "open" : ""
+          }`}
           onClick={() => toggleGroup("fabric")}
         >
           <span>Fabric</span>
           <ChevronDown size={16} />
         </button>
+
         {openGroups.fabric && (
           <div className="filter-options">
             {FABRICS.map((fabric) => (
@@ -353,7 +528,9 @@ export default function Products() {
                 <input
                   type="checkbox"
                   checked={selectedFabrics.includes(fabric)}
-                  onChange={() => toggleItem(setSelectedFabrics, fabric)}
+                  onChange={() =>
+                    toggleItem(setSelectedFabrics, fabric)
+                  }
                 />
                 <span>{fabric}</span>
               </label>
@@ -362,16 +539,19 @@ export default function Products() {
         )}
       </div>
 
-      {/* Work / Craft */}
+      {/* CRAFT */}
       <div className="filter-group">
         <button
           type="button"
-          className={`filter-group-trigger ${openGroups.craft ? "open" : ""}`}
+          className={`filter-group-trigger ${
+            openGroups.craft ? "open" : ""
+          }`}
           onClick={() => toggleGroup("craft")}
         >
           <span>Work / Craft</span>
           <ChevronDown size={16} />
         </button>
+
         {openGroups.craft && (
           <div className="filter-options">
             {CRAFTS.map((craft) => (
@@ -379,7 +559,9 @@ export default function Products() {
                 <input
                   type="checkbox"
                   checked={selectedCrafts.includes(craft)}
-                  onChange={() => toggleItem(setSelectedCrafts, craft)}
+                  onChange={() =>
+                    toggleItem(setSelectedCrafts, craft)
+                  }
                 />
                 <span>{craft}</span>
               </label>
@@ -388,34 +570,44 @@ export default function Products() {
         )}
       </div>
 
-      {/* Color */}
+      {/* COLOUR */}
       <div className="filter-group">
         <button
           type="button"
-          className={`filter-group-trigger ${openGroups.color ? "open" : ""}`}
+          className={`filter-group-trigger ${
+            openGroups.color ? "open" : ""
+          }`}
           onClick={() => toggleGroup("color")}
         >
           <span>Colour</span>
           <ChevronDown size={16} />
         </button>
+
         {openGroups.color && (
           <div className="filter-options">
             {COLOR_PALETTE.map((swatch) => (
-              <label key={swatch.name} className="filter-checkbox">
+              <label
+                key={swatch.name}
+                className="filter-checkbox"
+              >
                 <input
                   type="checkbox"
                   checked={selectedColors.includes(swatch.name)}
-                  onChange={() => toggleItem(setSelectedColors, swatch.name)}
+                  onChange={() =>
+                    toggleItem(setSelectedColors, swatch.name)
+                  }
                 />
+
                 <span
                   className="filter-color-dot"
                   style={{
                     background: swatch.hex,
                     border: swatch.border
                       ? `1px solid ${swatch.border}`
-                      : "1px solid rgba(0,0,0,0.12)"
+                      : "1px solid rgba(0,0,0,0.12)",
                   }}
                 />
+
                 <span>{swatch.name}</span>
               </label>
             ))}
@@ -423,26 +615,34 @@ export default function Products() {
         )}
       </div>
 
-      {/* Occasion */}
+      {/* OCCASION */}
       <div className="filter-group">
         <button
           type="button"
-          className={`filter-group-trigger ${openGroups.occasion ? "open" : ""}`}
+          className={`filter-group-trigger ${
+            openGroups.occasion ? "open" : ""
+          }`}
           onClick={() => toggleGroup("occasion")}
         >
           <span>Occasion</span>
           <ChevronDown size={16} />
         </button>
+
         {openGroups.occasion && (
           <div className="filter-options">
-            {OCCASIONS.map((occ) => (
-              <label key={occ} className="filter-checkbox">
+            {OCCASIONS.map((occasion) => (
+              <label
+                key={occasion}
+                className="filter-checkbox"
+              >
                 <input
                   type="checkbox"
-                  checked={selectedOccasions.includes(occ)}
-                  onChange={() => toggleItem(setSelectedOccasions, occ)}
+                  checked={selectedOccasions.includes(occasion)}
+                  onChange={() =>
+                    toggleItem(setSelectedOccasions, occasion)
+                  }
                 />
-                <span>{occ}</span>
+                <span>{occasion}</span>
               </label>
             ))}
           </div>
@@ -453,13 +653,21 @@ export default function Products() {
 
   return (
     <main>
-      {/* COLLECTION HEADER BANNER */}
+      {/* COLLECTION HEADER */}
       <section className="plp-header-band">
         <div className="container">
           <div className="plp-breadcrumb">
             <Link to="/">Home</Link>
             <span>/</span>
-            <span>Collections</span>
+            <Link to="/collections">Collections</Link>
+
+            {selectedColors.length > 0 && (
+              <>
+                <span>/</span>
+                <span>{selectedColors[0]}</span>
+              </>
+            )}
+
             {category && (
               <>
                 <span>/</span>
@@ -467,40 +675,51 @@ export default function Products() {
               </>
             )}
           </div>
+
           <h1>{pageTitle}</h1>
+
           <p>
-            Handpicked Indian dupattas crafted in fine silks, Banarasi zari,
-            Bandhani, organza, and festive weaves. Free Pan-India shipping above ₹999.
+            Handpicked Indian dupattas crafted in fine silks,
+            Banarasi zari, Bandbandhi, organza, and festive weaves.
+            Free Pan-India shipping above ₹999.
           </p>
         </div>
       </section>
 
       <div className="container plp-shell">
-        {/* CATEGORY QUICK PILLS */}
+        {/* CATEGORY PILLS */}
         <div className="plp-category-pills">
-          {CATEGORIES.map((c) => {
-            const active = normalizeSlug(category) === normalizeSlug(c);
+          {CATEGORIES.map((item) => {
+            const active =
+              normalizeSlug(category) === normalizeSlug(item);
+
             return (
               <button
                 type="button"
-                key={c || "all"}
-                className={`plp-cat-pill ${active ? "active" : ""}`}
-                onClick={() => handleCategoryPillClick(c)}
+                key={item || "all"}
+                className={`plp-cat-pill ${
+                  active ? "active" : ""
+                }`}
+                onClick={() => handleCategoryPillClick(item)}
               >
-                {c || "All Categories"}
+                {item || "All Categories"}
               </button>
             );
           })}
         </div>
 
         <div className="plp-layout">
-          {/* LEFT COLLAPSIBLE FILTER SIDEBAR */}
-          <aside className="plp-sidebar" aria-label="Filter Products">
+          {/* FILTER SIDEBAR */}
+          <aside
+            className="plp-sidebar"
+            aria-label="Filter Products"
+          >
             <div className="plp-sidebar-head">
               <h2>
                 <SlidersHorizontal size={17} />
                 Filters
               </h2>
+
               {activeFilterCount > 0 && (
                 <button
                   type="button"
@@ -515,7 +734,7 @@ export default function Products() {
             {renderFilterSections()}
           </aside>
 
-          {/* MAIN CATALOG */}
+          {/* PRODUCT CATALOG */}
           <div>
             <div className="plp-toolbar">
               <p className="plp-count">
@@ -524,11 +743,16 @@ export default function Products() {
               </p>
 
               <div className="plp-sort-wrap">
-                <label htmlFor="plp-sort-select">Sort by:</label>
+                <label htmlFor="plp-sort-select">
+                  Sort by:
+                </label>
+
                 <select
                   id="plp-sort-select"
                   value={sort}
-                  onChange={(e) => setSort(e.target.value)}
+                  onChange={(event) =>
+                    setSort(event.target.value)
+                  }
                 >
                   <option value="featured">Featured</option>
                   <option value="low">Price: Low to High</option>
@@ -545,82 +769,118 @@ export default function Products() {
                   <button
                     type="button"
                     className="filter-chip"
-                    onClick={() => setCategory("")}
+                    onClick={() => {
+                      setCategory("");
+                      const nextParams = new URLSearchParams(params);
+                      nextParams.delete("category");
+                      navigate(
+                        nextParams.toString()
+                          ? `/products?${nextParams}`
+                          : "/products"
+                      );
+                    }}
                   >
                     Category: {category} <X size={13} />
                   </button>
                 )}
+
                 {selectedPrices.map((id) => {
-                  const lbl = PRICE_RANGES.find((r) => r.id === id)?.label || id;
+                  const label =
+                    PRICE_RANGES.find((range) => range.id === id)
+                      ?.label || id;
+
                   return (
                     <button
                       type="button"
                       key={id}
                       className="filter-chip"
-                      onClick={() => toggleItem(setSelectedPrices, id)}
+                      onClick={() =>
+                        toggleItem(setSelectedPrices, id)
+                      }
                     >
-                      {lbl} <X size={13} />
+                      {label} <X size={13} />
                     </button>
                   );
                 })}
-                {selectedFabrics.map((f) => (
+
+                {selectedFabrics.map((fabric) => (
                   <button
                     type="button"
-                    key={f}
+                    key={fabric}
                     className="filter-chip"
-                    onClick={() => toggleItem(setSelectedFabrics, f)}
+                    onClick={() =>
+                      toggleItem(setSelectedFabrics, fabric)
+                    }
                   >
-                    Fabric: {f} <X size={13} />
+                    Fabric: {fabric} <X size={13} />
                   </button>
                 ))}
-                {selectedCrafts.map((c) => (
+
+                {selectedCrafts.map((craft) => (
                   <button
                     type="button"
-                    key={c}
+                    key={craft}
                     className="filter-chip"
-                    onClick={() => toggleItem(setSelectedCrafts, c)}
+                    onClick={() =>
+                      toggleItem(setSelectedCrafts, craft)
+                    }
                   >
-                    Craft: {c} <X size={13} />
+                    Craft: {craft} <X size={13} />
                   </button>
                 ))}
-                {selectedColors.map((col) => (
+
+                {selectedColors.map((color) => (
                   <button
                     type="button"
-                    key={col}
+                    key={color}
                     className="filter-chip"
-                    onClick={() => toggleItem(setSelectedColors, col)}
+                    onClick={() =>
+                      toggleItem(setSelectedColors, color)
+                    }
                   >
-                    Colour: {col} <X size={13} />
+                    Colour: {color} <X size={13} />
                   </button>
                 ))}
-                {selectedOccasions.map((occ) => (
+
+                {selectedOccasions.map((occasion) => (
                   <button
                     type="button"
-                    key={occ}
+                    key={occasion}
                     className="filter-chip"
-                    onClick={() => toggleItem(setSelectedOccasions, occ)}
+                    onClick={() =>
+                      toggleItem(setSelectedOccasions, occasion)
+                    }
                   >
-                    Occasion: {occ} <X size={13} />
+                    Occasion: {occasion} <X size={13} />
                   </button>
                 ))}
               </div>
             )}
 
+            {/* PRODUCTS */}
             {loading ? (
-              <p className="notice">Loading our dupatta collection...</p>
+              <p className="notice">
+                Loading our dupatta collection...
+              </p>
             ) : visibleProducts.length > 0 ? (
               <div className="plp-grid">
                 {visibleProducts.map((product) => (
-                  <ProductCard key={product._id} product={product} />
+                  <ProductCard
+                    key={product._id || product.slug || product.name}
+                    product={product}
+                  />
                 ))}
               </div>
             ) : (
               <div className="empty-state">
                 <h2>No matching dupattas found</h2>
+
                 <p>
-                  Try clearing one or more filters to explore our full range of
-                  Banarasi, Bandhani, and Bridal dupattas.
+                  We could not find products matching this colour
+                  or your selected filters. Try another colour or
+                  clear the filters to explore our full collection.
                 </p>
+
                 <button
                   type="button"
                   className="btn btn-dark"
@@ -634,7 +894,7 @@ export default function Products() {
         </div>
       </div>
 
-      {/* MOBILE STICKY BOTTOM FILTER / SORT BAR */}
+      {/* MOBILE STICKY FILTER / SORT BAR */}
       <div className="mobile-plp-sticky-bar">
         <button
           type="button"
@@ -642,8 +902,12 @@ export default function Products() {
           onClick={() => setMobileFilterOpen(true)}
         >
           <SlidersHorizontal size={16} />
-          Filter {activeFilterCount > 0 ? `(${activeFilterCount})` : ""}
+          Filter{" "}
+          {activeFilterCount > 0
+            ? `(${activeFilterCount})`
+            : ""}
         </button>
+
         <button
           type="button"
           className="mobile-plp-sticky-btn"
@@ -662,10 +926,11 @@ export default function Products() {
         >
           <div
             className="mobile-filter-sheet"
-            onClick={(e) => e.stopPropagation()}
+            onClick={(event) => event.stopPropagation()}
           >
             <div className="mobile-filter-sheet-head">
               <h3>Filter Dupattas</h3>
+
               <button
                 type="button"
                 className="header-icon-btn"
@@ -674,9 +939,11 @@ export default function Products() {
                 <X size={18} />
               </button>
             </div>
+
             <div className="mobile-filter-sheet-body">
               {renderFilterSections()}
             </div>
+
             <div className="mobile-filter-sheet-foot">
               <button
                 type="button"
@@ -688,6 +955,7 @@ export default function Products() {
               >
                 Clear All
               </button>
+
               <button
                 type="button"
                 className="btn btn-dark"
@@ -708,10 +976,11 @@ export default function Products() {
         >
           <div
             className="mobile-filter-sheet"
-            onClick={(e) => e.stopPropagation()}
+            onClick={(event) => event.stopPropagation()}
           >
             <div className="mobile-filter-sheet-head">
               <h3>Sort By</h3>
+
               <button
                 type="button"
                 className="header-icon-btn"
@@ -720,27 +989,32 @@ export default function Products() {
                 <X size={18} />
               </button>
             </div>
+
             <div className="mobile-filter-sheet-body">
               {[
                 ["featured", "Featured"],
                 ["low", "Price: Low to High"],
                 ["high", "Price: High to Low"],
-                ["newest", "Newest"]
-              ].map(([val, label]) => (
+                ["newest", "Newest"],
+              ].map(([value, label]) => (
                 <label
-                  key={val}
+                  key={value}
                   className="filter-checkbox"
-                  style={{ padding: "12px 0", borderBottom: "1px solid var(--line)" }}
+                  style={{
+                    padding: "12px 0",
+                    borderBottom: "1px solid var(--line)",
+                  }}
                 >
                   <input
                     type="radio"
                     name="mobile-sort"
-                    checked={sort === val}
+                    checked={sort === value}
                     onChange={() => {
-                      setSort(val);
+                      setSort(value);
                       setMobileSortOpen(false);
                     }}
                   />
+
                   <span>{label}</span>
                 </label>
               ))}
