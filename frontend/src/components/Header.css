@@ -113,6 +113,12 @@
   color: var(--charcoal);
 }
 
+.search-input-box input::-webkit-search-cancel-button,
+.search-input-box input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 .search-clear-btn {
   border: 0;
   background: transparent;
