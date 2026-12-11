@@ -145,16 +145,39 @@ router.get("/", protect, adminOnly, async (req, res) => {
   }
 });
 
+const pickCouponPayload = (body = {}) => {
+  const payload = {};
+  if (body.code !== undefined) {
+    payload.code = String(body.code || "").trim().toUpperCase();
+  }
+  if (body.discountType !== undefined) payload.discountType = body.discountType;
+  if (body.discountValue !== undefined) payload.discountValue = Number(body.discountValue);
+  if (body.minimumOrder !== undefined) payload.minimumOrder = Number(body.minimumOrder || 0);
+  if (body.maximumDiscount !== undefined) {
+    payload.maximumDiscount =
+      body.maximumDiscount === null || body.maximumDiscount === ""
+        ? null
+        : Number(body.maximumDiscount);
+  }
+  if (body.startDate !== undefined) payload.startDate = body.startDate || null;
+  if (body.expiryDate !== undefined) payload.expiryDate = body.expiryDate || null;
+  if (body.usageLimit !== undefined) {
+    payload.usageLimit =
+      body.usageLimit === null || body.usageLimit === ""
+        ? null
+        : Number(body.usageLimit);
+  }
+  if (body.isActive !== undefined) payload.isActive = Boolean(body.isActive);
+  return payload;
+};
+
 // ======================================
 // ADMIN: CREATE COUPON
 // POST /api/coupons
 // ======================================
 router.post("/", protect, adminOnly, async (req, res) => {
   try {
-    const payload = {
-      ...req.body,
-      code: String(req.body.code || "").trim().toUpperCase()
-    };
+    const payload = pickCouponPayload(req.body);
 
     const coupon = await Coupon.create(payload);
 
@@ -186,10 +209,7 @@ router.put("/:id", protect, adminOnly, async (req, res) => {
       });
     }
 
-    const payload = {
-      ...req.body,
-      code: String(req.body.code || "").trim().toUpperCase()
-    };
+    const payload = pickCouponPayload(req.body);
 
     const coupon = await Coupon.findByIdAndUpdate(
       req.params.id,

@@ -78,11 +78,28 @@ const productSchema = new mongoose.Schema(
       trim: true
     },
 
-    // ONLY TWO COLLECTIONS
+    // COLLECTIONS
     collection: {
       type: String,
-      enum: ["New Arrivals", "Best Sellers"],
       default: "New Arrivals",
+      trim: true
+    },
+
+    fabric: {
+      type: String,
+      default: "",
+      trim: true
+    },
+
+    craft: {
+      type: String,
+      default: "",
+      trim: true
+    },
+
+    occasion: {
+      type: String,
+      default: "",
       trim: true
     },
 

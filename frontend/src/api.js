@@ -18,8 +18,6 @@ api.interceptors.request.use(
       config.headers.Authorization = `Bearer ${token}`;
     }
 
-    // FormData upload ke liye Content-Type manually set mat karo.
-    // Browser automatically multipart boundary set karega.
     if (config.data instanceof FormData) {
       delete config.headers["Content-Type"];
     }
@@ -29,7 +27,46 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+// Handle expired/invalid tokens cleanly on protected admin/account calls
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      const url = String(error.config?.url || "");
+      const isAuthEndpoint =
+        url.includes("/auth/login") ||
+        url.includes("/auth/register") ||
+        url.includes("/auth/change-password");
+
+      if (!isAuthEndpoint) {
+        localStorage.removeItem("amardeep_token");
+        localStorage.removeItem("amardeep_user");
+
+        if (
+          typeof window !== "undefined" &&
+          window.location.pathname.startsWith("/admin") &&
+          window.location.pathname !== "/admin/login"
+        ) {
+          window.location.replace("/admin/login");
+        }
+      }
+    }
+
+    return Promise.reject(error);
+  }
+);
+
 export default api;
+
+export const uploadImage = async (file, folder = "products") => {
+  const data = new FormData();
+  data.append("image", file);
+  const response = await api.post(`/upload?folder=${encodeURIComponent(folder)}`, data);
+  if (!response.data?.url) {
+    throw new Error("Server did not return an image URL.");
+  }
+  return response.data.url;
+};
 
 // Product image helper
 export const imageUrl = (value) => {
@@ -38,7 +75,11 @@ export const imageUrl = (value) => {
   if (!value) return fallback;
 
   // Keep local public assets local
-  if (value.startsWith("/images/") || value.startsWith("/amardeep-logo")) {
+  if (
+    value.startsWith("/images/") ||
+    value.startsWith("/amardeep-logo") ||
+    value.startsWith("/favicon")
+  ) {
     return value;
   }
 

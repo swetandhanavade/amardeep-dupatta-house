@@ -14,7 +14,8 @@ import {
 
 import api, { imageUrl } from "../api";
 import { useStore } from "../context/StoreContext";
-import { FREE_SHIPPING_THRESHOLD, formatINR } from "../utils/productHelpers";
+import { useSiteConfig } from "../context/SiteConfigContext";
+import { formatINR } from "../utils/productHelpers";
 
 export default function Cart() {
   const {
@@ -24,6 +25,7 @@ export default function Cart() {
     removeFromCart,
     user
   } = useStore();
+  const { businessInfo } = useSiteConfig();
 
   const navigate = useNavigate();
 
@@ -33,12 +35,13 @@ export default function Cart() {
   const [couponMessage, setCouponMessage] = useState("");
   const [couponError, setCouponError] = useState("");
 
+  const shippingThreshold = Number(businessInfo.freeShippingThreshold ?? 999);
   const subtotal = Number(cartTotal) || 0;
   const discount = Number(appliedCoupon?.discountAmount) || 0;
   const finalTotal = Math.max(0, subtotal - discount);
-  const progress = Math.min(100, Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100));
-  const remaining = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
-  const freeShippingUnlocked = subtotal >= FREE_SHIPPING_THRESHOLD;
+  const progress = Math.min(100, Math.round((subtotal / shippingThreshold) * 100));
+  const remaining = Math.max(0, shippingThreshold - subtotal);
+  const freeShippingUnlocked = subtotal >= shippingThreshold;
 
   const getCartItemId = (product) =>
     product.cartItemId || `${product._id}_default`;

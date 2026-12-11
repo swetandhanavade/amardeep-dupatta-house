@@ -137,14 +137,9 @@ export default function AdminLogin() {
             </div>
 
             <div className="login-options">
-              <label className="remember-label">
-                <input type="checkbox" />
-                Remember me
-              </label>
-
-              <Link to="/admin/forgot-password">
-                Forgot password?
-              </Link>
+              <span style={{ fontSize: 12, color: "#74665f" }}>
+                JWT encrypted admin session (7 days)
+              </span>
             </div>
 
             {error && (

@@ -15,6 +15,7 @@ import {
 
 import api, { imageUrl } from "../api";
 import { useStore } from "../context/StoreContext";
+import { useSiteConfig } from "../context/SiteConfigContext";
 import {
   COLOR_PALETTE,
   FALLBACK_PRODUCTS,
@@ -23,10 +24,10 @@ import {
   getProductFabrics,
 } from "../utils/productHelpers";
 
-// FABRIC MENU
-const FABRIC_MENU_ITEMS = [
+// FALLBACK CATEGORY MENU
+const FALLBACK_CATEGORY_ITEMS = [
   "Bridal Dupatta",
-  "Bandbandhi",
+  "Bandhani",
   "Designer Dupatta",
   "Floral Dupatta",
   "White Embroidery",
@@ -45,6 +46,13 @@ const slugify = (value = "") =>
 
 export default function Header() {
   const { cartCount, wishlist, user, openCart } = useStore();
+  const {
+    theme,
+    businessInfo,
+    navigation,
+    homepageSections,
+    categories
+  } = useSiteConfig();
   const navigate = useNavigate();
 
   const [scrolled, setScrolled] = useState(false);
@@ -219,6 +227,65 @@ export default function Header() {
   const getProductUrl = (product) =>
     `/product/${product.slug || product._id}`;
 
+  const announcementSec = homepageSections.find(
+    (s) => s.type === "announcement_bar"
+  );
+  const headerSec = homepageSections.find((s) => s.type === "header");
+
+  const showAnnouncement =
+    announcementSec
+      ? announcementSec.visible !== false
+      : navigation.announcementBar?.enabled !== false;
+
+  const announcementText =
+    announcementSec?.settings?.text ||
+    navigation.announcementBar?.text ||
+    "✦ Free Shipping Across India on Orders Above ₹999 | Cash on Delivery Available ✦";
+
+  const announcementLink =
+    announcementSec?.settings?.link ||
+    navigation.announcementBar?.link ||
+    "";
+
+  const announcementStyle = {
+    ...(announcementSec?.backgroundColor
+      ? { backgroundColor: announcementSec.backgroundColor }
+      : navigation.announcementBar?.backgroundColor
+      ? { backgroundColor: navigation.announcementBar.backgroundColor }
+      : {}),
+    ...(announcementSec?.textColor
+      ? { color: announcementSec.textColor }
+      : navigation.announcementBar?.textColor
+      ? { color: navigation.announcementBar.textColor }
+      : {}),
+  };
+
+  const showHeader = headerSec ? headerSec.visible !== false : true;
+  const headerSettings = headerSec?.settings || {};
+
+  const headerCategoryItems = useMemo(() => {
+    if (categories && categories.length > 0) {
+      return categories
+        .filter((c) => c.showInHeader !== false)
+        .map((c) => ({ name: c.name, slug: c.slug }));
+    }
+    return FALLBACK_CATEGORY_ITEMS.map((name) => ({
+      name,
+      slug: slugify(name),
+    }));
+  }, [categories]);
+
+  const headerLinks = useMemo(() => {
+    const links = Array.isArray(navigation.headerLinks)
+      ? navigation.headerLinks
+      : [];
+    return links.filter((l) => l.visible !== false);
+  }, [navigation.headerLinks]);
+
+  const whatsappUrl = `https://wa.me/${String(
+    businessInfo.whatsappNumber || "918696386967"
+  ).replace(/\D/g, "")}`;
+
   // Search input component.
   const renderSearchInput = () => (
     <div className="predictive-search-wrap">
@@ -310,16 +377,30 @@ export default function Header() {
   return (
     <>
       {/* ANNOUNCEMENT BAR */}
-      <div className="announcement-bar">
-        <span>✦</span>
-        Free Shipping Across India on Orders Above ₹999
-        &nbsp;|&nbsp; Cash on Delivery Available
-        <span>✦</span>
-      </div>
+      {showAnnouncement && (
+        <div className="announcement-bar" style={announcementStyle}>
+          {announcementLink ? (
+            <Link to={announcementLink} style={{ color: "inherit" }}>
+              {announcementText}
+            </Link>
+          ) : (
+            announcementText
+          )}
+        </div>
+      )}
 
+      {showHeader && (
       <header
         ref={headerRef}
         className={`site-header ${scrolled ? "scrolled" : ""}`}
+        style={{
+          ...(headerSec?.backgroundColor
+            ? { backgroundColor: headerSec.backgroundColor }
+            : {}),
+          ...(headerSec?.textColor
+            ? { color: headerSec.textColor }
+            : {}),
+        }}
       >
         {/* HEADER MAIN */}
         <div className="container header-main">
@@ -334,53 +415,59 @@ export default function Header() {
               <Menu size={20} />
             </button>
 
-            <div className="header-desktop-search">
-              {renderSearchInput()}
-            </div>
+            {headerSettings.showSearch !== false && (
+              <div className="header-desktop-search">
+                {renderSearchInput()}
+              </div>
+            )}
           </div>
 
           {/* CENTER: LOGO */}
           <Link
             to="/"
             className="brand-logo-link"
-            aria-label="Amardeep Dupatta House Home"
+            aria-label={`${businessInfo.brandName || "Amardeep Dupatta House"} Home`}
             onClick={closeAll}
           >
             <img
-              src="/amardeep-logo.png"
-              alt="Amardeep Dupatta House"
+              src={imageUrl(theme.logoUrl || "/amardeep-logo.png")}
+              alt={businessInfo.brandName || "Amardeep Dupatta House"}
             />
           </Link>
 
           {/* RIGHT: HEADER ICONS */}
           <div className="header-right">
-            <button
-              type="button"
-              className="header-icon-btn mobile-search-toggle"
-              onClick={() => setMobileSearchOpen((v) => !v)}
-              aria-label="Toggle search"
-            >
-              {mobileSearchOpen ? (
-                <X size={20} />
-              ) : (
-                <Search size={20} />
-              )}
-            </button>
+            {headerSettings.showSearch !== false && (
+              <button
+                type="button"
+                className="header-icon-btn mobile-search-toggle"
+                onClick={() => setMobileSearchOpen((v) => !v)}
+                aria-label="Toggle search"
+              >
+                {mobileSearchOpen ? (
+                  <X size={20} />
+                ) : (
+                  <Search size={20} />
+                )}
+              </button>
+            )}
 
-            <Link
-              to="/wishlist"
-              className="header-icon-btn"
-              aria-label={`Wishlist (${wishlist.length})`}
-              onClick={closeAll}
-            >
-              <Heart size={20} />
+            {headerSettings.showWishlist !== false && (
+              <Link
+                to="/wishlist"
+                className="header-icon-btn"
+                aria-label={`Wishlist (${wishlist.length})`}
+                onClick={closeAll}
+              >
+                <Heart size={20} />
 
-              {wishlist.length > 0 && (
-                <span className="header-badge">
-                  {wishlist.length}
-                </span>
-              )}
-            </Link>
+                {wishlist.length > 0 && (
+                  <span className="header-badge">
+                    {wishlist.length}
+                  </span>
+                )}
+              </Link>
+            )}
 
             <Link
               to="/account"
@@ -391,29 +478,33 @@ export default function Header() {
               <UserRound size={20} />
             </Link>
 
-            <button
-              type="button"
-              className="header-icon-btn"
-              onClick={openCart}
-              aria-label={`Shopping bag (${cartCount} items)`}
-            >
-              <ShoppingBag size={20} />
+            {headerSettings.showBag !== false && (
+              <button
+                type="button"
+                className="header-icon-btn"
+                onClick={openCart}
+                aria-label={`Shopping bag (${cartCount} items)`}
+              >
+                <ShoppingBag size={20} />
 
-              {cartCount > 0 && (
-                <span className="header-badge">{cartCount}</span>
-              )}
-            </button>
+                {cartCount > 0 && (
+                  <span className="header-badge">{cartCount}</span>
+                )}
+              </button>
+            )}
           </div>
         </div>
 
         {/* MOBILE SEARCH */}
-        <div
-          className={`mobile-search-bar ${
-            mobileSearchOpen ? "open" : ""
-          }`}
-        >
-          {renderSearchInput()}
-        </div>
+        {headerSettings.showSearch !== false && (
+          <div
+            className={`mobile-search-bar ${
+              mobileSearchOpen ? "open" : ""
+            }`}
+          >
+            {renderSearchInput()}
+          </div>
+        )}
 
         {/* DESKTOP NAVIGATION */}
         <nav
@@ -422,119 +513,92 @@ export default function Header() {
           onMouseLeave={handleMenuLeave}
         >
           <div className="container desktop-nav-inner">
-            {/* FABRIC MENU */}
-            <div
-              className="nav-item-wrapper"
-              onMouseEnter={() => handleMenuEnter("fabric")}
-            >
-              <button
-                type="button"
-                className={`nav-item-btn ${
-                  activeMenu === "fabric" ? "open" : ""
-                }`}
-                onClick={() =>
-                  setActiveMenu(
-                    activeMenu === "fabric" ? null : "fabric"
-                  )
-                }
-              >
-                Shop by Fabric
-                <ChevronDown size={14} />
-              </button>
-            </div>
-
-            {/* OCCASION MENU */}
-            <div
-              className="nav-item-wrapper"
-              onMouseEnter={() => handleMenuEnter("occasion")}
-            >
-              <button
-                type="button"
-                className={`nav-item-btn ${
-                  activeMenu === "occasion" ? "open" : ""
-                }`}
-                onClick={() =>
-                  setActiveMenu(
-                    activeMenu === "occasion" ? null : "occasion"
-                  )
-                }
-              >
-                Shop by Occasion
-                <ChevronDown size={14} />
-              </button>
-            </div>
-
-            {/* COLOR MENU */}
-            <div
-              className="nav-item-wrapper"
-              onMouseEnter={() => handleMenuEnter("color")}
-            >
-              <button
-                type="button"
-                className={`nav-item-btn ${
-                  activeMenu === "color" ? "open" : ""
-                }`}
-                onClick={() =>
-                  setActiveMenu(
-                    activeMenu === "color" ? null : "color"
-                  )
-                }
-              >
-                Shop by Color
-                <ChevronDown size={14} />
-              </button>
-            </div>
-
-            {/* NEW ARRIVALS */}
-            <NavLink
-              to="/new-arrivals"
-              className="nav-item-link"
-              onMouseEnter={() => setActiveMenu(null)}
-              onClick={closeAll}
-            >
-              <Sparkles size={13} />
-              New Arrivals
-            </NavLink>
-
-            {/* BEST SELLERS */}
-            <NavLink
-              to="/best-sellers"
-              className="nav-item-link"
-              onMouseEnter={() => setActiveMenu(null)}
-              onClick={closeAll}
-            >
-              Best Sellers
-            </NavLink>
-
-            {/* ALL DUPATTAS */}
-            <NavLink
-              to="/collections"
-              className="nav-item-link"
-              onMouseEnter={() => setActiveMenu(null)}
-              onClick={closeAll}
-            >
-              All Dupattas
-            </NavLink>
-
-            {/* ABOUT */}
-            <NavLink
-              to="/about"
-              className="nav-item-link"
-              onMouseEnter={() => setActiveMenu(null)}
-              onClick={closeAll}
-            >
-              About
-            </NavLink>
-
-            {/* CONTACT */}
-            <NavLink
-              to="/contact"
-              className="nav-item-link"
-              onMouseEnter={() => setActiveMenu(null)}
-              onClick={closeAll}
-            >
-              Contact
-            </NavLink>
+            {headerLinks.map((navItem) => {
+              if (navItem.type === "mega_fabric") {
+                return (
+                  <div
+                    key={navItem.id || navItem.label}
+                    className="nav-item-wrapper"
+                    onMouseEnter={() => handleMenuEnter("fabric")}
+                  >
+                    <button
+                      type="button"
+                      className={`nav-item-btn ${
+                        activeMenu === "fabric" ? "open" : ""
+                      }`}
+                      onClick={() =>
+                        setActiveMenu(
+                          activeMenu === "fabric" ? null : "fabric"
+                        )
+                      }
+                    >
+                      {navItem.label}
+                      <ChevronDown size={14} />
+                    </button>
+                  </div>
+                );
+              }
+              if (navItem.type === "mega_occasion") {
+                return (
+                  <div
+                    key={navItem.id || navItem.label}
+                    className="nav-item-wrapper"
+                    onMouseEnter={() => handleMenuEnter("occasion")}
+                  >
+                    <button
+                      type="button"
+                      className={`nav-item-btn ${
+                        activeMenu === "occasion" ? "open" : ""
+                      }`}
+                      onClick={() =>
+                        setActiveMenu(
+                          activeMenu === "occasion" ? null : "occasion"
+                        )
+                      }
+                    >
+                      {navItem.label}
+                      <ChevronDown size={14} />
+                    </button>
+                  </div>
+                );
+              }
+              if (navItem.type === "mega_color") {
+                return (
+                  <div
+                    key={navItem.id || navItem.label}
+                    className="nav-item-wrapper"
+                    onMouseEnter={() => handleMenuEnter("color")}
+                  >
+                    <button
+                      type="button"
+                      className={`nav-item-btn ${
+                        activeMenu === "color" ? "open" : ""
+                      }`}
+                      onClick={() =>
+                        setActiveMenu(
+                          activeMenu === "color" ? null : "color"
+                        )
+                      }
+                    >
+                      {navItem.label}
+                      <ChevronDown size={14} />
+                    </button>
+                  </div>
+                );
+              }
+              return (
+                <NavLink
+                  key={navItem.id || navItem.label}
+                  to={navItem.url || "/products"}
+                  className="nav-item-link"
+                  onMouseEnter={() => setActiveMenu(null)}
+                  onClick={closeAll}
+                >
+                  {navItem.label === "New Arrivals" && <Sparkles size={13} />}
+                  {navItem.label}
+                </NavLink>
+              );
+            })}
 
             {/* MEGA MENU */}
             {activeMenu && (
@@ -549,14 +613,14 @@ export default function Header() {
                       <h4>Explore Our Dupatta Collections</h4>
 
                       <div className="mega-links-two-col">
-                        {FABRIC_MENU_ITEMS.map((fabric) => (
+                        {headerCategoryItems.map((cat) => (
                           <Link
-                            key={fabric}
-                            to={`/collections/${slugify(fabric)}`}
+                            key={cat.slug || cat.name}
+                            to={`/collections/${cat.slug}`}
                             className="mega-link-btn"
                             onClick={closeAll}
                           >
-                            {fabric}
+                            {cat.name}
                           </Link>
                         ))}
                       </div>
@@ -697,6 +761,7 @@ export default function Header() {
           </div>
         </nav>
       </header>
+      )}
 
       {/* MOBILE DRAWER */}
       {mobileOpen && (
@@ -740,13 +805,13 @@ export default function Header() {
 
               {mobileSection === "fabric" && (
                 <div className="mobile-accordion-list">
-                  {FABRIC_MENU_ITEMS.map((fabric) => (
+                  {headerCategoryItems.map((cat) => (
                     <Link
-                      key={fabric}
-                      to={`/collections/${slugify(fabric)}`}
+                      key={cat.slug || cat.name}
+                      to={`/collections/${cat.slug}`}
                       onClick={closeAll}
                     >
-                      {fabric}
+                      {cat.name}
                     </Link>
                   ))}
                 </div>
@@ -880,7 +945,7 @@ export default function Header() {
               </Link>
 
               <a
-                href="https://wa.me/918696386967"
+                href={whatsappUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="btn btn-dark mobile-drawer-cta"

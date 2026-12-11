@@ -13,6 +13,16 @@ import productRoutes from "./routes/products.js";
 import orderRoutes from "./routes/orders.js";
 import uploadRoutes from "./routes/upload.js";
 import couponRoutes from "./routes/coupons.js";
+import categoryRoutes from "./routes/categories.js";
+import siteConfigRoutes from "./routes/siteConfig.js";
+import pageRoutes from "./routes/pages.js";
+import newsletterRoutes from "./routes/newsletter.js";
+import paymentRoutes from "./routes/payments.js";
+
+if (!process.env.JWT_SECRET) {
+  console.error("FATAL: JWT_SECRET environment variable is not set.");
+  process.exit(1);
+}
 
 const app = express();
 
@@ -111,6 +121,16 @@ app.get("/api/health", (_req, res) => {
 // API ROUTES
 // ==========================================
 
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 40,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { message: "Too many authentication attempts. Please try again shortly." }
+});
+
+app.use("/api/auth/login", authLimiter);
+app.use("/api/auth/register", authLimiter);
 app.use("/api/auth", authRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);
@@ -119,6 +139,11 @@ app.use("/api/orders", orderRoutes);
 app.use("/api/upload", uploadRoutes);
 
 app.use("/api/coupons", couponRoutes);
+app.use("/api/categories", categoryRoutes);
+app.use("/api/site", siteConfigRoutes);
+app.use("/api/pages", pageRoutes);
+app.use("/api/newsletter", newsletterRoutes);
+app.use("/api/payments", paymentRoutes);
 
 // ==========================================
 // 404 HANDLER
@@ -137,8 +162,9 @@ app.use("/api/*path", (_req, res) => {
 app.use((err, _req, res, _next) => {
   console.error("Server Error:", err);
 
-  res.status(err.status || 500).json({
-    message: err.message || "Something went wrong."
+  const status = err.status || 500;
+  res.status(status).json({
+    message: status < 500 ? err.message : "Something went wrong."
   });
 });
 

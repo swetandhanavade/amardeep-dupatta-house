@@ -1,96 +1,206 @@
 import "./Footer.css";
 import React from "react";
 import { Link } from "react-router-dom";
-import { MapPin, Phone, MessageCircle } from "lucide-react";
+import {
+  MapPin,
+  Phone,
+  Mail,
+  MessageCircle,
+  Instagram,
+  Facebook,
+  Youtube
+} from "lucide-react";
+import { imageUrl } from "../api";
+import { useSiteConfig } from "../context/SiteConfigContext";
 
 export default function Footer() {
-  return (
-    <footer className="site-footer">
-      <div className="footer-concierge-band">
-        <div className="container footer-concierge-inner">
-          <div>
-            <span className="eyebrow">THE AMARDEEP STYLING CONCIERGE</span>
-            <h2>
-              Find the drape that tells <span>your story.</span>
-            </h2>
-          </div>
+  const {
+    theme,
+    businessInfo,
+    navigation,
+    homepageSections
+  } = useSiteConfig();
 
-          <a
-            className="btn btn-gold"
-            href="https://wa.me/918696386967"
-            target="_blank"
-            rel="noreferrer"
-          >
-            <MessageCircle size={16} />
-            Chat on WhatsApp ↗
-          </a>
+  const footerSection = homepageSections.find((s) => s.type === "footer");
+  if (footerSection && footerSection.visible === false) {
+    return null;
+  }
+
+  const footerSettings = footerSection?.settings || {};
+  const showConcierge = footerSettings.showConciergeBand !== false;
+  const whatsappClean = String(
+    businessInfo.whatsappNumber || "918696386967"
+  ).replace(/\D/g, "");
+  const whatsappUrl = `https://wa.me/${whatsappClean}`;
+  const threshold = Number(businessInfo.freeShippingThreshold ?? 999);
+  const columns = Array.isArray(navigation.footerColumns)
+    ? navigation.footerColumns
+    : [];
+  const social = businessInfo.socialLinks || {};
+
+  const renderConciergeHeading = () => {
+    const heading =
+      footerSettings.conciergeHeading ||
+      "Find the drape that tells your story.";
+    const highlight = footerSettings.conciergeHighlight || "your story.";
+    if (!highlight || !heading.includes(highlight)) return heading;
+    const idx = heading.indexOf(highlight);
+    return (
+      <>
+        {heading.slice(0, idx)}
+        <span>{highlight}</span>
+        {heading.slice(idx + highlight.length)}
+      </>
+    );
+  };
+
+  return (
+    <footer
+      className="site-footer"
+      style={{
+        ...(footerSection?.backgroundColor
+          ? { backgroundColor: footerSection.backgroundColor }
+          : {}),
+        ...(footerSection?.textColor
+          ? { color: footerSection.textColor }
+          : {})
+      }}
+    >
+      {showConcierge && (
+        <div className="footer-concierge-band">
+          <div className="container footer-concierge-inner">
+            <div>
+              <span className="eyebrow">
+                {footerSettings.conciergeEyebrow ||
+                  "THE AMARDEEP STYLING CONCIERGE"}
+              </span>
+              <h2>{renderConciergeHeading()}</h2>
+            </div>
+
+            <a
+              className="btn btn-gold"
+              href={whatsappUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <MessageCircle size={16} />
+              {footerSettings.conciergeButtonText || "Chat on WhatsApp ↗"}
+            </a>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="container footer-main-grid">
         <div>
           <Link to="/" className="footer-brand-logo">
-            <img src="/amardeep-logo.png" alt="Amardeep Dupatta House" />
+            <img
+              src={imageUrl(theme.logoUrl || "/amardeep-logo.png")}
+              alt={businessInfo.brandName || "Amardeep Dupatta House"}
+            />
           </Link>
-          <p className="footer-about-text">
-            Amardeep Dupatta House celebrates generations of Indian handloom
-            heritage—bringing timeless Banarasi, Bandhani, Phulkari, and bridal
-            drapes to wardrobes across India.
-          </p>
+          <p className="footer-about-text">{businessInfo.aboutSummary}</p>
           <div className="footer-trust-pills">
             <span>COD Available</span>
-            <span>Free Shipping ₹999+</span>
+            <span>Free Shipping ₹{threshold}+</span>
             <span>Authentic Craft</span>
           </div>
+
+          {(social.instagram || social.facebook || social.youtube) && (
+            <div
+              style={{
+                display: "flex",
+                gap: 12,
+                marginTop: 14,
+                alignItems: "center"
+              }}
+            >
+              {social.instagram && (
+                <a
+                  href={social.instagram}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Instagram"
+                  style={{ opacity: 0.85 }}
+                >
+                  <Instagram size={18} />
+                </a>
+              )}
+              {social.facebook && (
+                <a
+                  href={social.facebook}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Facebook"
+                  style={{ opacity: 0.85 }}
+                >
+                  <Facebook size={18} />
+                </a>
+              )}
+              {social.youtube && (
+                <a
+                  href={social.youtube}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="YouTube"
+                  style={{ opacity: 0.85 }}
+                >
+                  <Youtube size={18} />
+                </a>
+              )}
+            </div>
+          )}
         </div>
 
-        <div className="footer-col">
-          <h4>Shop by Edit</h4>
-          <div className="footer-links">
-            <Link to="/products?collection=New%20Arrivals">New Arrivals</Link>
-            <Link to="/products?collection=Best%20Sellers">Best Sellers</Link>
-            <Link to="/products?fabric=Banarasi">Banarasi Dupattas</Link>
-            <Link to="/products?category=Bridal%20Dupatta">Bridal Edit</Link>
-            <Link to="/products?category=Bandhani">Bandhani Collection</Link>
+        {columns.map((col) => (
+          <div className="footer-col" key={col.id || col.title}>
+            <h4>{col.title}</h4>
+            <div className="footer-links">
+              {(col.links || [])
+                .filter((l) => l.visible !== false)
+                .map((link) => (
+                  <Link key={link.id || link.label} to={link.url || "/"}>
+                    {link.label}
+                  </Link>
+                ))}
+            </div>
           </div>
-        </div>
-
-        <div className="footer-col">
-          <h4>Customer Care</h4>
-          <div className="footer-links">
-            <Link to="/account">My Account & Orders</Link>
-            <Link to="/wishlist">Saved Wishlist</Link>
-            <Link to="/cart">Shopping Bag</Link>
-            <Link to="/about">Our Heritage Story</Link>
-            <Link to="/contact">Contact & Store</Link>
-          </div>
-        </div>
+        ))}
 
         <div className="footer-col">
           <h4>Visit Our Store</h4>
           <div className="footer-links">
             <span className="footer-contact-line">
               <MapPin size={15} />
-              Kashi Market, Ring Road, Surat, Gujarat, India
+              {businessInfo.address}
             </span>
-            <a href="tel:+918696386967" className="footer-contact-line">
-              <Phone size={15} />
-              +91 86963 86967
-            </a>
             <a
-              href="https://wa.me/918696386967"
-              target="_blank"
-              rel="noreferrer"
+              href={`tel:${String(businessInfo.phone || "").replace(/\s+/g, "")}`}
+              className="footer-contact-line"
             >
+              <Phone size={15} />
+              {businessInfo.phone}
+            </a>
+            {businessInfo.email && (
+              <a
+                href={`mailto:${businessInfo.email}`}
+                className="footer-contact-line"
+              >
+                <Mail size={15} />
+                {businessInfo.email}
+              </a>
+            )}
+            <a href={whatsappUrl} target="_blank" rel="noreferrer">
               WhatsApp Styling Concierge ↗
             </a>
-            <a
-              href="https://www.google.com/maps/search/?api=1&query=Kashi+Market+Ring+Road+Surat+Gujarat+India"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Get Store Directions ↗
-            </a>
+            {businessInfo.mapDirectionsUrl && (
+              <a
+                href={businessInfo.mapDirectionsUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Get Store Directions ↗
+              </a>
+            )}
           </div>
         </div>
       </div>
@@ -98,9 +208,11 @@ export default function Footer() {
       <div className="footer-bottom">
         <div className="container footer-bottom-inner">
           <span>
-            © {new Date().getFullYear()} Amardeep Dupatta House. All rights reserved.
+            © {new Date().getFullYear()}{" "}
+            {businessInfo.copyrightText ||
+              `${businessInfo.brandName}. All rights reserved.`}
           </span>
-          <span>Draped in Tradition · Dispatched Pan-India from Surat</span>
+          <span>{businessInfo.tagline}</span>
         </div>
       </div>
     </footer>

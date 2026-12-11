@@ -1,0 +1,327 @@
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState
+} from "react";
+import api from "../api";
+
+const SiteConfigContext = createContext(null);
+
+export const FALLBACK_THEME = {
+  primaryColor: "#7A1C24",
+  secondaryColor: "#C5A059",
+  backgroundColor: "#FAF8F5",
+  surfaceColor: "#FFFFFF",
+  warmBackgroundColor: "#F3ECE2",
+  textColor: "#222222",
+  mutedTextColor: "#6A5F5A",
+  buttonColor: "#7A1C24",
+  buttonTextColor: "#FFFFFF",
+  headingFont: "Plus Jakarta Sans",
+  bodyFont: "Plus Jakarta Sans",
+  headingScale: 100,
+  bodyFontSize: 14,
+  buttonRadius: 4,
+  sectionSpacing: 72,
+  logoUrl: "/amardeep-logo.png",
+  faviconUrl: "/favicon.svg"
+};
+
+export const FALLBACK_BUSINESS_INFO = {
+  brandName: "Amardeep Dupatta House",
+  tagline: "Draped in Tradition · Dispatched Pan-India from Surat",
+  phone: "+91 86963 86967",
+  whatsappNumber: "918696386967",
+  email: "care@amardeepdupattahouse.com",
+  address: "Kashi Market, Ring Road, Surat, Gujarat, India",
+  storeHours: "Mon – Sat: 10:30 AM – 8:30 PM",
+  mapEmbedUrl:
+    "https://www.google.com/maps?q=Kashi%20Market%2C%20Ring%20Road%2C%20Surat%2C%20Gujarat%2C%20India&output=embed",
+  mapDirectionsUrl:
+    "https://www.google.com/maps/search/?api=1&query=Kashi+Market+Ring+Road+Surat+Gujarat+India",
+  freeShippingThreshold: 999,
+  currencySymbol: "₹",
+  aboutSummary:
+    "Amardeep Dupatta House celebrates generations of Indian handloom heritage—bringing timeless Banarasi, Bandhani, Phulkari, and bridal drapes to wardrobes across India.",
+  copyrightText: "Amardeep Dupatta House. All rights reserved.",
+  socialLinks: {
+    instagram: "https://instagram.com",
+    facebook: "https://facebook.com",
+    youtube: "",
+    pinterest: ""
+  }
+};
+
+export const FALLBACK_NAVIGATION = {
+  announcementBar: {
+    enabled: true,
+    text: "✦ Free Shipping Across India on Orders Above ₹999 | Cash on Delivery Available ✦",
+    link: "/products",
+    backgroundColor: "#581118",
+    textColor: "#FAF8F5"
+  },
+  headerLinks: [
+    { id: "nav-new", label: "New Arrivals", url: "/products?collection=New%20Arrivals", visible: true, type: "link" },
+    { id: "nav-best", label: "Best Sellers", url: "/products?collection=Best%20Sellers", visible: true, type: "link" },
+    { id: "nav-fabric", label: "Shop by Fabric", url: "/products", visible: true, type: "mega_fabric" },
+    { id: "nav-occasion", label: "Shop by Occasion", url: "/products", visible: true, type: "mega_occasion" },
+    { id: "nav-color", label: "Shop by Color", url: "/products", visible: true, type: "mega_color" },
+    { id: "nav-all", label: "All Dupattas", url: "/products", visible: true, type: "link" },
+    { id: "nav-about", label: "About", url: "/about", visible: true, type: "link" },
+    { id: "nav-contact", label: "Contact", url: "/contact", visible: true, type: "link" }
+  ],
+  footerColumns: [
+    {
+      id: "col-shop",
+      title: "Shop by Edit",
+      links: [
+        { id: "fl-1", label: "New Arrivals", url: "/products?collection=New%20Arrivals", visible: true },
+        { id: "fl-2", label: "Best Sellers", url: "/products?collection=Best%20Sellers", visible: true },
+        { id: "fl-3", label: "Banarasi Dupattas", url: "/products?fabric=Banarasi", visible: true },
+        { id: "fl-4", label: "Bridal Edit", url: "/products?category=Bridal%20Dupatta", visible: true },
+        { id: "fl-5", label: "Bandhani Collection", url: "/products?category=Bandhani", visible: true }
+      ]
+    },
+    {
+      id: "col-care",
+      title: "Customer Care",
+      links: [
+        { id: "fc-1", label: "My Account & Orders", url: "/account", visible: true },
+        { id: "fc-2", label: "Saved Wishlist", url: "/wishlist", visible: true },
+        { id: "fc-3", label: "Shopping Bag", url: "/cart", visible: true },
+        { id: "fc-4", label: "Our Heritage Story", url: "/about", visible: true },
+        { id: "fc-5", label: "Contact & Store", url: "/contact", visible: true }
+      ]
+    },
+    {
+      id: "col-policies",
+      title: "Policies",
+      links: [
+        { id: "fp-1", label: "Shipping Policy", url: "/shipping-policy", visible: true },
+        { id: "fp-2", label: "Return & Exchange Policy", url: "/return-policy", visible: true },
+        { id: "fp-3", label: "Privacy Policy", url: "/privacy-policy", visible: true },
+        { id: "fp-4", label: "Terms & Conditions", url: "/terms-and-conditions", visible: true }
+      ]
+    }
+  ]
+};
+
+const adjustHex = (hex, amount) => {
+  if (!/^#[0-9a-f]{6}$/i.test(String(hex || ""))) return hex;
+  const num = parseInt(hex.slice(1), 16);
+  const clamp = (v) => Math.max(0, Math.min(255, v));
+  const r = clamp(((num >> 16) & 255) + amount);
+  const g = clamp(((num >> 8) & 255) + amount);
+  const b = clamp((num & 255) + amount);
+  return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
+};
+
+const applyThemeToDocument = (theme = {}) => {
+  if (typeof document === "undefined") return;
+  const merged = { ...FALLBACK_THEME, ...theme };
+  const root = document.documentElement;
+
+  const primary = merged.primaryColor || "#7A1C24";
+  const secondary = merged.secondaryColor || "#C5A059";
+  const primaryDeep = adjustHex(primary, -34);
+  const secondaryLight = adjustHex(secondary, 35);
+
+  root.style.setProperty("--maroon", primary);
+  root.style.setProperty("--wine", primary);
+  root.style.setProperty("--maroon-deep", primaryDeep);
+  root.style.setProperty("--wine2", primaryDeep);
+  root.style.setProperty("--gold", secondary);
+  root.style.setProperty("--gold-light", secondaryLight);
+  root.style.setProperty("--gold2", secondaryLight);
+  root.style.setProperty("--bg-ivory", merged.backgroundColor || "#FAF8F5");
+  root.style.setProperty("--paper", merged.backgroundColor || "#FAF8F5");
+  root.style.setProperty("--bg-surface", merged.surfaceColor || "#FFFFFF");
+  root.style.setProperty("--bg-warm", merged.warmBackgroundColor || "#F3ECE2");
+  root.style.setProperty("--cream", merged.warmBackgroundColor || "#F3ECE2");
+  root.style.setProperty("--charcoal", merged.textColor || "#222222");
+  root.style.setProperty("--ink", merged.textColor || "#222222");
+  root.style.setProperty("--muted", merged.mutedTextColor || "#6A5F5A");
+  root.style.setProperty("--btn-bg", merged.buttonColor || primary);
+  root.style.setProperty("--btn-text", merged.buttonTextColor || "#FFFFFF");
+
+  const bodyFont = merged.bodyFont || "Plus Jakarta Sans";
+  const headingFont = merged.headingFont || bodyFont;
+  root.style.setProperty(
+    "--sans",
+    `"${bodyFont}", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`
+  );
+  root.style.setProperty(
+    "--serif",
+    `"${headingFont}", "${bodyFont}", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`
+  );
+  root.style.setProperty(
+    "--display",
+    `"${headingFont}", "${bodyFont}", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`
+  );
+
+  root.style.setProperty("--radius-sm", `${Number(merged.buttonRadius ?? 4)}px`);
+  root.style.setProperty("--section-spacing", `${Number(merged.sectionSpacing ?? 72)}px`);
+  root.style.setProperty("--body-font-size", `${Number(merged.bodyFontSize ?? 14)}px`);
+  root.style.setProperty("--heading-scale", String(Number(merged.headingScale ?? 100) / 100));
+
+  document.body.style.fontSize = `${Number(merged.bodyFontSize ?? 14)}px`;
+
+  // Dynamically load chosen Google Fonts
+  const fonts = Array.from(new Set([headingFont, bodyFont])).filter(Boolean);
+  const families = fonts
+    .map((f) => `family=${encodeURIComponent(f)}:wght@400;500;600;700;800`)
+    .join("&");
+
+  if (families) {
+    let link = document.getElementById("dynamic-google-fonts");
+    if (!link) {
+      link = document.createElement("link");
+      link.id = "dynamic-google-fonts";
+      link.rel = "stylesheet";
+      document.head.appendChild(link);
+    }
+    const href = `https://fonts.googleapis.com/css2?${families}&display=swap`;
+    if (link.href !== href) {
+      link.href = href;
+    }
+  }
+
+  // Update favicon if customized
+  if (merged.faviconUrl) {
+    let iconLink = document.querySelector('link[rel="icon"]');
+    if (!iconLink) {
+      iconLink = document.createElement("link");
+      iconLink.rel = "icon";
+      document.head.appendChild(iconLink);
+    }
+    if (iconLink.getAttribute("href") !== merged.faviconUrl) {
+      iconLink.setAttribute("href", merged.faviconUrl);
+    }
+  }
+
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) {
+    themeMeta.setAttribute("content", primary);
+  }
+};
+
+export function SiteConfigProvider({ children }) {
+  const [siteConfig, setSiteConfig] = useState({
+    theme: FALLBACK_THEME,
+    businessInfo: FALLBACK_BUSINESS_INFO,
+    navigation: FALLBACK_NAVIGATION,
+    homepageSections: []
+  });
+  const [previewOverride, setPreviewOverride] = useState(null);
+  const [categories, setCategories] = useState([]);
+  const [loadingConfig, setLoadingConfig] = useState(true);
+
+  const isPreviewMode =
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("preview") === "1";
+
+  const refreshSiteConfig = useCallback(async () => {
+    try {
+      const [siteRes, catRes] = await Promise.all([
+        api.get("/site/public"),
+        api.get("/categories")
+      ]);
+
+      if (siteRes.data?.config) {
+        setSiteConfig(siteRes.data.config);
+      }
+
+      if (Array.isArray(catRes.data?.categories)) {
+        setCategories(catRes.data.categories);
+      }
+    } catch (err) {
+      console.error("Failed to fetch public site configuration:", err);
+    } finally {
+      setLoadingConfig(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshSiteConfig();
+  }, [refreshSiteConfig]);
+
+  // Listen for live preview updates from Admin Customize Website editor
+  useEffect(() => {
+    if (!isPreviewMode || typeof window === "undefined") return;
+
+    const handleMessage = (event) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.data?.type === "AMARDEEP_PREVIEW_UPDATE" && event.data.config) {
+        setPreviewOverride(event.data.config);
+      }
+    };
+
+    window.addEventListener("message", handleMessage);
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage(
+        { type: "AMARDEEP_PREVIEW_READY" },
+        window.location.origin
+      );
+    }
+
+    return () => window.removeEventListener("message", handleMessage);
+  }, [isPreviewMode]);
+
+  const activeConfig = previewOverride || siteConfig;
+
+  const isAdminRoute =
+    typeof window !== "undefined" &&
+    window.location.pathname.startsWith("/admin");
+
+  useEffect(() => {
+    if (!isAdminRoute || isPreviewMode) {
+      applyThemeToDocument(activeConfig.theme);
+    }
+  }, [activeConfig.theme, isAdminRoute, isPreviewMode]);
+
+  const value = useMemo(
+    () => ({
+      siteConfig: activeConfig,
+      theme: { ...FALLBACK_THEME, ...(activeConfig.theme || {}) },
+      businessInfo: {
+        ...FALLBACK_BUSINESS_INFO,
+        ...(activeConfig.businessInfo || {}),
+        socialLinks: {
+          ...FALLBACK_BUSINESS_INFO.socialLinks,
+          ...(activeConfig.businessInfo?.socialLinks || {})
+        }
+      },
+      navigation: {
+        ...FALLBACK_NAVIGATION,
+        ...(activeConfig.navigation || {}),
+        announcementBar: {
+          ...FALLBACK_NAVIGATION.announcementBar,
+          ...(activeConfig.navigation?.announcementBar || {})
+        }
+      },
+      homepageSections: activeConfig.homepageSections || [],
+      categories,
+      loadingConfig,
+      isPreviewMode,
+      refreshSiteConfig
+    }),
+    [activeConfig, categories, loadingConfig, isPreviewMode, refreshSiteConfig]
+  );
+
+  return (
+    <SiteConfigContext.Provider value={value}>
+      {children}
+    </SiteConfigContext.Provider>
+  );
+}
+
+export const useSiteConfig = () => {
+  const ctx = useContext(SiteConfigContext);
+  if (!ctx) {
+    throw new Error("useSiteConfig must be used inside SiteConfigProvider.");
+  }
+  return ctx;
+};

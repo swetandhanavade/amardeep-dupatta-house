@@ -16,12 +16,23 @@ import {
   BarChart3,
   Eye,
   EyeOff,
-  Tag
+  Tag,
+  Layers,
+  LayoutTemplate,
+  Palette,
+  FileText,
+  Search,
+  X
 } from "lucide-react";
 
-import api, { imageUrl } from "../api";
+import api, { imageUrl, uploadImage } from "../api";
 import { useStore } from "../context/StoreContext";
+import ConfirmModal from "../components/ConfirmModal";
 import Discounts from "./Discounts";
+import AdminCategories from "./admin/AdminCategories";
+import WebsiteCustomizer from "./admin/WebsiteCustomizer";
+import ThemeSettings from "./admin/ThemeSettings";
+import ContentManager from "./admin/ContentManager";
 import "./admin-profile.css";
 
 const COLLECTIONS = ["New Arrivals", "Best Sellers"];
@@ -30,6 +41,9 @@ const blank = {
   name: "",
   category: "Bridal Dupatta",
   collection: "New Arrivals",
+  fabric: "",
+  craft: "",
+  occasion: "",
   description: "",
   price: "",
   compareAtPrice: "",
@@ -55,6 +69,10 @@ const blankVariation = {
 const pathToTab = {
   "/admin": "dashboard",
   "/admin/products": "products",
+  "/admin/categories": "categories",
+  "/admin/customize": "customize",
+  "/admin/theme": "theme",
+  "/admin/content": "content",
   "/admin/orders": "orders",
   "/admin/customers": "customers",
   "/admin/profile": "profile",
@@ -65,11 +83,15 @@ const pathToTab = {
 const tabToPath = {
   dashboard: "/admin",
   analytics: "/admin/analytics",
+  customize: "/admin/customize",
   products: "/admin/products",
+  categories: "/admin/categories",
   orders: "/admin/orders",
   customers: "/admin/customers",
-  profile: "/admin/profile",
-  discounts: "/admin/discounts"
+  discounts: "/admin/discounts",
+  theme: "/admin/theme",
+  content: "/admin/content",
+  profile: "/admin/profile"
 };
 
 // ==========================================
@@ -87,8 +109,23 @@ export default function Admin() {
   );
 
   const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [orders, setOrders] = useState([]);
   const [customers, setCustomers] = useState([]);
+
+  const [productSearch, setProductSearch] = useState("");
+  const [productCategoryFilter, setProductCategoryFilter] = useState("all");
+  const [orderSearch, setOrderSearch] = useState("");
+  const [orderStatusFilter, setOrderStatusFilter] = useState("all");
+  const [customerSearch, setCustomerSearch] = useState("");
+  const [galleryUploading, setGalleryUploading] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState({
+    open: false,
+    type: "",
+    id: null,
+    title: "",
+    message: ""
+  });
 
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [customerOrders, setCustomerOrders] = useState([]);
@@ -128,15 +165,17 @@ export default function Admin() {
 
   const load = async () => {
     try {
-      const [p, o, c] = await Promise.all([
+      const [p, o, c, cat] = await Promise.all([
         api.get("/products/admin/all"),
         api.get("/orders"),
-        api.get("/auth/customers")
+        api.get("/auth/customers"),
+        api.get("/categories/admin")
       ]);
 
       setProducts(p.data.products || []);
       setOrders(o.data.orders || []);
       setCustomers(c.data.customers || []);
+      setCategories(cat.data.categories || []);
     } catch (e) {
       setMessage(
         e.response?.data?.message ||
@@ -410,6 +449,34 @@ export default function Admin() {
 }
   };
 
+  const uploadGalleryImages = async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    setGalleryUploading(true);
+    setMessage("");
+    try {
+      const urls = [];
+      for (const file of files) {
+        const url = await uploadImage(file, "products");
+        urls.push(url);
+      }
+      setForm((old) => ({
+        ...old,
+        images: [...(old.images || []), ...urls]
+      }));
+      setMessage(`${urls.length} gallery image(s) uploaded.`);
+    } catch (err) {
+      setMessage(
+        err.response?.data?.message ||
+        err.message ||
+        "Gallery upload failed."
+      );
+    } finally {
+      setGalleryUploading(false);
+      e.target.value = "";
+    }
+  };
+
   // ==========================================
   // SAVE / UPDATE PRODUCT
   // ==========================================
@@ -433,6 +500,7 @@ export default function Admin() {
 
       if (
         uploading ||
+        galleryUploading ||
         Object.values(variationUploading).some(Boolean)
       ) {
         setMessage("Please wait until image uploads finish.");
@@ -460,6 +528,9 @@ export default function Admin() {
         collection: COLLECTIONS.includes(form.collection)
           ? form.collection
           : "New Arrivals",
+        fabric: (form.fabric || "").trim(),
+        craft: (form.craft || "").trim(),
+        occasion: (form.occasion || "").trim(),
         description: form.description || "",
         price: Number(form.price || 0),
         compareAtPrice: Number(form.compareAtPrice || 0),
@@ -504,91 +575,83 @@ export default function Admin() {
     }
   };
 
-  // ==========================================
-  // DELETE PRODUCT
-  // ==========================================
-
-  const remove = async (id) => {
-    if (!window.confirm("Delete this product permanently?")) {
-      return;
-    }
-
-    try {
-      await api.delete(`/products/${id}`);
-
-      setMessage("Product deleted successfully.");
-
-      await load();
-    } catch (e) {
-      setMessage(
-        e.response?.data?.message ||
-        "Delete failed."
-      );
-    }
+  const remove = (id) => {
+    setConfirmDelete({
+      open: true,
+      type: "product",
+      id,
+      title: "Delete Product",
+      message: "Delete this product permanently from your store?"
+    });
   };
 
-  // ==========================================
-  // DELETE ORDER
-  // ==========================================
-
-  const deleteOrder = async (id) => {
-    if (!window.confirm(
-      "Are you sure you want to permanently delete this order?"
-    )) {
-      return;
-    }
-
-    try {
-      await api.delete(`/orders/${id}`);
-
-      setOrders((old) =>
-        old.filter((order) => order._id !== id)
-      );
-
-      setCustomerOrders((old) =>
-        old.filter((order) => order._id !== id)
-      );
-
-      setMessage("Order deleted successfully.");
-    } catch (e) {
-      setMessage(
-        e.response?.data?.message ||
-        "Could not delete order."
-      );
-    }
+  const deleteOrder = (id) => {
+    setConfirmDelete({
+      open: true,
+      type: "order",
+      id,
+      title: "Delete Order",
+      message: "Are you sure you want to permanently delete this order?"
+    });
   };
 
-  // ==========================================
-  // DELETE CUSTOMER
-  // ==========================================
+  const deleteCustomer = (id) => {
+    setConfirmDelete({
+      open: true,
+      type: "customer",
+      id,
+      title: "Delete Customer",
+      message: "Are you sure you want to permanently delete this customer account?"
+    });
+  };
 
-  const deleteCustomer = async (id) => {
-    if (!window.confirm(
-      "Are you sure you want to permanently delete this customer account?"
-    )) {
-      return;
-    }
-
+  const executeConfirmedDelete = async () => {
+    const { type, id } = confirmDelete;
+    if (!id) return;
+    setBusy(true);
     try {
-      await api.delete(`/auth/customers/${id}`);
-
-      setCustomers((old) =>
-        old.filter((customer) => customer._id !== id)
-      );
-
-      if (selectedCustomer?._id === id) {
-        setSelectedCustomer(null);
-        setCustomerOrders([]);
-        setTab("customers");
-        nav("/admin/customers");
+      if (type === "product") {
+        await api.delete(`/products/${id}`);
+        setMessage("Product deleted successfully.");
+        await load();
+      } else if (type === "order") {
+        await api.delete(`/orders/${id}`);
+        setOrders((old) => old.filter((order) => order._id !== id));
+        setCustomerOrders((old) => old.filter((order) => order._id !== id));
+        setMessage("Order deleted successfully.");
+      } else if (type === "customer") {
+        await api.delete(`/auth/customers/${id}`);
+        setCustomers((old) => old.filter((customer) => customer._id !== id));
+        if (selectedCustomer?._id === id) {
+          setSelectedCustomer(null);
+          setCustomerOrders([]);
+          setTab("customers");
+          nav("/admin/customers");
+        }
+        setMessage("Customer deleted successfully.");
       }
-
-      setMessage("Customer deleted successfully.");
     } catch (e) {
-      setMessage(
-        e.response?.data?.message ||
-        "Could not delete customer."
+      setMessage(e.response?.data?.message || "Delete failed.");
+    } finally {
+      setBusy(false);
+      setConfirmDelete({ open: false, type: "", id: null, title: "", message: "" });
+    }
+  };
+
+  const toggleProductActive = async (product) => {
+    try {
+      const nextActive = product.isActive === false;
+      await api.put(`/products/${product._id}`, { isActive: nextActive });
+      setProducts((old) =>
+        old.map((item) =>
+          item._id === product._id ? { ...item, isActive: nextActive } : item
+        )
       );
+      setMessage(
+        `"${product.name}" is now ${nextActive ? "published" : "unpublished"}.`
+      );
+    } catch (e) {
+      setMessage(e.response?.data?.message || "Could not update product visibility.");
     }
   };
 
@@ -761,14 +824,66 @@ export default function Admin() {
   const titles = {
     dashboard: "Dashboard",
     analytics: "Analytics",
+    customize: "Customize Website",
     products: "Product management",
+    categories: "Category management",
     orders: "Order management",
     customers: "Registered customers",
     discounts: "Discounts & Coupons",
+    theme: "Global Theme Settings",
+    content: "Content & Navigation",
     profile: "Admin profile",
     form: editing ? "Edit product" : "Add product",
     "customer-detail": "Customer details"
   };
+
+  const categoryOptions = Array.from(
+    new Set([
+      ...(categories.length > 0
+        ? categories.map((c) => c.name)
+        : [
+            "Bridal Dupatta",
+            "Bandhani",
+            "Designer Dupatta",
+            "Floral Dupatta",
+            "White Embroidery",
+            "Red Net Dupatta",
+            "Party Wear"
+          ]),
+      ...(form.category ? [form.category] : [])
+    ])
+  );
+
+  const filteredProducts = products.filter((p) => {
+    const matchesSearch =
+      !productSearch.trim() ||
+      p.name.toLowerCase().includes(productSearch.trim().toLowerCase()) ||
+      (p.category || "").toLowerCase().includes(productSearch.trim().toLowerCase());
+    const matchesCat =
+      productCategoryFilter === "all" || p.category === productCategoryFilter;
+    return matchesSearch && matchesCat;
+  });
+
+  const filteredOrders = orders.filter((o) => {
+    const matchesSearch =
+      !orderSearch.trim() ||
+      (o.customerName || "").toLowerCase().includes(orderSearch.trim().toLowerCase()) ||
+      (o.email || "").toLowerCase().includes(orderSearch.trim().toLowerCase()) ||
+      o._id.toLowerCase().includes(orderSearch.trim().toLowerCase());
+    const matchesStatus =
+      orderStatusFilter === "all" || o.status === orderStatusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
+  const filteredCustomers = customers.filter((c) => {
+    if (!customerSearch.trim()) return true;
+    const q = customerSearch.trim().toLowerCase();
+    return (
+      (c.name || "").toLowerCase().includes(q) ||
+      (c.email || "").toLowerCase().includes(q) ||
+      (c.phone || "").toLowerCase().includes(q)
+    );
+  });
 
   // ==========================================
   // ADMIN UI
@@ -797,10 +912,14 @@ export default function Admin() {
         {[
           ["dashboard", LayoutDashboard, "Dashboard"],
           ["analytics", BarChart3, "Analytics"],
+          ["customize", LayoutTemplate, "Customize Website"],
           ["products", Package, "Products"],
+          ["categories", Layers, "Categories"],
           ["orders", ShoppingCart, "Orders"],
           ["customers", Users, "Customers"],
           ["discounts", Tag, "Discounts"],
+          ["theme", Palette, "Theme Settings"],
+          ["content", FileText, "Content & Pages"],
           ["profile", Pencil, "My profile"]
         ].map(([key, Icon, label]) => (
           <button
@@ -873,6 +992,12 @@ export default function Admin() {
               </div>
 
               <div>
+                <Layers />
+                <span>Total categories</span>
+                <b>{categories.length}</b>
+              </div>
+
+              <div>
                 <ShoppingCart />
                 <span>Total orders</span>
                 <b>{orders.length}</b>
@@ -927,6 +1052,24 @@ export default function Admin() {
           />
         )}
 
+        {/* CUSTOMIZE WEBSITE (SHOPIFY-LIKE LIVE EDITOR) */}
+
+        {tab === "customize" && <WebsiteCustomizer />}
+
+        {/* CATEGORIES */}
+
+        {tab === "categories" && (
+          <AdminCategories onCategoriesChanged={load} />
+        )}
+
+        {/* THEME SETTINGS */}
+
+        {tab === "theme" && <ThemeSettings />}
+
+        {/* CONTENT & PAGES */}
+
+        {tab === "content" && <ContentManager />}
+
         {/* DISCOUNTS */}
 
         {tab === "discounts" && <Discounts />}
@@ -937,12 +1080,23 @@ export default function Admin() {
           <section className="admin-panel">
             <div className="panel-head">
               <h2>
-                All registered customers ({customers.length})
+                All registered customers ({filteredCustomers.length})
               </h2>
             </div>
 
+            <div className="admin-toolbar">
+              <div className="admin-search-box">
+                <Search size={15} />
+                <input
+                  value={customerSearch}
+                  onChange={(e) => setCustomerSearch(e.target.value)}
+                  placeholder="Search customers by name, email or phone..."
+                />
+              </div>
+            </div>
+
             <CustomerTable
-              customers={customers}
+              customers={filteredCustomers}
               onOpen={openCustomer}
               onDelete={deleteCustomer}
             />
@@ -1176,12 +1330,16 @@ export default function Admin() {
         {tab === "products" && (
           <section className="admin-panel">
             <div className="panel-head">
-              <h2>All products ({products.length})</h2>
+              <h2>All products ({filteredProducts.length})</h2>
 
               <button
                 className="admin-primary"
                 onClick={() => {
                   reset();
+                  setForm((old) => ({
+                    ...old,
+                    category: categoryOptions[0] || "Bridal Dupatta"
+                  }));
                   setTab("form");
                 }}
               >
@@ -1190,10 +1348,36 @@ export default function Admin() {
               </button>
             </div>
 
+            <div className="admin-toolbar">
+              <div className="admin-search-box">
+                <Search size={15} />
+                <input
+                  value={productSearch}
+                  onChange={(e) => setProductSearch(e.target.value)}
+                  placeholder="Search products..."
+                />
+              </div>
+
+              <div className="admin-filter-row">
+                <select
+                  value={productCategoryFilter}
+                  onChange={(e) => setProductCategoryFilter(e.target.value)}
+                >
+                  <option value="all">All categories</option>
+                  {categoryOptions.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
             <ProductTable
-              products={products}
+              products={filteredProducts}
               onEdit={startEdit}
               onDelete={remove}
+              onToggleActive={toggleProductActive}
             />
           </section>
         )}
@@ -1265,15 +1449,7 @@ export default function Admin() {
                     })
                   }
                 >
-                  {[
-                    "Bridal Dupatta",
-                    "Bandhani",
-                    "Designer Dupatta",
-                    "Floral Dupatta",
-                    "White Embroidery",
-                    "Red Net Dupatta",
-                    "Party Wear"
-                  ].map((x) => (
+                  {categoryOptions.map((x) => (
                     <option key={x} value={x}>
                       {x}
                     </option>
@@ -1298,6 +1474,39 @@ export default function Admin() {
                     <option key={x} value={x}>{x}</option>
                   ))}
                 </select>
+              </label>
+
+              <label>
+                Fabric (optional)
+                <input
+                  value={form.fabric || ""}
+                  placeholder="e.g. Banarasi Silk, Organza, Cotton"
+                  onChange={(e) =>
+                    setForm({ ...form, fabric: e.target.value })
+                  }
+                />
+              </label>
+
+              <label>
+                Work / Craft (optional)
+                <input
+                  value={form.craft || ""}
+                  placeholder="e.g. Zari, Bandhani, Phulkari"
+                  onChange={(e) =>
+                    setForm({ ...form, craft: e.target.value })
+                  }
+                />
+              </label>
+
+              <label>
+                Occasion (optional)
+                <input
+                  value={form.occasion || ""}
+                  placeholder="e.g. Bridal, Festive, Casual"
+                  onChange={(e) =>
+                    setForm({ ...form, occasion: e.target.value })
+                  }
+                />
               </label>
 
               <label className="wide">
@@ -1367,6 +1576,83 @@ export default function Admin() {
                 />
               </div>
             )}
+
+            {/* ADDITIONAL GALLERY IMAGES */}
+            <div className="variation-preview-wrap" style={{ marginTop: 18 }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 12,
+                  flexWrap: "wrap",
+                  marginBottom: 10
+                }}
+              >
+                <span>Additional gallery images ({(form.images || []).length})</span>
+                <label className="upload-field" style={{ padding: "8px 14px", margin: 0 }}>
+                  <Upload size={15} />
+                  {galleryUploading ? "Uploading..." : "Upload Gallery Images"}
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/png,image/jpeg,image/webp"
+                    disabled={galleryUploading}
+                    onChange={uploadGalleryImages}
+                  />
+                </label>
+              </div>
+
+              {(form.images || []).length > 0 && (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+                  {form.images.map((img, idx) => (
+                    <div
+                      key={`${img}-${idx}`}
+                      style={{
+                        position: "relative",
+                        width: 84,
+                        height: 84,
+                        border: "1px solid #e5d9cc",
+                        borderRadius: 6,
+                        overflow: "hidden"
+                      }}
+                    >
+                      <img
+                        src={imageUrl(img)}
+                        alt={`Gallery ${idx + 1}`}
+                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((old) => ({
+                            ...old,
+                            images: old.images.filter((_, i) => i !== idx)
+                          }))
+                        }
+                        style={{
+                          position: "absolute",
+                          top: 4,
+                          right: 4,
+                          width: 22,
+                          height: 22,
+                          borderRadius: "50%",
+                          border: 0,
+                          background: "rgba(40,16,26,0.85)",
+                          color: "#fff",
+                          display: "grid",
+                          placeItems: "center",
+                          padding: 0
+                        }}
+                        title="Remove gallery image"
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
 
             {/* PRODUCT VARIATIONS */}
 
@@ -1644,6 +1930,7 @@ export default function Admin() {
               disabled={
                 busy ||
                 uploading ||
+                galleryUploading ||
                 Object.values(variationUploading).some(Boolean)
               }
               className="admin-primary save-product"
@@ -1662,17 +1949,62 @@ export default function Admin() {
         {tab === "orders" && (
           <section className="admin-panel">
             <div className="panel-head">
-              <h2>Customer orders ({orders.length})</h2>
+              <h2>Customer orders ({filteredOrders.length})</h2>
+            </div>
+
+            <div className="admin-toolbar">
+              <div className="admin-search-box">
+                <Search size={15} />
+                <input
+                  value={orderSearch}
+                  onChange={(e) => setOrderSearch(e.target.value)}
+                  placeholder="Search orders by ID, name or email..."
+                />
+              </div>
+
+              <div className="admin-filter-row">
+                <select
+                  value={orderStatusFilter}
+                  onChange={(e) => setOrderStatusFilter(e.target.value)}
+                >
+                  <option value="all">All statuses</option>
+                  {["Pending", "Confirmed", "Shipped", "Delivered", "Cancelled"].map(
+                    (st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    )
+                  )}
+                </select>
+              </div>
             </div>
 
             <OrderTable
-              orders={orders}
+              orders={filteredOrders}
               onStatus={status}
               onDelete={deleteOrder}
             />
           </section>
         )}
       </main>
+
+      <ConfirmModal
+        open={confirmDelete.open}
+        title={confirmDelete.title}
+        message={confirmDelete.message}
+        confirmLabel="Delete"
+        busy={busy}
+        onCancel={() =>
+          setConfirmDelete({
+            open: false,
+            type: "",
+            id: null,
+            title: "",
+            message: ""
+          })
+        }
+        onConfirm={executeConfirmedDelete}
+      />
     </div>
   );
 }
@@ -1938,7 +2270,7 @@ function Analytics({ products, orders, customers }) {
 // PRODUCT TABLE
 // ==========================================
 
-function ProductTable({ products, onEdit, onDelete }) {
+function ProductTable({ products, onEdit, onDelete, onToggleActive }) {
   return (
     <div className="table-wrap">
       <table className="admin-table">
@@ -1948,6 +2280,7 @@ function ProductTable({ products, onEdit, onDelete }) {
             <th>Category</th>
             <th>Price</th>
             <th>Stock</th>
+            <th>Status</th>
             <th>Variations</th>
             <th>Actions</th>
           </tr>
@@ -1963,7 +2296,14 @@ function ProductTable({ products, onEdit, onDelete }) {
                     alt={p.name}
                   />
 
-                  <span>{p.name}</span>
+                  <div>
+                    <span>{p.name}</span>
+                    {p.featured && (
+                      <small style={{ color: "#9a6b16", fontWeight: 600 }}>
+                        ★ Featured
+                      </small>
+                    )}
+                  </div>
                 </div>
               </td>
 
@@ -1974,6 +2314,20 @@ function ProductTable({ products, onEdit, onDelete }) {
               </td>
 
               <td>{p.stock}</td>
+
+              <td>
+                <button
+                  type="button"
+                  onClick={() => onToggleActive && onToggleActive(p)}
+                  className={`admin-badge ${
+                    p.isActive !== false ? "active" : "inactive"
+                  }`}
+                  style={{ border: 0, cursor: "pointer" }}
+                  title="Click to toggle Published / Unpublished"
+                >
+                  {p.isActive !== false ? "Published" : "Unpublished"}
+                </button>
+              </td>
 
               <td>{p.variations?.length || 0}</td>
 
@@ -1999,8 +2353,8 @@ function ProductTable({ products, onEdit, onDelete }) {
 
           {!products.length && (
             <tr>
-              <td colSpan="6">
-                No products yet. Add your first product.
+              <td colSpan="7">
+                No products match your filter.
               </td>
             </tr>
           )}

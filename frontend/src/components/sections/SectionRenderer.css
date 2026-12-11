@@ -1,0 +1,95 @@
+/* Additional styling for newly added dynamic storefront sections (About Us & Newsletter) */
+
+.home-about-section {
+  background: var(--bg-warm, #F3ECE2);
+}
+
+.home-about-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 38px;
+  align-items: center;
+}
+
+.home-about-copy h2 {
+  font-size: clamp(24px, 3vw, 36px);
+  margin: 8px 0 14px;
+}
+
+.home-about-copy p {
+  line-height: 1.75;
+  opacity: 0.88;
+  margin: 0 0 22px;
+}
+
+.home-about-media {
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 18px 40px rgba(34, 34, 34, 0.12);
+}
+
+.home-about-media img {
+  width: 100%;
+  height: 360px;
+  object-fit: cover;
+}
+
+.home-newsletter-section {
+  background: var(--bg-warm, #F3ECE2);
+}
+
+.home-newsletter-box {
+  max-width: 720px;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.home-newsletter-box h2 {
+  font-size: clamp(24px, 3vw, 34px);
+  margin: 8px 0 10px;
+}
+
+.home-newsletter-box p {
+  margin: 0 auto 22px;
+  max-width: 560px;
+  opacity: 0.85;
+}
+
+.home-newsletter-form {
+  display: flex;
+  gap: 10px;
+  max-width: 480px;
+  margin-inline: auto;
+}
+
+.home-newsletter-form input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid #d9cbbd;
+  border-radius: var(--radius-sm, 4px);
+  background: #ffffff;
+  color: #222222;
+}
+
+.home-newsletter-msg {
+  margin-top: 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 780px) {
+  .home-about-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .home-about-media img {
+    height: 280px;
+  }
+
+  .home-newsletter-form {
+    flex-direction: column;
+  }
+}
