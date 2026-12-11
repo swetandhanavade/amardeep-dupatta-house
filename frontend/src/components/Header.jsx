@@ -10,7 +10,7 @@ import {
   Menu,
   X,
   ChevronDown,
-  Sparkles
+  Sparkles,
 } from "lucide-react";
 
 import api, { imageUrl } from "../api";
@@ -20,18 +20,18 @@ import {
   FALLBACK_PRODUCTS,
   formatINR,
   getProductColors,
-  getProductFabrics
+  getProductFabrics,
 } from "../utils/productHelpers";
 
-// FABRIC MENU: Existing collection categories.
+// FABRIC MENU
 const FABRIC_MENU_ITEMS = [
   "Bridal Dupatta",
-  "Bandhani",
+  "Bandbandhi",
   "Designer Dupatta",
   "Floral Dupatta",
   "White Embroidery",
   "Red Net Dupatta",
-  "Party Wear"
+  "Party Wear",
 ];
 
 // Convert names into clean URL slugs.
@@ -78,15 +78,19 @@ export default function Header() {
       .then((res) => {
         if (!mounted) return;
 
-        const list = res.data?.products || [];
+        const data = res.data;
 
-        setCatalog(
-          list.length > 0 ? list : FALLBACK_PRODUCTS
-        );
+        const list = Array.isArray(data)
+          ? data
+          : data?.products || data?.data || [];
+
+        setCatalog(list.length > 0 ? list : FALLBACK_PRODUCTS || []);
       })
-      .catch(() => {
+      .catch((error) => {
+        console.error("Header products loading error:", error);
+
         if (mounted) {
-          setCatalog(FALLBACK_PRODUCTS);
+          setCatalog(FALLBACK_PRODUCTS || []);
         }
       });
 
@@ -98,10 +102,7 @@ export default function Header() {
   // Close dropdowns when clicking outside the header.
   useEffect(() => {
     const handleClickOutside = (e) => {
-      if (
-        headerRef.current &&
-        !headerRef.current.contains(e.target)
-      ) {
+      if (headerRef.current && !headerRef.current.contains(e.target)) {
         setSearchFocused(false);
         setActiveMenu(null);
       }
@@ -110,12 +111,23 @@ export default function Header() {
     document.addEventListener("mousedown", handleClickOutside);
 
     return () => {
-      document.removeEventListener(
-        "mousedown",
-        handleClickOutside
-      );
+      document.removeEventListener("mousedown", handleClickOutside);
     };
   }, []);
+
+  // Clear menu close timer when component unmounts.
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Active products.
+  const activeProducts = useMemo(() => {
+    return catalog.filter((product) => product.isActive !== false);
+  }, [catalog]);
 
   // Predictive search results.
   const predictiveResults = useMemo(() => {
@@ -123,36 +135,47 @@ export default function Header() {
 
     if (!q) return [];
 
-    return catalog
-      .filter((p) => p.isActive !== false)
+    return activeProducts
       .filter((p) => {
-        const fabrics = getProductFabrics(p)
-          .join(" ")
-          .toLowerCase();
-
-        const colors = getProductColors(p)
-          .join(" ")
-          .toLowerCase();
+        const fabrics = getProductFabrics(p).join(" ").toLowerCase();
+        const colors = getProductColors(p).join(" ").toLowerCase();
 
         return (
           (p.name || "").toLowerCase().includes(q) ||
           (p.category || "").toLowerCase().includes(q) ||
+          (p.collection || "").toLowerCase().includes(q) ||
           fabrics.includes(q) ||
           colors.includes(q)
         );
       })
       .slice(0, 5);
-  }, [catalog, searchQuery]);
+  }, [activeProducts, searchQuery]);
 
   // Active products for Occasion menu.
   const occasionProducts = useMemo(() => {
-    return catalog.filter(
+    return activeProducts.filter(
       (product) =>
-        product.isActive !== false &&
         product.name &&
         (product.slug || product._id)
     );
-  }, [catalog]);
+  }, [activeProducts]);
+
+  // Get a real product image for the Occasion featured card.
+  const occasionFeatureImage = useMemo(() => {
+    const productWithImage = occasionProducts.find((product) => {
+      return (
+        product.image ||
+        (Array.isArray(product.images) && product.images.length > 0)
+      );
+    });
+
+    if (!productWithImage) return "";
+
+    const productImage =
+      productWithImage.image || productWithImage.images?.[0];
+
+    return productImage ? imageUrl(productImage) : "";
+  }, [occasionProducts]);
 
   // Search submit.
   const submitSearch = (e) => {
@@ -164,6 +187,7 @@ export default function Header() {
 
     setSearchFocused(false);
     setMobileSearchOpen(false);
+    setActiveMenu(null);
 
     navigate(`/products?search=${encodeURIComponent(q)}`);
   };
@@ -198,10 +222,7 @@ export default function Header() {
   // Search input component.
   const renderSearchInput = () => (
     <div className="predictive-search-wrap">
-      <form
-        className="search-input-box"
-        onSubmit={submitSearch}
-      >
+      <form className="search-input-box" onSubmit={submitSearch}>
         <Search size={16} />
 
         <input
@@ -236,33 +257,36 @@ export default function Header() {
 
           {predictiveResults.length > 0 ? (
             <>
-              {predictiveResults.map((p) => (
-                <Link
-                  key={p._id || p.slug || p.name}
-                  to={getProductUrl(p)}
-                  className="predictive-item"
-                  onClick={closeAll}
-                >
-                  <img
-                    src={imageUrl(p.image)}
-                    alt={p.name}
-                    onError={(e) => {
-                      e.currentTarget.onerror = null;
-                      e.currentTarget.src =
-                        "/images/red-embroidered-dupatta.jfif";
-                    }}
-                  />
+              {predictiveResults.map((p) => {
+                const productImage = p.image || p.images?.[0];
 
-                  <div className="predictive-item-info">
-                    <b>{p.name}</b>
-                    <small>{p.category}</small>
-                  </div>
+                return (
+                  <Link
+                    key={p._id || p.slug || p.name}
+                    to={getProductUrl(p)}
+                    className="predictive-item"
+                    onClick={closeAll}
+                  >
+                    <img
+                      src={imageUrl(productImage)}
+                      alt={p.name}
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.style.visibility = "hidden";
+                      }}
+                    />
 
-                  <span className="predictive-item-price">
-                    {formatINR(p.price)}
-                  </span>
-                </Link>
-              ))}
+                    <div className="predictive-item-info">
+                      <b>{p.name}</b>
+                      <small>{p.category}</small>
+                    </div>
+
+                    <span className="predictive-item-price">
+                      {formatINR(p.price)}
+                    </span>
+                  </Link>
+                );
+              })}
 
               <button
                 type="button"
@@ -299,8 +323,7 @@ export default function Header() {
       >
         {/* HEADER MAIN */}
         <div className="container header-main">
-
-          {/* LEFT: MOBILE MENU AND SEARCH */}
+          {/* LEFT */}
           <div className="header-left">
             <button
               type="button"
@@ -334,9 +357,7 @@ export default function Header() {
             <button
               type="button"
               className="header-icon-btn mobile-search-toggle"
-              onClick={() =>
-                setMobileSearchOpen((v) => !v)
-              }
+              onClick={() => setMobileSearchOpen((v) => !v)}
               aria-label="Toggle search"
             >
               {mobileSearchOpen ? (
@@ -364,9 +385,7 @@ export default function Header() {
             <Link
               to="/account"
               className="header-icon-btn"
-              aria-label={
-                user ? `Account (${user.name})` : "Sign in"
-              }
+              aria-label={user ? `Account (${user.name})` : "Sign in"}
               onClick={closeAll}
             >
               <UserRound size={20} />
@@ -381,9 +400,7 @@ export default function Header() {
               <ShoppingBag size={20} />
 
               {cartCount > 0 && (
-                <span className="header-badge">
-                  {cartCount}
-                </span>
+                <span className="header-badge">{cartCount}</span>
               )}
             </button>
           </div>
@@ -405,7 +422,6 @@ export default function Header() {
           onMouseLeave={handleMenuLeave}
         >
           <div className="container desktop-nav-inner">
-
             {/* FABRIC MENU */}
             <div
               className="nav-item-wrapper"
@@ -524,11 +540,8 @@ export default function Header() {
             {activeMenu && (
               <div
                 className="mega-menu-panel"
-                onMouseEnter={() =>
-                  handleMenuEnter(activeMenu)
-                }
+                onMouseEnter={() => handleMenuEnter(activeMenu)}
               >
-
                 {/* FABRIC MEGA MENU */}
                 {activeMenu === "fabric" && (
                   <div className="mega-menu-grid">
@@ -557,6 +570,9 @@ export default function Header() {
                       <img
                         src="/images/red-embroidered-dupatta.jfif"
                         alt="Amardeep Dupatta Collections"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
                       />
 
                       <div>
@@ -569,7 +585,7 @@ export default function Header() {
                   </div>
                 )}
 
-                {/* OCCASION MEGA MENU: PRODUCT NAMES */}
+                {/* OCCASION MEGA MENU */}
                 {activeMenu === "occasion" && (
                   <div className="mega-menu-grid">
                     <div className="mega-menu-col">
@@ -598,10 +614,20 @@ export default function Header() {
                       className="mega-featured-card"
                       onClick={closeAll}
                     >
-                      <img
-                        src="/images/red-net-dupatta.jfif"
-                        alt="Amardeep Dupatta Collection"
-                      />
+                      {occasionFeatureImage ? (
+                        <img
+                          src={occasionFeatureImage}
+                          alt="Amardeep Dupatta Collection"
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.style.display = "none";
+                          }}
+                        />
+                      ) : (
+                        <div className="mega-image-placeholder">
+                          Amardeep Dupatta Collection
+                        </div>
+                      )}
 
                       <div>
                         <b>Explore All Collections</b>
@@ -613,7 +639,7 @@ export default function Header() {
                   </div>
                 )}
 
-                {/* COLOR MEGA MENU */}
+                {/* COLOR MEGA MENU - NO TRENDING COMBINATIONS */}
                 {activeMenu === "color" && (
                   <div className="mega-menu-grid">
                     <div className="mega-menu-col">
@@ -633,7 +659,7 @@ export default function Header() {
                                 background: swatch.hex,
                                 border: swatch.border
                                   ? `1px solid ${swatch.border}`
-                                  : "none"
+                                  : "none",
                               }}
                             />
 
@@ -643,44 +669,7 @@ export default function Header() {
                       </div>
                     </div>
 
-                    <div className="mega-menu-col">
-                      <h4>Trending Combinations</h4>
-
-                      <div className="mega-links-two-col">
-                        <Link
-                          to="/colors/red"
-                          className="mega-link-btn"
-                          onClick={closeAll}
-                        >
-                          Bridal Red & Gold
-                        </Link>
-
-                        <Link
-                          to="/colors/ivory"
-                          className="mega-link-btn"
-                          onClick={closeAll}
-                        >
-                          Ivory & Pastels
-                        </Link>
-
-                        <Link
-                          to="/colors/maroon"
-                          className="mega-link-btn"
-                          onClick={closeAll}
-                        >
-                          Royal Maroon
-                        </Link>
-
-                        <Link
-                          to="/colors/pastel-pink"
-                          className="mega-link-btn"
-                          onClick={closeAll}
-                        >
-                          Festive Rose & Rani
-                        </Link>
-                      </div>
-                    </div>
-
+                    {/* FEATURED COLOUR CARD */}
                     <Link
                       to="/colors/ivory"
                       className="mega-featured-card"
@@ -689,6 +678,9 @@ export default function Header() {
                       <img
                         src="/images/cream-embroidered-dupatta-model.jfif"
                         alt="Ivory & Pastel Edit"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
                       />
 
                       <div>
@@ -732,7 +724,6 @@ export default function Header() {
             </div>
 
             <div className="mobile-drawer-body">
-
               {/* MOBILE FABRIC MENU */}
               <button
                 type="button"
@@ -761,7 +752,7 @@ export default function Header() {
                 </div>
               )}
 
-              {/* MOBILE OCCASION MENU: PRODUCT NAMES */}
+              {/* MOBILE OCCASION MENU */}
               <button
                 type="button"
                 className="mobile-accordion-trigger"
@@ -821,7 +812,7 @@ export default function Header() {
                           background: c.hex,
                           border: c.border
                             ? `1px solid ${c.border}`
-                            : "1px solid rgba(0, 0, 0, 0.12)"
+                            : "1px solid rgba(0, 0, 0, 0.12)",
                         }}
                       />
 
