@@ -1,10 +1,9 @@
-
 import React, { useEffect } from "react";
 import {
   Routes,
   Route,
   useLocation,
-  Navigate
+  Navigate,
 } from "react-router-dom";
 
 import Header from "./components/Header";
@@ -27,7 +26,6 @@ import AdminLogin from "./pages/AdminLogin";
 import About from "./pages/About";
 import Contact from "./pages/Contact";
 
-// SCROLL TO TOP
 function ScrollToTop() {
   const { pathname } = useLocation();
 
@@ -35,7 +33,7 @@ function ScrollToTop() {
     window.scrollTo({
       top: 0,
       left: 0,
-      behavior: "auto"
+      behavior: "auto",
     });
   }, [pathname]);
 
@@ -45,14 +43,12 @@ function ScrollToTop() {
 export default function App() {
   const location = useLocation();
 
-  // HIDE CUSTOMER HEADER AND FOOTER ON ADMIN PAGES
   const isAdmin = location.pathname.startsWith("/admin");
 
   return (
     <>
       <ScrollToTop />
 
-      {/* CUSTOMER HEADER */}
       {!isAdmin && <Header />}
 
       <Routes>
@@ -62,10 +58,19 @@ export default function App() {
         {/* ALL COLLECTIONS */}
         <Route path="/collections" element={<Products />} />
 
-        {/* CATEGORY COLLECTIONS */}
-        <Route path="/collections/:category" element={<Products />} />
+        {/* COLLECTION CATEGORY */}
+        <Route
+          path="/collections/:category"
+          element={<Products />}
+        />
 
-        {/* ALL PRODUCTS - OLD URL PRESERVED */}
+        {/* CATEGORY URL ALIAS */}
+        <Route
+          path="/category/:category"
+          element={<Products />}
+        />
+
+        {/* ALL PRODUCTS */}
         <Route path="/products" element={<Products />} />
 
         {/* NEW ARRIVALS */}
@@ -74,22 +79,28 @@ export default function App() {
         {/* BEST SELLERS */}
         <Route path="/best-sellers" element={<Products />} />
 
-        {/* SHOP BY FABRIC */}
+        {/* FABRIC URLS */}
         <Route path="/fabrics" element={<Products />} />
         <Route path="/fabrics/:fabric" element={<Products />} />
 
-        {/* SHOP BY OCCASION */}
-        <Route path="/occasions" element={<Products />} />
-        <Route path="/occasions/:occasion" element={<Products />} />
+        {/* SINGULAR FABRIC URL SUPPORT */}
+        <Route path="/fabric/:fabric" element={<Products />} />
 
-        {/* SHOP BY COLOR */}
+        {/* OCCASION URLS */}
+        <Route path="/occasions" element={<Products />} />
+        <Route
+          path="/occasions/:occasion"
+          element={<Products />}
+        />
+
+        {/* COLOR URLS */}
         <Route path="/colors" element={<Products />} />
         <Route path="/colors/:color" element={<Products />} />
 
-        {/* SHOP BY CRAFT */}
+        {/* CRAFT URLS */}
         <Route path="/craft/:craft" element={<Products />} />
 
-        {/* PRODUCT DETAILS - KEEP EXISTING SEO URL */}
+        {/* PRODUCT DETAILS */}
         <Route
           path="/product/:slug"
           element={<ProductDetails />}
@@ -102,18 +113,19 @@ export default function App() {
         <Route path="/checkout" element={<Checkout />} />
 
         {/* ORDER SUCCESS */}
-        <Route path="/order-success" element={<OrderSuccess />} />
+        <Route
+          path="/order-success"
+          element={<OrderSuccess />}
+        />
 
         {/* CUSTOMER ACCOUNT */}
         <Route path="/account" element={<Account />} />
 
-        {/* CUSTOMER LOGIN */}
         <Route
           path="/login"
           element={<Navigate to="/account" replace />}
         />
 
-        {/* CUSTOMER REGISTER */}
         <Route
           path="/register"
           element={<Navigate to="/account" replace />}
@@ -125,7 +137,6 @@ export default function App() {
         {/* ABOUT */}
         <Route path="/about" element={<About />} />
 
-        {/* OPTIONAL SEO-FRIENDLY ABOUT URL */}
         <Route
           path="/about-us"
           element={<Navigate to="/about" replace />}
@@ -134,16 +145,13 @@ export default function App() {
         {/* CONTACT */}
         <Route path="/contact" element={<Contact />} />
 
-        {/* OPTIONAL SEO-FRIENDLY CONTACT URL */}
         <Route
           path="/contact-us"
           element={<Navigate to="/contact" replace />}
         />
 
-        {/* ADMIN LOGIN */}
+        {/* ADMIN */}
         <Route path="/admin/login" element={<AdminLogin />} />
-
-        {/* ADMIN DASHBOARD */}
         <Route path="/admin/*" element={<Admin />} />
 
         {/* 404 */}
@@ -158,7 +166,8 @@ export default function App() {
               <h1>Page not found</h1>
 
               <p>
-                The drape or collection you are looking for may have moved.
+                The drape or collection you are looking for may
+                have moved.
               </p>
 
               <a href="/" className="btn btn-dark">
@@ -174,7 +183,6 @@ export default function App() {
       {!isAdmin && <QuickViewModal />}
       {!isAdmin && <ToastContainer />}
 
-      {/* CUSTOMER FOOTER */}
       {!isAdmin && <Footer />}
     </>
   );

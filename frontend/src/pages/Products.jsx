@@ -1,6 +1,6 @@
-
 import "./Products.css";
 import React, { useEffect, useMemo, useState } from "react";
+
 import {
   useSearchParams,
   useParams,
@@ -8,6 +8,7 @@ import {
   useLocation,
   Link,
 } from "react-router-dom";
+
 import {
   SlidersHorizontal,
   ArrowUpDown,
@@ -17,6 +18,7 @@ import {
 
 import api from "../api";
 import ProductCard from "../components/ProductCard";
+
 import {
   COLOR_PALETTE,
   CRAFTS,
@@ -31,10 +33,12 @@ import {
   getProductOccasions,
 } from "../utils/productHelpers";
 
+/* ---------------- CATEGORY CONFIG ---------------- */
+
 const CATEGORIES = [
   "",
   "Bridal Dupatta",
-  "Bandbandhi",
+  "Bandhani",
   "Designer Dupatta",
   "Floral Dupatta",
   "White Embroidery",
@@ -44,7 +48,7 @@ const CATEGORIES = [
 
 const categorySlugMap = {
   "Bridal Dupatta": "bridal-dupatta",
-  Bandbandhi: "bandbandhi",
+  Bandhani: "bandhani",
   "Designer Dupatta": "designer-dupatta",
   "Floral Dupatta": "floral-dupatta",
   "White Embroidery": "white-embroidery",
@@ -59,33 +63,46 @@ const categoryAliases = {
     "bridal-dupattas",
     "bridal-collection",
   ],
-  bandbandhi: ["bandbandhi", "bandhani", "bandhani-dupatta"],
+
+  bandhani: [
+    "bandhani",
+    "bandbandhi",
+    "bandhani-dupatta",
+    "bandbandhi-dupatta",
+  ],
+
   "designer-dupatta": [
     "designer-dupatta",
     "designer",
     "designer-dupattas",
   ],
+
   "floral-dupatta": [
     "floral-dupatta",
     "floral",
     "floral-dupattas",
   ],
+
   "white-embroidery": [
     "white-embroidery",
     "white-embroidered-dupatta",
     "white-dupatta",
   ],
+
   "red-net-dupatta": [
     "red-net-dupatta",
     "red-net",
     "red-dupatta",
   ],
+
   "party-wear": [
     "party-wear",
     "partywear",
     "party-dupatta",
   ],
 };
+
+/* ---------------- NORMALIZE HELPERS ---------------- */
 
 const normalizeSlug = (value = "") =>
   String(value || "")
@@ -105,6 +122,22 @@ const normalizeFacet = (value = "") =>
 const normalizeCollection = (value = "") =>
   String(value || "").trim().toLowerCase();
 
+/* Convert a URL slug to the matching item in a filter list. */
+const getFacetNameFromSlug = (slug = "", list = []) => {
+  const normalized = normalizeSlug(slug);
+
+  const found = list.find(
+    (item) => normalizeSlug(item) === normalized
+  );
+
+  if (found) return found;
+
+  return decodeURIComponent(slug)
+    .replace(/-/g, " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+};
+
+/* Convert category slug into category name. */
 const getCategoryName = (slug = "") => {
   const normalized = normalizeSlug(slug);
 
@@ -112,31 +145,50 @@ const getCategoryName = (slug = "") => {
     ([, value]) => value === normalized
   );
 
-  return found ? found[0] : slug;
+  if (found) return found[0];
+
+  if (normalized === "bandbandhi") {
+    return "Bandhani";
+  }
+
+  return slug;
 };
 
-const matchesCategory = (productCategory, selectedCategory) => {
+/* Match product categories with aliases. */
+const matchesCategory = (
+  productCategory,
+  selectedCategory
+) => {
   if (!selectedCategory) return true;
 
   const productSlug = normalizeSlug(productCategory);
   const selectedSlug = normalizeSlug(selectedCategory);
-  const aliases = categoryAliases[selectedSlug] || [selectedSlug];
 
-  return aliases.includes(productSlug);
+  const aliases = categoryAliases[selectedSlug] || [
+    selectedSlug,
+  ];
+
+  return (
+    aliases.includes(productSlug) ||
+    (selectedSlug === "bandhani" &&
+      productSlug === "bandbandhi")
+  );
 };
 
-// Match colours regardless of uppercase/lowercase or spaces.
+/* Match selected colours. */
 const matchesSelectedColor = (product, selectedColors) => {
   if (!selectedColors.length) return true;
 
-  const productColors = getProductColors(product).map(normalizeFacet);
+  const productColors = getProductColors(product).map(
+    normalizeFacet
+  );
 
   return selectedColors.some((color) =>
     productColors.includes(normalizeFacet(color))
   );
 };
 
-// Convert a colour URL slug into its actual palette name.
+/* Convert colour slug into palette name. */
 const getColorNameFromSlug = (slug = "") => {
   const normalized = normalizeSlug(slug);
 
@@ -151,8 +203,11 @@ const getColorNameFromSlug = (slug = "") => {
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 };
 
+/* ---------------- PRODUCTS PAGE ---------------- */
+
 export default function Products() {
   const [params] = useSearchParams();
+
   const routeParams = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -177,42 +232,71 @@ export default function Products() {
     occasion: true,
   });
 
-  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
-  const [mobileSortOpen, setMobileSortOpen] = useState(false);
+  const [mobileFilterOpen, setMobileFilterOpen] =
+    useState(false);
+
+  const [mobileSortOpen, setMobileSortOpen] =
+    useState(false);
 
   const search = params.get("search") || "";
 
-  // Support /colors/red, /colors/royal-maroon, etc.
-  const colorRouteSlug = location.pathname.startsWith("/colors/")
-    ? location.pathname.split("/").filter(Boolean).pop() || ""
+  /* ---------------- READ CLEAN URL PARAMETERS ---------------- */
+
+  const pathname = location.pathname;
+
+  // /fabrics/banarasi OR /fabric/banarasi
+  const fabricSlug = routeParams.fabric || "";
+
+  const routeFabricName = fabricSlug
+    ? getFacetNameFromSlug(fabricSlug, FABRICS)
     : "";
 
-  const routeColorName = colorRouteSlug
-    ? getColorNameFromSlug(colorRouteSlug)
-    : "";
-
-  // Support both /category/:category and ?category=...
+  // /collections/bridal-dupatta OR /category/bridal-dupatta
   const routeCategory =
     routeParams.category ||
-    (location.pathname.startsWith("/category/")
-      ? location.pathname.split("/").filter(Boolean).pop()
+    (pathname.startsWith("/category/")
+      ? pathname.split("/").filter(Boolean).pop()
       : "");
 
   const urlCategory = routeCategory
     ? getCategoryName(routeCategory)
     : params.get("category") || "";
 
+  // /colors/royal-maroon
+  const colorRouteSlug = routeParams.color || "";
+
+  const routeColorName = colorRouteSlug
+    ? getColorNameFromSlug(colorRouteSlug)
+    : "";
+
+  // /occasions/festive
+  const occasionSlug = routeParams.occasion || "";
+
+  const routeOccasionName = occasionSlug
+    ? getFacetNameFromSlug(occasionSlug, OCCASIONS)
+    : "";
+
+  // /craft/zari-work
+  const craftSlug = routeParams.craft || "";
+
+  const routeCraftName = craftSlug
+    ? getFacetNameFromSlug(craftSlug, CRAFTS)
+    : "";
+
+  // /new-arrivals OR /best-sellers
   const urlCollection =
     params.get("collection") ||
-    (location.pathname === "/new-arrivals"
+    (pathname === "/new-arrivals"
       ? "New Arrivals"
-      : location.pathname === "/best-sellers"
+      : pathname === "/best-sellers"
       ? "Best Sellers"
       : "");
 
-  const selectedCollection = normalizeCollection(urlCollection);
+  const selectedCollection =
+    normalizeCollection(urlCollection);
 
-  // Mobile sticky bar spacing.
+  /* ---------------- MOBILE BODY CLASS ---------------- */
+
   useEffect(() => {
     document.body.classList.add("has-mobile-plp-bar");
 
@@ -221,29 +305,56 @@ export default function Products() {
     };
   }, []);
 
-  // Read filters from URL whenever the URL changes.
+  /* ---------------- SET FILTERS FROM URL ---------------- */
+
   useEffect(() => {
     setCategory(urlCategory);
 
-    const fabricParam = params.get("fabric");
-    setSelectedFabrics(fabricParam ? [fabricParam] : []);
+    const queryFabric = params.get("fabric");
+    const activeFabric = routeFabricName || queryFabric;
+
+    setSelectedFabrics(
+      activeFabric ? [activeFabric] : []
+    );
 
     const queryColor = params.get("color");
     const activeColor = routeColorName || queryColor;
 
-    setSelectedColors(activeColor ? [activeColor] : []);
+    setSelectedColors(
+      activeColor ? [activeColor] : []
+    );
 
-    const occasionParam = params.get("occasion");
-    setSelectedOccasions(occasionParam ? [occasionParam] : []);
+    const queryOccasion = params.get("occasion");
+    const activeOccasion =
+      routeOccasionName || queryOccasion;
 
-    const craftParam = params.get("craft");
-    setSelectedCrafts(craftParam ? [craftParam] : []);
+    setSelectedOccasions(
+      activeOccasion ? [activeOccasion] : []
+    );
+
+    const queryCraft = params.get("craft");
+    const activeCraft = routeCraftName || queryCraft;
+
+    setSelectedCrafts(
+      activeCraft ? [activeCraft] : []
+    );
 
     const priceParam = params.get("price");
-    setSelectedPrices(priceParam ? [priceParam] : []);
-  }, [urlCategory, routeColorName, params]);
 
-  // Fetch products.
+    setSelectedPrices(
+      priceParam ? [priceParam] : []
+    );
+  }, [
+    urlCategory,
+    routeFabricName,
+    routeColorName,
+    routeOccasionName,
+    routeCraftName,
+    params,
+  ]);
+
+  /* ---------------- FETCH PRODUCTS ---------------- */
+
   useEffect(() => {
     let isMounted = true;
 
@@ -252,7 +363,9 @@ export default function Products() {
 
       const query = {};
 
-      if (search) query.search = search;
+      if (search) {
+        query.search = search;
+      }
 
       if (selectedCollection === "new arrivals") {
         query.collection = "New Arrivals";
@@ -274,7 +387,9 @@ export default function Products() {
           : data?.products || data?.data || [];
 
         setProducts(
-          fetched.length > 0 || search || selectedCollection
+          fetched.length > 0 ||
+            search ||
+            selectedCollection
             ? fetched
             : FALLBACK_PRODUCTS || []
         );
@@ -302,6 +417,8 @@ export default function Products() {
     };
   }, [search, selectedCollection]);
 
+  /* ---------------- FILTER HELPERS ---------------- */
+
   const toggleItem = (setter, value) => {
     setter((previous) =>
       previous.includes(value)
@@ -316,6 +433,8 @@ export default function Products() {
       [key]: !previous[key],
     }));
   };
+
+  /* ---------------- CATEGORY NAVIGATION ---------------- */
 
   const handleCategoryPillClick = (nextCategory) => {
     setCategory(nextCategory);
@@ -335,6 +454,8 @@ export default function Products() {
     );
   };
 
+  /* ---------------- CLEAR FILTERS ---------------- */
+
   const clearAllFilters = () => {
     setCategory("");
     setSelectedPrices([]);
@@ -346,11 +467,13 @@ export default function Products() {
     navigate("/products");
   };
 
-  // Apply all selected filters to products.
+  /* ---------------- FILTER PRODUCTS ---------------- */
+
   const visibleProducts = useMemo(() => {
     const filtered = products
       .filter((product) => product.isActive !== false)
 
+      // Collection filter
       .filter((product) => {
         if (!selectedCollection) return true;
 
@@ -360,14 +483,17 @@ export default function Products() {
         );
       })
 
+      // Category filter
       .filter((product) =>
         matchesCategory(product.category, category)
       )
 
+      // Price filter
       .filter((product) => {
         if (!selectedPrices.length) return true;
 
-        const price = getProductDisplayPricing(product).price;
+        const price =
+          getProductDisplayPricing(product).price;
 
         return selectedPrices.some((rangeId) => {
           const range = PRICE_RANGES.find(
@@ -380,56 +506,69 @@ export default function Products() {
         });
       })
 
+      // Fabric filter
       .filter((product) => {
         if (!selectedFabrics.length) return true;
 
-        const productFabrics = getProductFabrics(product).map(
-          normalizeFacet
-        );
+        const productFabrics = getProductFabrics(
+          product
+        ).map(normalizeFacet);
 
         return selectedFabrics.some((fabric) =>
           productFabrics.includes(normalizeFacet(fabric))
         );
       })
 
+      // Craft filter
       .filter((product) => {
         if (!selectedCrafts.length) return true;
 
-        const productCrafts = getProductCrafts(product).map(
-          normalizeFacet
-        );
+        const productCrafts = getProductCrafts(
+          product
+        ).map(normalizeFacet);
 
         return selectedCrafts.some((craft) =>
           productCrafts.includes(normalizeFacet(craft))
         );
       })
 
+      // Colour filter
       .filter((product) =>
         matchesSelectedColor(product, selectedColors)
       )
 
+      // Occasion filter
       .filter((product) => {
         if (!selectedOccasions.length) return true;
 
-        const productOccasions = getProductOccasions(product).map(
-          normalizeFacet
-        );
+        const productOccasions = getProductOccasions(
+          product
+        ).map(normalizeFacet);
 
         return selectedOccasions.some((occasion) =>
-          productOccasions.includes(normalizeFacet(occasion))
+          productOccasions.includes(
+            normalizeFacet(occasion)
+          )
         );
       });
 
+    // Sorting
     return [...filtered].sort((a, b) => {
       const priceA = getProductDisplayPricing(a).price;
       const priceB = getProductDisplayPricing(b).price;
 
-      if (sort === "low") return priceA - priceB;
-      if (sort === "high") return priceB - priceA;
+      if (sort === "low") {
+        return priceA - priceB;
+      }
+
+      if (sort === "high") {
+        return priceB - priceA;
+      }
 
       if (sort === "featured") {
         const featuredDifference =
-          (b.featured ? 1 : 0) - (a.featured ? 1 : 0);
+          (b.featured ? 1 : 0) -
+          (a.featured ? 1 : 0);
 
         if (featuredDifference !== 0) {
           return featuredDifference;
@@ -453,6 +592,8 @@ export default function Products() {
     sort,
   ]);
 
+  /* ---------------- ACTIVE FILTER COUNT ---------------- */
+
   const activeFilterCount =
     selectedPrices.length +
     selectedFabrics.length +
@@ -460,6 +601,8 @@ export default function Products() {
     selectedColors.length +
     selectedOccasions.length +
     (category ? 1 : 0);
+
+  /* ---------------- PAGE TITLE ---------------- */
 
   const pageTitle = search
     ? `Search: "${search}"`
@@ -473,7 +616,11 @@ export default function Products() {
     ? `${selectedFabrics[0]} Dupattas`
     : selectedOccasions.length === 1
     ? `${selectedOccasions[0]} Collection`
+    : selectedCrafts.length === 1
+    ? `${selectedCrafts[0]} Collection`
     : category || "All Dupatta Collections";
+
+  /* ---------------- FILTER SECTIONS ---------------- */
 
   const renderFilterSections = () => (
     <>
@@ -493,7 +640,10 @@ export default function Products() {
         {openGroups.price && (
           <div className="filter-options">
             {PRICE_RANGES.map((range) => (
-              <label key={range.id} className="filter-checkbox">
+              <label
+                key={range.id}
+                className="filter-checkbox"
+              >
                 <input
                   type="checkbox"
                   checked={selectedPrices.includes(range.id)}
@@ -501,6 +651,7 @@ export default function Products() {
                     toggleItem(setSelectedPrices, range.id)
                   }
                 />
+
                 <span>{range.label}</span>
               </label>
             ))}
@@ -524,7 +675,10 @@ export default function Products() {
         {openGroups.fabric && (
           <div className="filter-options">
             {FABRICS.map((fabric) => (
-              <label key={fabric} className="filter-checkbox">
+              <label
+                key={fabric}
+                className="filter-checkbox"
+              >
                 <input
                   type="checkbox"
                   checked={selectedFabrics.includes(fabric)}
@@ -532,6 +686,7 @@ export default function Products() {
                     toggleItem(setSelectedFabrics, fabric)
                   }
                 />
+
                 <span>{fabric}</span>
               </label>
             ))}
@@ -555,7 +710,10 @@ export default function Products() {
         {openGroups.craft && (
           <div className="filter-options">
             {CRAFTS.map((craft) => (
-              <label key={craft} className="filter-checkbox">
+              <label
+                key={craft}
+                className="filter-checkbox"
+              >
                 <input
                   type="checkbox"
                   checked={selectedCrafts.includes(craft)}
@@ -563,6 +721,7 @@ export default function Products() {
                     toggleItem(setSelectedCrafts, craft)
                   }
                 />
+
                 <span>{craft}</span>
               </label>
             ))}
@@ -592,9 +751,14 @@ export default function Products() {
               >
                 <input
                   type="checkbox"
-                  checked={selectedColors.includes(swatch.name)}
+                  checked={selectedColors.includes(
+                    swatch.name
+                  )}
                   onChange={() =>
-                    toggleItem(setSelectedColors, swatch.name)
+                    toggleItem(
+                      setSelectedColors,
+                      swatch.name
+                    )
                   }
                 />
 
@@ -637,11 +801,17 @@ export default function Products() {
               >
                 <input
                   type="checkbox"
-                  checked={selectedOccasions.includes(occasion)}
+                  checked={selectedOccasions.includes(
+                    occasion
+                  )}
                   onChange={() =>
-                    toggleItem(setSelectedOccasions, occasion)
+                    toggleItem(
+                      setSelectedOccasions,
+                      occasion
+                    )
                   }
                 />
+
                 <span>{occasion}</span>
               </label>
             ))}
@@ -650,6 +820,8 @@ export default function Products() {
       </div>
     </>
   );
+
+  /* ---------------- PAGE UI ---------------- */
 
   return (
     <main>
@@ -668,6 +840,13 @@ export default function Products() {
               </>
             )}
 
+            {selectedFabrics.length > 0 && (
+              <>
+                <span>/</span>
+                <span>{selectedFabrics[0]}</span>
+              </>
+            )}
+
             {category && (
               <>
                 <span>/</span>
@@ -680,8 +859,8 @@ export default function Products() {
 
           <p>
             Handpicked Indian dupattas crafted in fine silks,
-            Banarasi zari, Bandbandhi, organza, and festive weaves.
-            Free Pan-India shipping above ₹999.
+            Banarasi zari, Bandhani, organza, and festive
+            weaves. Free Pan-India shipping above ₹999.
           </p>
         </div>
       </section>
@@ -700,7 +879,9 @@ export default function Products() {
                 className={`plp-cat-pill ${
                   active ? "active" : ""
                 }`}
-                onClick={() => handleCategoryPillClick(item)}
+                onClick={() =>
+                  handleCategoryPillClick(item)
+                }
               >
                 {item || "All Categories"}
               </button>
@@ -738,8 +919,11 @@ export default function Products() {
           <div>
             <div className="plp-toolbar">
               <p className="plp-count">
-                Showing <strong>{visibleProducts.length}</strong>{" "}
-                {visibleProducts.length === 1 ? "piece" : "pieces"}
+                Showing{" "}
+                <strong>{visibleProducts.length}</strong>{" "}
+                {visibleProducts.length === 1
+                  ? "piece"
+                  : "pieces"}
               </p>
 
               <div className="plp-sort-wrap">
@@ -755,8 +939,12 @@ export default function Products() {
                   }
                 >
                   <option value="featured">Featured</option>
-                  <option value="low">Price: Low to High</option>
-                  <option value="high">Price: High to Low</option>
+                  <option value="low">
+                    Price: Low to High
+                  </option>
+                  <option value="high">
+                    Price: High to Low
+                  </option>
                   <option value="newest">Newest</option>
                 </select>
               </div>
@@ -771,8 +959,12 @@ export default function Products() {
                     className="filter-chip"
                     onClick={() => {
                       setCategory("");
-                      const nextParams = new URLSearchParams(params);
+
+                      const nextParams =
+                        new URLSearchParams(params);
+
                       nextParams.delete("category");
+
                       navigate(
                         nextParams.toString()
                           ? `/products?${nextParams}`
@@ -786,8 +978,9 @@ export default function Products() {
 
                 {selectedPrices.map((id) => {
                   const label =
-                    PRICE_RANGES.find((range) => range.id === id)
-                      ?.label || id;
+                    PRICE_RANGES.find(
+                      (range) => range.id === id
+                    )?.label || id;
 
                   return (
                     <button
@@ -848,7 +1041,10 @@ export default function Products() {
                     key={occasion}
                     className="filter-chip"
                     onClick={() =>
-                      toggleItem(setSelectedOccasions, occasion)
+                      toggleItem(
+                        setSelectedOccasions,
+                        occasion
+                      )
                     }
                   >
                     Occasion: {occasion} <X size={13} />
@@ -866,7 +1062,11 @@ export default function Products() {
               <div className="plp-grid">
                 {visibleProducts.map((product) => (
                   <ProductCard
-                    key={product._id || product.slug || product.name}
+                    key={
+                      product._id ||
+                      product.slug ||
+                      product.name
+                    }
                     product={product}
                   />
                 ))}
@@ -876,9 +1076,10 @@ export default function Products() {
                 <h2>No matching dupattas found</h2>
 
                 <p>
-                  We could not find products matching this colour
-                  or your selected filters. Try another colour or
-                  clear the filters to explore our full collection.
+                  We could not find products matching this
+                  collection or your selected filters. Try
+                  another collection or clear the filters to
+                  explore our full collection.
                 </p>
 
                 <button

@@ -1,3 +1,4 @@
+
 // Shared product taxonomy, attribute inference, and formatting helpers
 // Keeps full compatibility with the existing MongoDB Product schema.
 
@@ -40,48 +41,50 @@ export const COLOR_PALETTE = [
   { name: "Ivory", hex: "#F3ECE0", border: "#C8B89E", aliases: ["ivory", "cream", "white", "off-white", "beige", "ecru"] }
 ];
 
+// Six circular images displayed below "Signature Indian Weaves"
+// Clean navigation URLs are configured here.
 export const FABRIC_SHOWCASE = [
   {
     name: "Banarasi",
     tagline: "Woven Zari Heirloom",
     image: "https://res.cloudinary.com/ecwe1pgq/image/upload/v1796289063/amardeep-dupatta-house/products/lntphwj8atrshk1gxyj3.jpg",
     fallback: "/images/red-embroidered-dupatta.jfif",
-    query: "/products?fabric=Banarasi"
+    query: "/fabrics/banarasi"
   },
   {
     name: "Phulkari",
     tagline: "Vibrant Punjabi Threadwork",
     image: "https://res.cloudinary.com/ecwe1pgq/image/upload/v1796288626/amardeep-dupatta-house/products/gi7yp1phfjklekfqfynx.jpg",
     fallback: "/images/magenta-embroidered-dupatta.jfif",
-    query: "/products?fabric=Phulkari"
+    query: "/fabrics/phulkari"
   },
   {
     name: "Bandhani",
     tagline: "Hand-Tied Gujarati Craft",
     image: "/images/magenta-embroidered-dupatta.jfif",
     fallback: "/images/magenta-embroidered-dupatta.jfif",
-    query: "/products?category=Bandhani"
+    query: "/collections/bandhani"
   },
   {
     name: "Organza",
     tagline: "Sheer Floral Elegance",
     image: "https://res.cloudinary.com/ecwe1pgq/image/upload/v1796288251/amardeep-dupatta-house/products/hfggokehybucbpjoeipy.jpg",
     fallback: "/images/cream-embroidered-dupatta-model.jfif",
-    query: "/products?fabric=Organza"
+    query: "/fabrics/organza"
   },
   {
     name: "Bridal Dupattas",
     tagline: "Sacred Wedding Drapes",
     image: "https://res.cloudinary.com/ecwe1pgq/image/upload/v1796289166/amardeep-dupatta-house/products/j7ldvuymlly2emvbem8s.jpg",
     fallback: "/images/red-embroidered-dupatta.jfif",
-    query: "/products?category=Bridal%20Dupatta"
+    query: "/collections/bridal-dupatta"
   },
   {
     name: "Chanderi & Cotton",
     tagline: "Breathable Grace",
     image: "https://res.cloudinary.com/ecwe1pgq/image/upload/v1796288319/amardeep-dupatta-house/products/otimu6njnxremqyuxgea.jpg",
     fallback: "/images/white-floral-dupatta.jfif",
-    query: "/products?fabric=Cotton"
+    query: "/fabrics/cotton"
   }
 ];
 
@@ -98,9 +101,11 @@ export const formatINR = (amount) =>
 export const getProductDiscount = (price, compareAtPrice) => {
   const p = Number(price || 0);
   const c = Number(compareAtPrice || 0);
+
   if (c > p && c > 0) {
     return Math.round(((c - p) / c) * 100);
   }
+
   return 0;
 };
 
@@ -114,8 +119,10 @@ export const getProductDisplayPricing = (product) => {
     const sorted = [...activeVars].sort(
       (a, b) => Number(a.price || 0) - Number(b.price || 0)
     );
+
     const minVar = sorted[0];
     const maxVar = sorted[sorted.length - 1];
+
     return {
       price: Number(minVar.price || 0),
       compareAtPrice: Number(minVar.compareAtPrice || 0),
@@ -142,6 +149,7 @@ const getSearchableText = (product) => {
 
 export const getProductFabrics = (product) => {
   const text = getSearchableText(product);
+
   const matched = FABRICS.filter((fabric) =>
     text.includes(fabric.toLowerCase())
   );
@@ -149,6 +157,7 @@ export const getProductFabrics = (product) => {
   if (matched.length > 0) return matched;
 
   const cat = String(product?.category || "").toLowerCase();
+
   if (cat.includes("net")) return ["Net"];
   if (cat.includes("bridal")) return ["Silk", "Net"];
   if (cat.includes("bandhani")) return ["Silk", "Cotton"];
@@ -156,11 +165,13 @@ export const getProductFabrics = (product) => {
   if (cat.includes("white")) return ["Cotton", "Chanderi"];
   if (cat.includes("party")) return ["Net", "Silk"];
   if (cat.includes("designer")) return ["Banarasi", "Organza"];
+
   return ["Silk"];
 };
 
 export const getProductCrafts = (product) => {
   const text = getSearchableText(product);
+
   const matched = CRAFTS.filter((craft) =>
     text.includes(craft.toLowerCase())
   );
@@ -168,29 +179,47 @@ export const getProductCrafts = (product) => {
   if (matched.length > 0) return matched;
 
   const cat = String(product?.category || "").toLowerCase();
+
   if (cat.includes("bridal")) return ["Zari", "Embroidery"];
   if (cat.includes("bandhani")) return ["Bandhani", "Gota Patti"];
   if (cat.includes("floral")) return ["Floral", "Embroidery"];
   if (cat.includes("white")) return ["Embroidery", "Floral"];
   if (cat.includes("party")) return ["Zari", "Mirror Work"];
+
   return ["Embroidery"];
 };
 
 export const getProductOccasions = (product) => {
   const text = getSearchableText(product);
+
   const matched = OCCASIONS.filter((occasion) =>
     text.includes(occasion.toLowerCase())
   );
 
   const cat = String(product?.category || "").toLowerCase();
-  if (cat.includes("bridal") && !matched.includes("Bridal")) matched.push("Bridal");
-  if ((cat.includes("party") || cat.includes("designer")) && !matched.includes("Party Wear")) {
+
+  if (cat.includes("bridal") && !matched.includes("Bridal")) {
+    matched.push("Bridal");
+  }
+
+  if (
+    (cat.includes("party") || cat.includes("designer")) &&
+    !matched.includes("Party Wear")
+  ) {
     matched.push("Party Wear");
   }
-  if ((cat.includes("bandhani") || cat.includes("red net") || cat.includes("dupattas")) && !matched.includes("Festive")) {
+
+  if (
+    (cat.includes("bandhani") || cat.includes("red net") || cat.includes("dupattas")) &&
+    !matched.includes("Festive")
+  ) {
     matched.push("Festive");
   }
-  if ((cat.includes("white") || cat.includes("floral")) && !matched.includes("Daily Wear")) {
+
+  if (
+    (cat.includes("white") || cat.includes("floral")) &&
+    !matched.includes("Daily Wear")
+  ) {
     matched.push("Daily Wear");
   }
 
@@ -209,6 +238,7 @@ export const getProductColors = (product) => {
 
   (product?.variations || []).forEach((v) => {
     const c = String(v.color || "").toLowerCase();
+
     COLOR_PALETTE.forEach((swatch) => {
       if (swatch.aliases.some((alias) => c.includes(alias))) {
         matched.add(swatch.name);
@@ -218,10 +248,20 @@ export const getProductColors = (product) => {
 
   if (matched.size === 0) {
     const cat = String(product?.category || "").toLowerCase();
-    if (cat.includes("bridal") || cat.includes("red")) matched.add("Red");
-    else if (cat.includes("white") || cat.includes("floral") || cat.includes("dupattas")) matched.add("Ivory");
-    else if (cat.includes("party")) matched.add("Pastel Pink");
-    else matched.add("Gold");
+
+    if (cat.includes("bridal") || cat.includes("red")) {
+      matched.add("Red");
+    } else if (
+      cat.includes("white") ||
+      cat.includes("floral") ||
+      cat.includes("dupattas")
+    ) {
+      matched.add("Ivory");
+    } else if (cat.includes("party")) {
+      matched.add("Pastel Pink");
+    } else {
+      matched.add("Gold");
+    }
   }
 
   return Array.from(matched);
@@ -231,13 +271,16 @@ export const getProductGallery = (product, selectedVariation = null) => {
   if (!product) return [];
 
   const list = [];
+
   if (selectedVariation?.image) list.push(selectedVariation.image);
   if (product.image) list.push(product.image);
+
   if (Array.isArray(product.images)) {
     product.images.forEach((img) => {
       if (img) list.push(img);
     });
   }
+
   if (Array.isArray(product.variations)) {
     product.variations.forEach((v) => {
       if (v.isActive !== false && v.image) list.push(v.image);
@@ -249,12 +292,15 @@ export const getProductGallery = (product, selectedVariation = null) => {
 
 export const getProductSku = (product, selectedVariation = null) => {
   if (selectedVariation?.sku) return selectedVariation.sku;
+
   const suffix = String(product?._id || "0000").slice(-6).toUpperCase();
+
   return `ADH-${suffix}`;
 };
 
 export const getPincodeEstimate = (pincode) => {
   const clean = String(pincode || "").trim();
+
   if (!/^[1-9][0-9]{5}$/.test(clean)) {
     return {
       valid: false,
@@ -263,6 +309,7 @@ export const getPincodeEstimate = (pincode) => {
   }
 
   const firstDigit = clean[0];
+
   let days = "4–6 business days";
   let region = "Pan-India Express";
 
@@ -322,7 +369,10 @@ export const FALLBACK_PRODUCTS = [
     price: 1899,
     compareAtPrice: 2499,
     image: "/images/cream-embroidered-dupatta-model.jfif",
-    images: ["/images/cream-embroidered-dupatta-model.jfif", "/images/white-floral-dupatta.jfif"],
+    images: [
+      "/images/cream-embroidered-dupatta-model.jfif",
+      "/images/white-floral-dupatta.jfif"
+    ],
     stock: 10,
     variations: []
   },
@@ -350,7 +400,10 @@ export const FALLBACK_PRODUCTS = [
     price: 1299,
     compareAtPrice: 1699,
     image: "/images/white-floral-dupatta.jfif",
-    images: ["/images/white-floral-dupatta.jfif", "/images/cream-embroidered-dupatta-model.jfif"],
+    images: [
+      "/images/white-floral-dupatta.jfif",
+      "/images/cream-embroidered-dupatta-model.jfif"
+    ],
     stock: 15,
     variations: []
   },
