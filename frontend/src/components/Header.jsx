@@ -1,3 +1,4 @@
+
 import "./Header.css";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
@@ -16,13 +17,31 @@ import api, { imageUrl } from "../api";
 import { useStore } from "../context/StoreContext";
 import {
   COLOR_PALETTE,
-  FABRICS,
-  OCCASIONS,
   FALLBACK_PRODUCTS,
   formatINR,
   getProductColors,
   getProductFabrics
 } from "../utils/productHelpers";
+
+// FABRIC MENU: Existing collection categories.
+const FABRIC_MENU_ITEMS = [
+  "Bridal Dupatta",
+  "Bandhani",
+  "Designer Dupatta",
+  "Floral Dupatta",
+  "White Embroidery",
+  "Red Net Dupatta",
+  "Party Wear"
+];
+
+// Convert names into clean URL slugs.
+const slugify = (value = "") =>
+  String(value)
+    .trim()
+    .toLowerCase()
+    .replace(/&/g, "and")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
 
 export default function Header() {
   const { cartCount, wishlist, user, openCart } = useStore();
@@ -34,7 +53,6 @@ export default function Header() {
   const [mobileSection, setMobileSection] = useState("fabric");
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
-  // Predictive search state
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
   const [catalog, setCatalog] = useState([]);
@@ -42,51 +60,80 @@ export default function Header() {
   const headerRef = useRef(null);
   const closeTimerRef = useRef(null);
 
+  // Scroll effect.
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
+
     window.addEventListener("scroll", onScroll, { passive: true });
+
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Load products once for instant predictive search
+  // Load products for predictive search and Occasion menu.
   useEffect(() => {
     let mounted = true;
+
     api
       .get("/products")
       .then((res) => {
         if (!mounted) return;
+
         const list = res.data?.products || [];
-        setCatalog(list.length > 0 ? list : FALLBACK_PRODUCTS);
+
+        setCatalog(
+          list.length > 0 ? list : FALLBACK_PRODUCTS
+        );
       })
       .catch(() => {
-        if (mounted) setCatalog(FALLBACK_PRODUCTS);
+        if (mounted) {
+          setCatalog(FALLBACK_PRODUCTS);
+        }
       });
+
     return () => {
       mounted = false;
     };
   }, []);
 
-  // Close predictive dropdown when clicking outside
+  // Close dropdowns when clicking outside the header.
   useEffect(() => {
     const handleClickOutside = (e) => {
-      if (headerRef.current && !headerRef.current.contains(e.target)) {
+      if (
+        headerRef.current &&
+        !headerRef.current.contains(e.target)
+      ) {
         setSearchFocused(false);
         setActiveMenu(null);
       }
     };
+
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+
+    return () => {
+      document.removeEventListener(
+        "mousedown",
+        handleClickOutside
+      );
+    };
   }, []);
 
+  // Predictive search results.
   const predictiveResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+
     if (!q) return [];
 
     return catalog
       .filter((p) => p.isActive !== false)
       .filter((p) => {
-        const fabrics = getProductFabrics(p).join(" ").toLowerCase();
-        const colors = getProductColors(p).join(" ").toLowerCase();
+        const fabrics = getProductFabrics(p)
+          .join(" ")
+          .toLowerCase();
+
+        const colors = getProductColors(p)
+          .join(" ")
+          .toLowerCase();
+
         return (
           (p.name || "").toLowerCase().includes(q) ||
           (p.category || "").toLowerCase().includes(q) ||
@@ -97,17 +144,36 @@ export default function Header() {
       .slice(0, 5);
   }, [catalog, searchQuery]);
 
+  // Active products for Occasion menu.
+  const occasionProducts = useMemo(() => {
+    return catalog.filter(
+      (product) =>
+        product.isActive !== false &&
+        product.name &&
+        (product.slug || product._id)
+    );
+  }, [catalog]);
+
+  // Search submit.
   const submitSearch = (e) => {
     e.preventDefault();
+
     const q = searchQuery.trim();
+
     if (!q) return;
+
     setSearchFocused(false);
     setMobileSearchOpen(false);
+
     navigate(`/products?search=${encodeURIComponent(q)}`);
   };
 
+  // Mega menu handlers.
   const handleMenuEnter = (menuKey) => {
-    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+    }
+
     setActiveMenu(menuKey);
   };
 
@@ -117,6 +183,7 @@ export default function Header() {
     }, 140);
   };
 
+  // Close all menus.
   const closeAll = () => {
     setActiveMenu(null);
     setMobileOpen(false);
@@ -124,10 +191,19 @@ export default function Header() {
     setMobileSearchOpen(false);
   };
 
+  // Product detail URL.
+  const getProductUrl = (product) =>
+    `/product/${product.slug || product._id}`;
+
+  // Search input component.
   const renderSearchInput = () => (
     <div className="predictive-search-wrap">
-      <form className="search-input-box" onSubmit={submitSearch}>
+      <form
+        className="search-input-box"
+        onSubmit={submitSearch}
+      >
         <Search size={16} />
+
         <input
           type="search"
           value={searchQuery}
@@ -139,6 +215,7 @@ export default function Header() {
           placeholder="Search dupattas, fabrics..."
           aria-label="Search dupattas"
         />
+
         {searchQuery && (
           <button
             type="button"
@@ -161,8 +238,8 @@ export default function Header() {
             <>
               {predictiveResults.map((p) => (
                 <Link
-                  key={p._id}
-                  to={`/product/${p.slug || p._id}`}
+                  key={p._id || p.slug || p.name}
+                  to={getProductUrl(p)}
                   className="predictive-item"
                   onClick={closeAll}
                 >
@@ -171,13 +248,16 @@ export default function Header() {
                     alt={p.name}
                     onError={(e) => {
                       e.currentTarget.onerror = null;
-                      e.currentTarget.src = "/images/red-embroidered-dupatta.jfif";
+                      e.currentTarget.src =
+                        "/images/red-embroidered-dupatta.jfif";
                     }}
                   />
+
                   <div className="predictive-item-info">
                     <b>{p.name}</b>
                     <small>{p.category}</small>
                   </div>
+
                   <span className="predictive-item-price">
                     {formatINR(p.price)}
                   </span>
@@ -194,7 +274,8 @@ export default function Header() {
             </>
           ) : (
             <div className="predictive-empty">
-              No exact match for "{searchQuery.trim()}". Try "Bridal", "Banarasi", or "Red".
+              No exact match for "{searchQuery.trim()}". Try
+              "Bridal", "Banarasi", or "Red".
             </div>
           )}
         </div>
@@ -204,9 +285,11 @@ export default function Header() {
 
   return (
     <>
+      {/* ANNOUNCEMENT BAR */}
       <div className="announcement-bar">
         <span>✦</span>
-        Free Shipping Across India on Orders Above ₹999 &nbsp;|&nbsp; Cash on Delivery Available
+        Free Shipping Across India on Orders Above ₹999
+        &nbsp;|&nbsp; Cash on Delivery Available
         <span>✦</span>
       </div>
 
@@ -214,8 +297,10 @@ export default function Header() {
         ref={headerRef}
         className={`site-header ${scrolled ? "scrolled" : ""}`}
       >
+        {/* HEADER MAIN */}
         <div className="container header-main">
-          {/* LEFT: Mobile toggle + Desktop Predictive Search */}
+
+          {/* LEFT: MOBILE MENU AND SEARCH */}
           <div className="header-left">
             <button
               type="button"
@@ -226,28 +311,39 @@ export default function Header() {
               <Menu size={20} />
             </button>
 
-            <div className="header-desktop-search">{renderSearchInput()}</div>
+            <div className="header-desktop-search">
+              {renderSearchInput()}
+            </div>
           </div>
 
-          {/* CENTER: Brand Logo */}
+          {/* CENTER: LOGO */}
           <Link
             to="/"
             className="brand-logo-link"
             aria-label="Amardeep Dupatta House Home"
             onClick={closeAll}
           >
-            <img src="/amardeep-logo.png" alt="Amardeep Dupatta House" />
+            <img
+              src="/amardeep-logo.png"
+              alt="Amardeep Dupatta House"
+            />
           </Link>
 
-          {/* RIGHT: Search (mobile), Wishlist, Account, Bag Drawer */}
+          {/* RIGHT: HEADER ICONS */}
           <div className="header-right">
             <button
               type="button"
               className="header-icon-btn mobile-search-toggle"
-              onClick={() => setMobileSearchOpen((v) => !v)}
+              onClick={() =>
+                setMobileSearchOpen((v) => !v)
+              }
               aria-label="Toggle search"
             >
-              {mobileSearchOpen ? <X size={20} /> : <Search size={20} />}
+              {mobileSearchOpen ? (
+                <X size={20} />
+              ) : (
+                <Search size={20} />
+              )}
             </button>
 
             <Link
@@ -257,15 +353,20 @@ export default function Header() {
               onClick={closeAll}
             >
               <Heart size={20} />
+
               {wishlist.length > 0 && (
-                <span className="header-badge">{wishlist.length}</span>
+                <span className="header-badge">
+                  {wishlist.length}
+                </span>
               )}
             </Link>
 
             <Link
               to="/account"
               className="header-icon-btn"
-              aria-label={user ? `Account (${user.name})` : "Sign in"}
+              aria-label={
+                user ? `Account (${user.name})` : "Sign in"
+              }
               onClick={closeAll}
             >
               <UserRound size={20} />
@@ -278,34 +379,47 @@ export default function Header() {
               aria-label={`Shopping bag (${cartCount} items)`}
             >
               <ShoppingBag size={20} />
+
               {cartCount > 0 && (
-                <span className="header-badge">{cartCount}</span>
+                <span className="header-badge">
+                  {cartCount}
+                </span>
               )}
             </button>
           </div>
         </div>
 
-        {/* MOBILE EXPANDABLE SEARCH */}
-        <div className={`mobile-search-bar ${mobileSearchOpen ? "open" : ""}`}>
+        {/* MOBILE SEARCH */}
+        <div
+          className={`mobile-search-bar ${
+            mobileSearchOpen ? "open" : ""
+          }`}
+        >
           {renderSearchInput()}
         </div>
 
-        {/* DESKTOP MEGA-MENU BAR */}
+        {/* DESKTOP NAVIGATION */}
         <nav
           className="desktop-nav-bar"
           aria-label="Main navigation"
           onMouseLeave={handleMenuLeave}
         >
           <div className="container desktop-nav-inner">
+
+            {/* FABRIC MENU */}
             <div
               className="nav-item-wrapper"
               onMouseEnter={() => handleMenuEnter("fabric")}
             >
               <button
                 type="button"
-                className={`nav-item-btn ${activeMenu === "fabric" ? "open" : ""}`}
+                className={`nav-item-btn ${
+                  activeMenu === "fabric" ? "open" : ""
+                }`}
                 onClick={() =>
-                  setActiveMenu(activeMenu === "fabric" ? null : "fabric")
+                  setActiveMenu(
+                    activeMenu === "fabric" ? null : "fabric"
+                  )
                 }
               >
                 Shop by Fabric
@@ -313,15 +427,20 @@ export default function Header() {
               </button>
             </div>
 
+            {/* OCCASION MENU */}
             <div
               className="nav-item-wrapper"
               onMouseEnter={() => handleMenuEnter("occasion")}
             >
               <button
                 type="button"
-                className={`nav-item-btn ${activeMenu === "occasion" ? "open" : ""}`}
+                className={`nav-item-btn ${
+                  activeMenu === "occasion" ? "open" : ""
+                }`}
                 onClick={() =>
-                  setActiveMenu(activeMenu === "occasion" ? null : "occasion")
+                  setActiveMenu(
+                    activeMenu === "occasion" ? null : "occasion"
+                  )
                 }
               >
                 Shop by Occasion
@@ -329,15 +448,20 @@ export default function Header() {
               </button>
             </div>
 
+            {/* COLOR MENU */}
             <div
               className="nav-item-wrapper"
               onMouseEnter={() => handleMenuEnter("color")}
             >
               <button
                 type="button"
-                className={`nav-item-btn ${activeMenu === "color" ? "open" : ""}`}
+                className={`nav-item-btn ${
+                  activeMenu === "color" ? "open" : ""
+                }`}
                 onClick={() =>
-                  setActiveMenu(activeMenu === "color" ? null : "color")
+                  setActiveMenu(
+                    activeMenu === "color" ? null : "color"
+                  )
                 }
               >
                 Shop by Color
@@ -345,8 +469,9 @@ export default function Header() {
               </button>
             </div>
 
+            {/* NEW ARRIVALS */}
             <NavLink
-              to="/products?collection=New%20Arrivals"
+              to="/new-arrivals"
               className="nav-item-link"
               onMouseEnter={() => setActiveMenu(null)}
               onClick={closeAll}
@@ -355,8 +480,9 @@ export default function Header() {
               New Arrivals
             </NavLink>
 
+            {/* BEST SELLERS */}
             <NavLink
-              to="/products?collection=Best%20Sellers"
+              to="/best-sellers"
               className="nav-item-link"
               onMouseEnter={() => setActiveMenu(null)}
               onClick={closeAll}
@@ -364,8 +490,9 @@ export default function Header() {
               Best Sellers
             </NavLink>
 
+            {/* ALL DUPATTAS */}
             <NavLink
-              to="/products"
+              to="/collections"
               className="nav-item-link"
               onMouseEnter={() => setActiveMenu(null)}
               onClick={closeAll}
@@ -373,6 +500,7 @@ export default function Header() {
               All Dupattas
             </NavLink>
 
+            {/* ABOUT */}
             <NavLink
               to="/about"
               className="nav-item-link"
@@ -382,6 +510,7 @@ export default function Header() {
               About
             </NavLink>
 
+            {/* CONTACT */}
             <NavLink
               to="/contact"
               className="nav-item-link"
@@ -391,121 +520,110 @@ export default function Header() {
               Contact
             </NavLink>
 
-            {/* MEGA MENU DROPDOWN PANEL */}
+            {/* MEGA MENU */}
             {activeMenu && (
               <div
                 className="mega-menu-panel"
-                onMouseEnter={() => handleMenuEnter(activeMenu)}
+                onMouseEnter={() =>
+                  handleMenuEnter(activeMenu)
+                }
               >
+
+                {/* FABRIC MEGA MENU */}
                 {activeMenu === "fabric" && (
                   <div className="mega-menu-grid">
                     <div className="mega-menu-col">
-                      <h4>Handloom & Heritage Fabrics</h4>
+                      <h4>Explore Our Dupatta Collections</h4>
+
                       <div className="mega-links-two-col">
-                        {FABRICS.map((fabric) => (
+                        {FABRIC_MENU_ITEMS.map((fabric) => (
                           <Link
                             key={fabric}
-                            to={`/products?fabric=${encodeURIComponent(fabric)}`}
+                            to={`/collections/${slugify(fabric)}`}
                             className="mega-link-btn"
                             onClick={closeAll}
                           >
-                            {fabric} Dupattas
+                            {fabric}
                           </Link>
                         ))}
                       </div>
                     </div>
 
-                    <div className="mega-menu-col">
-                      <h4>Signature Categories</h4>
-                      <div className="mega-links-two-col">
-                        <Link to="/collections/bridal-dupatta" className="mega-link-btn" onClick={closeAll}>
-                          Bridal Dupatta
-                        </Link>
-                        <Link to="/collections/bandhani" className="mega-link-btn" onClick={closeAll}>
-                          Bandhani
-                        </Link>
-                        <Link to="/collections/floral-dupatta" className="mega-link-btn" onClick={closeAll}>
-                          Floral Dupatta
-                        </Link>
-                        <Link to="/collections/red-net-dupatta" className="mega-link-btn" onClick={closeAll}>
-                          Red Net Dupatta
-                        </Link>
-                      </div>
-                    </div>
-
                     <Link
-                      to="/products?fabric=Banarasi"
+                      to="/collections"
                       className="mega-featured-card"
                       onClick={closeAll}
                     >
-                      <img src="/images/red-embroidered-dupatta.jfif" alt="Banarasi Bridal Edit" />
+                      <img
+                        src="/images/red-embroidered-dupatta.jfif"
+                        alt="Amardeep Dupatta Collections"
+                      />
+
                       <div>
-                        <b>The Banarasi Zari Edit</b>
-                        <span>Heirloom weaves crafted for grandeur →</span>
+                        <b>Explore All Dupattas</b>
+                        <span>
+                          Discover our complete collection →
+                        </span>
                       </div>
                     </Link>
                   </div>
                 )}
 
+                {/* OCCASION MEGA MENU: PRODUCT NAMES */}
                 {activeMenu === "occasion" && (
                   <div className="mega-menu-grid">
                     <div className="mega-menu-col">
-                      <h4>Curated by Occasion</h4>
+                      <h4>Explore Our Dupatta Collection</h4>
+
                       <div className="mega-links-two-col">
-                        {OCCASIONS.map((occ) => (
+                        {occasionProducts.map((product) => (
                           <Link
-                            key={occ}
-                            to={`/products?occasion=${encodeURIComponent(occ)}`}
+                            key={
+                              product._id ||
+                              product.slug ||
+                              product.name
+                            }
+                            to={getProductUrl(product)}
                             className="mega-link-btn"
                             onClick={closeAll}
                           >
-                            {occ} Collection
+                            {product.name}
                           </Link>
                         ))}
                       </div>
                     </div>
 
-                    <div className="mega-menu-col">
-                      <h4>Craft & Workmanship</h4>
-                      <div className="mega-links-two-col">
-                        <Link to="/products?craft=Zari" className="mega-link-btn" onClick={closeAll}>
-                          Zari Work
-                        </Link>
-                        <Link to="/products?craft=Gota%20Patti" className="mega-link-btn" onClick={closeAll}>
-                          Gota Patti
-                        </Link>
-                        <Link to="/products?craft=Embroidery" className="mega-link-btn" onClick={closeAll}>
-                          Thread Embroidery
-                        </Link>
-                        <Link to="/products?craft=Mirror%20Work" className="mega-link-btn" onClick={closeAll}>
-                          Mirror Work
-                        </Link>
-                      </div>
-                    </div>
-
                     <Link
-                      to="/products?occasion=Bridal"
+                      to="/collections"
                       className="mega-featured-card"
                       onClick={closeAll}
                     >
-                      <img src="/images/red-embroidered-dupatta.jfif" alt="Bridal Dupattas" />
+                      <img
+                        src="/images/red-net-dupatta.jfif"
+                        alt="Amardeep Dupatta Collection"
+                      />
+
                       <div>
-                        <b>Bridal & Wedding Trousseau</b>
-                        <span>Auspicious reds, maroons & gold borders →</span>
+                        <b>Explore All Collections</b>
+                        <span>
+                          Discover your favourite dupatta →
+                        </span>
                       </div>
                     </Link>
                   </div>
                 )}
 
+                {/* COLOR MEGA MENU */}
                 {activeMenu === "color" && (
                   <div className="mega-menu-grid">
                     <div className="mega-menu-col">
                       <h4>Explore by Colour Palette</h4>
+
                       <div className="mega-links-two-col">
                         {COLOR_PALETTE.map((swatch) => (
                           <Link
                             key={swatch.name}
-                            to={`/products?color=${encodeURIComponent(swatch.name)}`}
+                            to={`/colors/${slugify(swatch.name)}`}
                             className="mega-link-btn"
                             onClick={closeAll}
                           >
@@ -513,9 +631,12 @@ export default function Header() {
                               className="mega-color-dot"
                               style={{
                                 background: swatch.hex,
-                                border: swatch.border ? `1px solid ${swatch.border}` : "none"
+                                border: swatch.border
+                                  ? `1px solid ${swatch.border}`
+                                  : "none"
                               }}
                             />
+
                             {swatch.name}
                           </Link>
                         ))}
@@ -524,31 +645,57 @@ export default function Header() {
 
                     <div className="mega-menu-col">
                       <h4>Trending Combinations</h4>
+
                       <div className="mega-links-two-col">
-                        <Link to="/products?color=Red" className="mega-link-btn" onClick={closeAll}>
+                        <Link
+                          to="/colors/red"
+                          className="mega-link-btn"
+                          onClick={closeAll}
+                        >
                           Bridal Red & Gold
                         </Link>
-                        <Link to="/products?color=Ivory" className="mega-link-btn" onClick={closeAll}>
+
+                        <Link
+                          to="/colors/ivory"
+                          className="mega-link-btn"
+                          onClick={closeAll}
+                        >
                           Ivory & Pastels
                         </Link>
-                        <Link to="/products?color=Maroon" className="mega-link-btn" onClick={closeAll}>
+
+                        <Link
+                          to="/colors/maroon"
+                          className="mega-link-btn"
+                          onClick={closeAll}
+                        >
                           Royal Maroon
                         </Link>
-                        <Link to="/products?color=Pastel%20Pink" className="mega-link-btn" onClick={closeAll}>
+
+                        <Link
+                          to="/colors/pastel-pink"
+                          className="mega-link-btn"
+                          onClick={closeAll}
+                        >
                           Festive Rose & Rani
                         </Link>
                       </div>
                     </div>
 
                     <Link
-                      to="/products?color=Ivory"
+                      to="/colors/ivory"
                       className="mega-featured-card"
                       onClick={closeAll}
                     >
-                      <img src="/images/cream-embroidered-dupatta-model.jfif" alt="Ivory & Pastel Edit" />
+                      <img
+                        src="/images/cream-embroidered-dupatta-model.jfif"
+                        alt="Ivory & Pastel Edit"
+                      />
+
                       <div>
                         <b>Ivory & Pastel Florals</b>
-                        <span>Subtle daytime elegance →</span>
+                        <span>
+                          Subtle daytime elegance →
+                        </span>
                       </div>
                     </Link>
                   </div>
@@ -573,6 +720,7 @@ export default function Header() {
           >
             <div className="mobile-drawer-head">
               <span>Amardeep Menu</span>
+
               <button
                 type="button"
                 className="header-icon-btn"
@@ -584,22 +732,27 @@ export default function Header() {
             </div>
 
             <div className="mobile-drawer-body">
+
+              {/* MOBILE FABRIC MENU */}
               <button
                 type="button"
                 className="mobile-accordion-trigger"
                 onClick={() =>
-                  setMobileSection(mobileSection === "fabric" ? "" : "fabric")
+                  setMobileSection(
+                    mobileSection === "fabric" ? "" : "fabric"
+                  )
                 }
               >
                 Shop by Fabric
                 <ChevronDown size={16} />
               </button>
+
               {mobileSection === "fabric" && (
                 <div className="mobile-accordion-list">
-                  {FABRICS.map((fabric) => (
+                  {FABRIC_MENU_ITEMS.map((fabric) => (
                     <Link
                       key={fabric}
-                      to={`/products?fabric=${encodeURIComponent(fabric)}`}
+                      to={`/collections/${slugify(fabric)}`}
                       onClick={closeAll}
                     >
                       {fabric}
@@ -608,46 +761,58 @@ export default function Header() {
                 </div>
               )}
 
+              {/* MOBILE OCCASION MENU: PRODUCT NAMES */}
               <button
                 type="button"
                 className="mobile-accordion-trigger"
                 onClick={() =>
-                  setMobileSection(mobileSection === "occasion" ? "" : "occasion")
+                  setMobileSection(
+                    mobileSection === "occasion" ? "" : "occasion"
+                  )
                 }
               >
                 Shop by Occasion
                 <ChevronDown size={16} />
               </button>
+
               {mobileSection === "occasion" && (
                 <div className="mobile-accordion-list">
-                  {OCCASIONS.map((occ) => (
+                  {occasionProducts.map((product) => (
                     <Link
-                      key={occ}
-                      to={`/products?occasion=${encodeURIComponent(occ)}`}
+                      key={
+                        product._id ||
+                        product.slug ||
+                        product.name
+                      }
+                      to={getProductUrl(product)}
                       onClick={closeAll}
                     >
-                      {occ}
+                      {product.name}
                     </Link>
                   ))}
                 </div>
               )}
 
+              {/* MOBILE COLOR MENU */}
               <button
                 type="button"
                 className="mobile-accordion-trigger"
                 onClick={() =>
-                  setMobileSection(mobileSection === "color" ? "" : "color")
+                  setMobileSection(
+                    mobileSection === "color" ? "" : "color"
+                  )
                 }
               >
                 Shop by Color
                 <ChevronDown size={16} />
               </button>
+
               {mobileSection === "color" && (
                 <div className="mobile-accordion-list">
                   {COLOR_PALETTE.map((c) => (
                     <Link
                       key={c.name}
-                      to={`/products?color=${encodeURIComponent(c.name)}`}
+                      to={`/colors/${slugify(c.name)}`}
                       onClick={closeAll}
                     >
                       <span
@@ -659,39 +824,67 @@ export default function Header() {
                             : "1px solid rgba(0, 0, 0, 0.12)"
                         }}
                       />
+
                       {c.name}
                     </Link>
                   ))}
                 </div>
               )}
 
+              {/* MOBILE MAIN LINKS */}
               <Link
-                to="/products?collection=New%20Arrivals"
+                to="/new-arrivals"
                 className="mobile-nav-link"
                 onClick={closeAll}
               >
                 New Arrivals
               </Link>
+
               <Link
-                to="/products?collection=Best%20Sellers"
+                to="/best-sellers"
                 className="mobile-nav-link"
                 onClick={closeAll}
               >
                 Best Sellers
               </Link>
-              <Link to="/products" className="mobile-nav-link" onClick={closeAll}>
+
+              <Link
+                to="/collections"
+                className="mobile-nav-link"
+                onClick={closeAll}
+              >
                 All Dupattas
               </Link>
-              <Link to="/wishlist" className="mobile-nav-link" onClick={closeAll}>
+
+              <Link
+                to="/wishlist"
+                className="mobile-nav-link"
+                onClick={closeAll}
+              >
                 Wishlist ({wishlist.length})
               </Link>
-              <Link to="/account" className="mobile-nav-link" onClick={closeAll}>
+
+              <Link
+                to="/account"
+                className="mobile-nav-link"
+                onClick={closeAll}
+              >
                 My Account
               </Link>
-              <Link to="/about" className="mobile-nav-link" onClick={closeAll}>
+
+              <Link
+                to="/about"
+                className="mobile-nav-link"
+                onClick={closeAll}
+              >
                 Our Heritage
               </Link>
-              <Link to="/contact" className="mobile-nav-link" onClick={closeAll}>
+
+              <Link
+                to="/contact"
+                className="mobile-nav-link"
+                onClick={closeAll}
+              >
                 Contact & Store
               </Link>
 

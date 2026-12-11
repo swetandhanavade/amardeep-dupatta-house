@@ -1,3 +1,4 @@
+
 import React, { useEffect } from "react";
 import {
   Routes,
@@ -58,13 +59,13 @@ export default function App() {
         {/* HOME */}
         <Route path="/" element={<Home />} />
 
-        {/* COLLECTIONS */}
+        {/* ALL COLLECTIONS */}
         <Route path="/collections" element={<Products />} />
 
-        {/* CATEGORY COLLECTION */}
+        {/* CATEGORY COLLECTIONS */}
         <Route path="/collections/:category" element={<Products />} />
 
-        {/* ALL PRODUCTS */}
+        {/* ALL PRODUCTS - OLD URL PRESERVED */}
         <Route path="/products" element={<Products />} />
 
         {/* NEW ARRIVALS */}
@@ -73,8 +74,26 @@ export default function App() {
         {/* BEST SELLERS */}
         <Route path="/best-sellers" element={<Products />} />
 
-        {/* PRODUCT DETAILS - SEO FRIENDLY URL */}
-        <Route path="/product/:slug" element={<ProductDetails />} />
+        {/* SHOP BY FABRIC */}
+        <Route path="/fabrics" element={<Products />} />
+        <Route path="/fabrics/:fabric" element={<Products />} />
+
+        {/* SHOP BY OCCASION */}
+        <Route path="/occasions" element={<Products />} />
+        <Route path="/occasions/:occasion" element={<Products />} />
+
+        {/* SHOP BY COLOR */}
+        <Route path="/colors" element={<Products />} />
+        <Route path="/colors/:color" element={<Products />} />
+
+        {/* SHOP BY CRAFT */}
+        <Route path="/craft/:craft" element={<Products />} />
+
+        {/* PRODUCT DETAILS - KEEP EXISTING SEO URL */}
+        <Route
+          path="/product/:slug"
+          element={<ProductDetails />}
+        />
 
         {/* CART */}
         <Route path="/cart" element={<Cart />} />
@@ -89,10 +108,16 @@ export default function App() {
         <Route path="/account" element={<Account />} />
 
         {/* CUSTOMER LOGIN */}
-        <Route path="/login" element={<Navigate to="/account" replace />} />
+        <Route
+          path="/login"
+          element={<Navigate to="/account" replace />}
+        />
 
         {/* CUSTOMER REGISTER */}
-        <Route path="/register" element={<Navigate to="/account" replace />} />
+        <Route
+          path="/register"
+          element={<Navigate to="/account" replace />}
+        />
 
         {/* WISHLIST */}
         <Route path="/wishlist" element={<Wishlist />} />
@@ -100,8 +125,20 @@ export default function App() {
         {/* ABOUT */}
         <Route path="/about" element={<About />} />
 
+        {/* OPTIONAL SEO-FRIENDLY ABOUT URL */}
+        <Route
+          path="/about-us"
+          element={<Navigate to="/about" replace />}
+        />
+
         {/* CONTACT */}
         <Route path="/contact" element={<Contact />} />
+
+        {/* OPTIONAL SEO-FRIENDLY CONTACT URL */}
+        <Route
+          path="/contact-us"
+          element={<Navigate to="/contact" replace />}
+        />
 
         {/* ADMIN LOGIN */}
         <Route path="/admin/login" element={<AdminLogin />} />
@@ -114,9 +151,16 @@ export default function App() {
           path="*"
           element={
             <main className="empty-state container">
-              <span className="eyebrow">404 · PAGE NOT FOUND</span>
+              <span className="eyebrow">
+                404 · PAGE NOT FOUND
+              </span>
+
               <h1>Page not found</h1>
-              <p>The drape or collection you are looking for may have moved.</p>
+
+              <p>
+                The drape or collection you are looking for may have moved.
+              </p>
+
               <a href="/" className="btn btn-dark">
                 Return Home
               </a>
