@@ -8,14 +8,12 @@ import {
   formatINR,
   getProductDiscount,
   getProductDisplayPricing,
-  getProductFabrics,
-  getProductGallery
+  getProductFabrics
 } from "../utils/productHelpers";
 
 export default function ProductCard({ product }) {
   const { addToCart, wishlist, toggleWishlist, openQuickView } = useStore();
   const [primaryBroken, setPrimaryBroken] = useState(false);
-  const [secondaryBroken, setSecondaryBroken] = useState(false);
 
   const saved = wishlist.some((item) => item._id === product._id);
 
@@ -23,8 +21,6 @@ export default function ProductCard({ product }) {
   const discount = getProductDiscount(price, compareAtPrice);
 
   const productUrl = `/product/${product.slug || product._id}`;
-  const gallery = getProductGallery(product);
-  const secondaryImage = gallery.length > 1 ? gallery[1] : null;
   const primaryFabric = getProductFabrics(product)[0];
 
   const hasVariations = (product.variations || []).some(
@@ -74,15 +70,6 @@ export default function ProductCard({ product }) {
             loading="lazy"
             onError={() => setPrimaryBroken(true)}
           />
-          {secondaryImage && !secondaryBroken && (
-            <img
-              className="product-image-secondary"
-              src={imageUrl(secondaryImage)}
-              alt={`${product.name} alternate view`}
-              loading="lazy"
-              onError={() => setSecondaryBroken(true)}
-            />
-          )}
         </Link>
 
         {/* Badges */}

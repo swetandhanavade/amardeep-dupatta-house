@@ -58,8 +58,8 @@ export const FABRIC_SHOWCASE = [
   {
     name: "Bandhani",
     tagline: "Hand-Tied Gujarati Craft",
-    image: "/images/bandhani-dupatta-model.jfif",
-    fallback: "/images/bandhani-dupatta-model.jfif",
+    image: "/images/magenta-embroidered-dupatta.jfif",
+    fallback: "/images/magenta-embroidered-dupatta.jfif",
     query: "/products?category=Bandhani"
   },
   {
@@ -73,7 +73,7 @@ export const FABRIC_SHOWCASE = [
     name: "Bridal Dupattas",
     tagline: "Sacred Wedding Drapes",
     image: "https://res.cloudinary.com/ecwe1pgq/image/upload/v1796289166/amardeep-dupatta-house/products/j7ldvuymlly2emvbem8s.jpg",
-    fallback: "/images/red-net-dupatta.jfif",
+    fallback: "/images/red-embroidered-dupatta.jfif",
     query: "/products?category=Bridal%20Dupatta"
   },
   {
@@ -294,7 +294,7 @@ export const FALLBACK_PRODUCTS = [
     price: 2499,
     compareAtPrice: 3499,
     image: "/images/red-embroidered-dupatta.jfif",
-    images: ["/images/red-embroidered-dupatta.jfif", "/images/red-net-dupatta.jfif"],
+    images: ["/images/red-embroidered-dupatta.jfif"],
     stock: 12,
     variations: []
   },
@@ -307,8 +307,8 @@ export const FALLBACK_PRODUCTS = [
     description: "Authentic hand-tied Bandhani dots on lustrous silk-blend drape finished with delicate gota patti edging.",
     price: 1499,
     compareAtPrice: 1999,
-    image: "/images/bandhani-dupatta-model.jfif",
-    images: ["/images/bandhani-dupatta-model.jfif", "/images/red-embroidered-dupatta.jfif"],
+    image: "/images/magenta-embroidered-dupatta.jfif",
+    images: ["/images/magenta-embroidered-dupatta.jfif"],
     stock: 18,
     variations: []
   },
@@ -336,7 +336,7 @@ export const FALLBACK_PRODUCTS = [
     price: 1999,
     compareAtPrice: 2799,
     image: "/images/magenta-embroidered-dupatta.jfif",
-    images: ["/images/magenta-embroidered-dupatta.jfif", "/images/bandhani-dupatta-model.jfif"],
+    images: ["/images/magenta-embroidered-dupatta.jfif"],
     stock: 9,
     variations: []
   },
@@ -363,8 +363,8 @@ export const FALLBACK_PRODUCTS = [
     description: "Sheer bridal net dupatta in auspicious sindoori red with heavy zari & gota patti pallu border.",
     price: 2899,
     compareAtPrice: 3999,
-    image: "/images/red-net-dupatta.jfif",
-    images: ["/images/red-net-dupatta.jfif", "/images/red-embroidered-dupatta.jfif"],
+    image: "/images/red-embroidered-dupatta.jfif",
+    images: ["/images/red-embroidered-dupatta.jfif"],
     stock: 7,
     variations: []
   }

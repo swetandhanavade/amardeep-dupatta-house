@@ -20,9 +20,9 @@
 .admin-profile-combined .panel-head h2 {
   margin: 0;
   color: #300b18;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 25px;
-  font-weight: 400;
+  font-family: var(--sans);
+  font-size: 22px;
+  font-weight: 600;
 }
 
 .admin-profile-combined .admin-form-grid {

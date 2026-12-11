@@ -74,17 +74,18 @@
 }
 
 .hero-slide-content h1 {
-  font-family: var(--serif);
-  font-weight: 500;
-  font-size: clamp(32px, 4.2vw, 56px);
-  line-height: 1.12;
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: clamp(30px, 3.8vw, 50px);
+  line-height: 1.18;
   margin: 0 0 16px;
   color: #FFFFFF;
 }
 
-.hero-slide-content h1 i {
+.hero-slide-content h1 i,
+.hero-slide-content h1 span {
   color: var(--gold-light);
-  font-style: italic;
+  font-style: normal;
 }
 
 .hero-slide-content p {
@@ -255,8 +256,8 @@
 }
 
 .fabric-card h3 {
-  font-family: var(--serif);
-  font-size: 18px;
+  font-family: var(--sans);
+  font-size: 16px;
   font-weight: 600;
   color: var(--charcoal);
   margin: 0;
@@ -337,15 +338,17 @@
 }
 
 .swatch-header-center h2 {
-  font-family: var(--serif);
-  font-size: clamp(28px, 3.2vw, 40px);
-  font-weight: 500;
+  font-family: var(--sans);
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 600;
   color: var(--charcoal);
   margin: 8px 0 10px;
 }
 
-.swatch-header-center h2 i {
+.swatch-header-center h2 i,
+.swatch-header-center h2 span {
   color: var(--maroon);
+  font-style: normal;
 }
 
 .swatch-header-center p {
@@ -447,10 +450,10 @@
 }
 
 .split-banner-copy h3 {
-  font-family: var(--serif);
-  font-size: clamp(24px, 2.5vw, 32px);
-  font-weight: 500;
-  line-height: 1.18;
+  font-family: var(--sans);
+  font-size: clamp(22px, 2.3vw, 29px);
+  font-weight: 600;
+  line-height: 1.22;
   margin: 8px 0 10px;
   color: #FFFFFF;
 }
@@ -524,8 +527,8 @@
 }
 
 .trust-item h4 {
-  font-family: var(--serif);
-  font-size: 18px;
+  font-family: var(--sans);
+  font-size: 16px;
   font-weight: 600;
   color: #FFFFFF;
   margin: 0 0 4px;
@@ -588,9 +591,9 @@
 }
 
 .lookbook-overlay b {
-  font-family: var(--serif);
-  font-size: 18px;
-  font-weight: 500;
+  font-family: var(--sans);
+  font-size: 16px;
+  font-weight: 600;
   margin-top: 4px;
 }
 
@@ -656,10 +659,16 @@
 }
 
 .home-store-copy h2 {
-  font-family: var(--serif);
-  font-size: clamp(28px, 3.2vw, 40px);
+  font-family: var(--sans);
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 600;
   color: var(--maroon);
   margin: 10px 0 16px;
+}
+
+.home-store-copy h2 i,
+.home-store-copy h2 span {
+  font-style: normal;
 }
 
 .home-store-copy p {

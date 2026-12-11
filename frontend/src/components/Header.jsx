@@ -488,7 +488,7 @@ export default function Header() {
                       className="mega-featured-card"
                       onClick={closeAll}
                     >
-                      <img src="/images/red-net-dupatta.jfif" alt="Bridal Dupattas" />
+                      <img src="/images/red-embroidered-dupatta.jfif" alt="Bridal Dupattas" />
                       <div>
                         <b>Bridal & Wedding Trousseau</b>
                         <span>Auspicious reds, maroons & gold borders →</span>

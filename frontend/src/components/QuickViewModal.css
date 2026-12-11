@@ -89,9 +89,10 @@
 }
 
 .qv-title {
-  font-family: var(--serif);
-  font-size: 28px;
-  line-height: 1.2;
+  font-family: var(--sans);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.25;
   color: var(--charcoal);
   margin: 0;
 }

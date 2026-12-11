@@ -342,8 +342,9 @@
 }
 
 .mega-menu-col h4 {
-  font-family: var(--serif);
-  font-size: 17px;
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 600;
   color: var(--maroon);
   margin: 0 0 14px;
   padding-bottom: 8px;
@@ -402,8 +403,8 @@
 
 .mega-featured-card b {
   display: block;
-  font-family: var(--serif);
-  font-size: 16px;
+  font-family: var(--sans);
+  font-size: 15px;
   color: var(--maroon);
 }
 
@@ -449,8 +450,8 @@
 }
 
 .mobile-drawer-head span {
-  font-family: var(--serif);
-  font-size: 18px;
+  font-family: var(--sans);
+  font-size: 17px;
   font-weight: 600;
   color: var(--maroon);
 }

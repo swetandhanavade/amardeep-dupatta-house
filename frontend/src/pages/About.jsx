@@ -10,7 +10,7 @@ export default function About() {
         <div className="info-page" style={{ minHeight: "auto", maxWidth: "none" }}>
           <span className="eyebrow">A LOVE FOR INDIAN TEXTILES</span>
           <h1>
-            Tradition, thoughtfully <i>reimagined.</i>
+            Tradition, thoughtfully <span>reimagined.</span>
           </h1>
           <p>
             Amardeep Dupatta House celebrates the colour, craft, and character of

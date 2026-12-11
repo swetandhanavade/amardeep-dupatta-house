@@ -20,9 +20,9 @@
   --ink: #222222;
 
   /* Typography */
-  --serif: "Playfair Display", "Cormorant Garamond", Georgia, serif;
-  --display: "Cormorant Garamond", "Playfair Display", Georgia, serif;
   --sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --serif: var(--sans);
+  --display: var(--sans);
 
   /* Elevation & Radii */
   --shadow-sm: 0 2px 10px rgba(34, 34, 34, 0.05);
@@ -48,9 +48,15 @@ body {
   background: var(--bg-ivory);
   color: var(--charcoal);
   font-family: var(--sans);
+  font-style: normal;
   font-size: 14px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+}
+
+i,
+em {
+  font-style: normal;
 }
 
 a {
@@ -102,17 +108,18 @@ img {
 }
 
 .section-heading h2 {
-  font-family: var(--serif);
-  font-weight: 500;
-  font-size: clamp(28px, 3.2vw, 42px);
-  line-height: 1.18;
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: clamp(26px, 3vw, 38px);
+  line-height: 1.22;
   color: var(--charcoal);
   margin: 8px 0 0;
 }
 
-.section-heading h2 i {
+.section-heading h2 i,
+.section-heading h2 span {
   color: var(--maroon);
-  font-style: italic;
+  font-style: normal;
 }
 
 .text-link {
@@ -503,9 +510,9 @@ img {
 
 .empty-state h1,
 .empty-state h2 {
-  font-family: var(--serif);
-  font-size: 32px;
-  font-weight: 500;
+  font-family: var(--sans);
+  font-size: 30px;
+  font-weight: 600;
   color: var(--maroon);
   margin: 10px 0 12px;
 }
@@ -568,8 +575,9 @@ img {
 .cart-summary h2,
 .cart-summary h3,
 .checkout-form h3 {
-  font-family: var(--serif);
-  font-size: 24px;
+  font-family: var(--sans);
+  font-size: 22px;
+  font-weight: 600;
   color: var(--maroon);
   margin: 0 0 22px;
 }
@@ -643,8 +651,9 @@ img {
 }
 
 .account-card h1 {
-  font-family: var(--serif);
-  font-size: 36px;
+  font-family: var(--sans);
+  font-size: 32px;
+  font-weight: 600;
   color: var(--maroon);
   margin: 10px 0;
 }
@@ -677,15 +686,18 @@ img {
 }
 
 .info-page h1 {
-  font-family: var(--serif);
-  font-size: clamp(36px, 4.5vw, 54px);
-  line-height: 1.15;
+  font-family: var(--sans);
+  font-size: clamp(32px, 4vw, 48px);
+  font-weight: 600;
+  line-height: 1.18;
   color: var(--maroon);
   margin: 14px 0 20px;
 }
 
-.info-page h1 i {
+.info-page h1 i,
+.info-page h1 span {
   color: var(--gold);
+  font-style: normal;
 }
 
 .info-page p {
@@ -705,16 +717,18 @@ img {
 }
 
 .contact-heading h1 {
-  font-family: var(--serif);
-  font-size: clamp(36px, 4.5vw, 52px);
-  line-height: 1.15;
+  font-family: var(--sans);
+  font-size: clamp(32px, 4vw, 46px);
+  font-weight: 600;
+  line-height: 1.18;
   color: var(--maroon);
   margin: 14px 0;
 }
 
-.contact-heading h1 i {
+.contact-heading h1 i,
+.contact-heading h1 span {
   color: var(--gold);
-  font-weight: 400;
+  font-style: normal;
 }
 
 .contact-heading > p {
@@ -764,8 +778,8 @@ img {
 
 .contact-details section b {
   color: var(--maroon);
-  font-family: var(--serif);
-  font-size: 20px;
+  font-family: var(--sans);
+  font-size: 18px;
 }
 
 .contact-details section a {
@@ -833,7 +847,7 @@ img {
   place-items: center;
   background: var(--bg-warm);
   color: var(--maroon);
-  font: 600 20px var(--serif);
+  font: 600 20px var(--sans);
   flex-shrink: 0;
 }
 
@@ -844,7 +858,7 @@ img {
 }
 
 .account-welcome b {
-  font: 600 17px var(--serif);
+  font: 600 17px var(--sans);
   color: var(--maroon);
 }
 
@@ -902,7 +916,7 @@ img {
 }
 
 .account-content-head h1 {
-  font: 500 36px var(--serif);
+  font: 600 32px var(--sans);
   color: var(--maroon);
   margin: 6px 0 0;
 }
@@ -926,7 +940,7 @@ img {
 }
 
 .account-hero h2 {
-  font: 500 34px var(--serif);
+  font: 600 30px var(--sans);
   color: var(--maroon);
   margin: 8px 0;
 }
@@ -961,7 +975,7 @@ img {
 }
 
 .account-summary-grid b {
-  font: 600 26px var(--serif);
+  font: 600 26px var(--sans);
   color: var(--maroon);
 }
 
@@ -979,7 +993,7 @@ img {
 }
 
 .account-section h2 {
-  font: 500 23px var(--serif);
+  font: 600 22px var(--sans);
   color: var(--maroon);
   margin: 0 0 17px;
 }
@@ -1088,7 +1102,7 @@ img {
 }
 
 .account-order-bottom b {
-  font: 700 18px var(--serif);
+  font: 700 18px var(--sans);
   color: var(--maroon);
 }
 
@@ -1118,7 +1132,7 @@ img {
 }
 
 .account-wishlist-grid b {
-  font: 600 15px var(--serif);
+  font: 600 15px var(--sans);
   color: var(--maroon);
 }
 
@@ -1297,7 +1311,7 @@ img {
 }
 
 .admin-top h1 {
-  font: 36px var(--serif);
+  font: 600 32px var(--sans);
   color: var(--wine);
   margin: 7px 0;
 }
@@ -1332,7 +1346,7 @@ img {
 }
 
 .stats-grid b {
-  font: 30px var(--serif);
+  font: 600 28px var(--sans);
   color: var(--wine);
 }
 
@@ -1353,7 +1367,7 @@ img {
 }
 
 .panel-head h2 {
-  font: 22px var(--serif);
+  font: 600 20px var(--sans);
   color: var(--wine);
   margin: 0;
 }

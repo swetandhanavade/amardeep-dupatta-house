@@ -14,7 +14,7 @@ export default function Wishlist() {
         <div>
           <span className="eyebrow">YOUR SAVED PIECES</span>
           <h2>
-            Saved <i>Wishlist</i> ({wishlist.length})
+            Saved <span>Wishlist</span> ({wishlist.length})
           </h2>
         </div>
         <Link to="/products" className="text-link">

@@ -19,9 +19,9 @@
 }
 
 .plp-header-band h1 {
-  font-family: var(--serif);
-  font-size: clamp(30px, 4vw, 46px);
-  font-weight: 500;
+  font-family: var(--sans);
+  font-size: clamp(28px, 3.6vw, 40px);
+  font-weight: 600;
   margin: 0 0 8px;
   color: #FFFFFF;
 }
@@ -95,8 +95,9 @@
 }
 
 .plp-sidebar-head h2 {
-  font-family: var(--serif);
-  font-size: 20px;
+  font-family: var(--sans);
+  font-size: 18px;
+  font-weight: 600;
   color: var(--maroon);
   margin: 0;
   display: flex;
@@ -282,8 +283,9 @@
 }
 
 .mobile-filter-sheet-head h3 {
-  font-family: var(--serif);
-  font-size: 20px;
+  font-family: var(--sans);
+  font-size: 18px;
+  font-weight: 600;
   color: var(--maroon);
   margin: 0;
 }

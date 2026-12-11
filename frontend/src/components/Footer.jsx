@@ -11,7 +11,7 @@ export default function Footer() {
           <div>
             <span className="eyebrow">THE AMARDEEP STYLING CONCIERGE</span>
             <h2>
-              Find the drape that tells <i>your story.</i>
+              Find the drape that tells <span>your story.</span>
             </h2>
           </div>
 

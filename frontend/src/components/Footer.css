@@ -19,15 +19,17 @@
 }
 
 .footer-concierge-inner h2 {
-  font-family: var(--serif);
-  font-size: clamp(26px, 3vw, 34px);
-  font-weight: 500;
+  font-family: var(--sans);
+  font-size: clamp(24px, 2.8vw, 32px);
+  font-weight: 600;
   margin: 8px 0 0;
   color: #FFFFFF;
 }
 
-.footer-concierge-inner h2 i {
+.footer-concierge-inner h2 i,
+.footer-concierge-inner h2 span {
   color: var(--gold-light);
+  font-style: normal;
 }
 
 .footer-main-grid {

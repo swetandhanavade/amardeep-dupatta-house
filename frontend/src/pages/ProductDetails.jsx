@@ -724,7 +724,7 @@ export default function ProductDetails() {
             <div>
               <span className="eyebrow">YOU MAY ALSO LIKE</span>
               <h2>
-                Pair with More <i>Drapes</i>
+                Pair with More <span>Drapes</span>
               </h2>
             </div>
             <Link className="text-link" to="/products">

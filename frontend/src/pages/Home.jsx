@@ -30,7 +30,7 @@ const HERO_SLIDES = [
     eyebrow: "The Royal Bridal Edit 2026",
     title: (
       <>
-        Draped in <i>Tradition,</i> Woven for Your Grandest Day
+        Draped in <span>Tradition,</span> Woven for Your Grandest Day
       </>
     ),
     subtitle:
@@ -48,7 +48,7 @@ const HERO_SLIDES = [
     eyebrow: "Authentic Artisanal Craft",
     title: (
       <>
-        Timeless <i>Bandhani</i> &amp; Festive Silk Drapes
+        Timeless <span>Bandhani</span> &amp; Festive Silk Drapes
       </>
     ),
     subtitle:
@@ -57,16 +57,15 @@ const HERO_SLIDES = [
     ctaLink: "/products?category=Bandhani",
     secondaryText: "View Best Sellers",
     secondaryLink: "/products?collection=Best%20Sellers",
-    image:
-      "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=900&q=85",
-    fallback: "/images/bandhani-dupatta-model.jfif"
+    image: "/images/magenta-embroidered-dupatta.jfif",
+    fallback: "/images/magenta-embroidered-dupatta.jfif"
   },
   {
     id: "organza",
     eyebrow: "New Arrivals · Ivory & Pastels",
     title: (
       <>
-        Featherlight <i>Organza</i> &amp; Floral Elegance
+        Featherlight <span>Organza</span> &amp; Floral Elegance
       </>
     ),
     subtitle:
@@ -87,15 +86,14 @@ const LOOKBOOK_ITEMS = [
     tag: "Bridal Edit",
     image:
       "https://res.cloudinary.com/ecwe1pgq/image/upload/v1796289063/amardeep-dupatta-house/products/lntphwj8atrshk1gxyj3.jpg",
-    fallback: "/images/red-net-dupatta.jfif",
+    fallback: "/images/red-embroidered-dupatta.jfif",
     link: "/products?category=Bridal%20Dupatta"
   },
   {
     title: "Bandhani Festive Heritage",
     tag: "Gujarati Craft",
-    image:
-      "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=900&q=85",
-    fallback: "/images/bandhani-dupatta-model.jfif",
+    image: "/images/magenta-embroidered-dupatta.jfif",
+    fallback: "/images/magenta-embroidered-dupatta.jfif",
     link: "/products?category=Bandhani"
   },
   {
@@ -302,7 +300,7 @@ export default function Home() {
             <div>
               <span className="eyebrow">SHOP BY FABRIC &amp; WEAVE</span>
               <h2>
-                Signature Indian <i>Weaves</i>
+                Signature Indian <span>Weaves</span>
               </h2>
             </div>
             <Link to="/products" className="text-link">
@@ -335,7 +333,7 @@ export default function Home() {
           <div>
             <span className="eyebrow">CURATED FOR EVERY CELEBRATION</span>
             <h2>
-              Most-Loved <i>Collections</i>
+              Most-Loved <span>Collections</span>
             </h2>
           </div>
 
@@ -390,7 +388,7 @@ export default function Home() {
           <div className="swatch-header-center">
             <span className="eyebrow">INTERACTIVE PALETTE</span>
             <h2>
-              Shop by <i>Colour</i>
+              Shop by <span>Colour</span>
             </h2>
             <p>
               Tap a shade below to preview matching dupattas from our collection.
@@ -472,7 +470,7 @@ export default function Home() {
             </div>
             <div className="split-banner-media">
               <img
-                src="/images/red-net-dupatta.jfif"
+                src="/images/red-embroidered-dupatta.jfif"
                 alt="Bridal Red and Gold Edit"
                 loading="lazy"
               />
@@ -493,10 +491,9 @@ export default function Home() {
             </div>
             <div className="split-banner-media">
               <img
-                src="https://images.unsplash.com/photo-1603217192097-13c306522271?auto=format&fit=crop&w=900&q=85"
+                src="/images/white-floral-dupatta.jfif"
                 alt="Everyday Comfort Cottons"
                 loading="lazy"
-                onError={(e) => safeImgError(e, "/images/white-floral-dupatta.jfif")}
               />
             </div>
           </article>
@@ -554,7 +551,7 @@ export default function Home() {
           <div>
             <span className="eyebrow">@AMARDEEPDUPATTAHOUSE · LOOKBOOK</span>
             <h2>
-              Styled by <i>Our Community</i>
+              Styled by <span>Our Community</span>
             </h2>
           </div>
           <Link to="/products" className="text-link">
@@ -603,7 +600,7 @@ export default function Home() {
           <div className="home-store-copy">
             <span className="eyebrow">VISIT OUR FLAGSHIP BOUTIQUE</span>
             <h2>
-              Amardeep Dupatta House, <i>Surat</i>
+              Amardeep Dupatta House, <span>Surat</span>
             </h2>
             <p>
               <MapPin size={17} />

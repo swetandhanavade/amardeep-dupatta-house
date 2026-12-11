@@ -5,7 +5,7 @@ import "./Contact.css";
 
 export default function Contact() {
   return <main className="contact-page container section-pad">
-    <div className="contact-heading"><span className="eyebrow">WE ARE HERE TO HELP</span><h1>Let's find your <i>perfect drape.</i></h1><p>For product enquiries, styling assistance and order support, connect with the Amardeep team.</p></div>
+    <div className="contact-heading"><span className="eyebrow">WE ARE HERE TO HELP</span><h1>Let's find your <span>perfect drape.</span></h1><p>For product enquiries, styling assistance and order support, connect with the Amardeep team.</p></div>
     <div className="contact-layout">
       <div className="contact-details">
         <div><Phone/><section><b>Call / WhatsApp</b><a href="tel:+918696386967">+91 86963 86967</a><a href="https://wa.me/918696386967" target="_blank" rel="noreferrer">Chat with us on WhatsApp</a></section></div>
