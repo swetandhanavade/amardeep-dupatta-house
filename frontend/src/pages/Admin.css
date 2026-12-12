@@ -1004,3 +1004,14 @@
   }
 }
 
+.order-manage-modal .coupon-form-grid .full-width {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 650px) {
+  .order-manage-modal .coupon-form-grid .full-width {
+    grid-column: auto;
+  }
+}
+
+

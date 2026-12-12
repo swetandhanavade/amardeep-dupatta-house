@@ -18,6 +18,7 @@ import ProductDetails from "./pages/ProductDetails";
 import Cart from "./pages/Cart";
 import Checkout from "./pages/Checkout";
 import OrderSuccess from "./pages/OrderSuccess";
+import OrderTracking from "./pages/OrderTracking";
 import Account from "./pages/Account";
 import Wishlist from "./pages/Wishlist";
 import Admin from "./pages/Admin";
@@ -124,6 +125,16 @@ export default function App() {
         <Route
           path="/order-success"
           element={<OrderSuccess />}
+        />
+
+        {/* ORDER DETAILS & FLIPKART-STYLE TRACKING */}
+        <Route
+          path="/orders/:id"
+          element={<OrderTracking />}
+        />
+        <Route
+          path="/account/orders/:id"
+          element={<OrderTracking />}
         />
 
         {/* CUSTOMER ACCOUNT */}

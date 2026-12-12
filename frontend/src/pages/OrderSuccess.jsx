@@ -16,10 +16,17 @@ export default function OrderSuccess() {
           Our Surat boutique team will verify your delivery details and dispatch
           your handcrafted dupatta shortly.
         </p>
-        {id && <p className="order-id">Order reference: {id}</p>}
-        <Link className="btn btn-dark" to="/products">
-          Continue Exploring
-        </Link>
+        {id && <p className="order-id">Order reference: #{String(id).slice(-7).toUpperCase()}</p>}
+        <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
+          {id && (
+            <Link className="btn btn-dark" to={`/orders/${id}`}>
+              Track Your Order
+            </Link>
+          )}
+          <Link className="btn btn-outline-light" to="/products">
+            Continue Exploring
+          </Link>
+        </div>
       </div>
     </main>
   );

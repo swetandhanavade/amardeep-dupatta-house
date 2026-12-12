@@ -1,0 +1,676 @@
+.track-page {
+  padding-top: 32px;
+  padding-bottom: 84px;
+}
+
+.track-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.track-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--maroon);
+}
+
+.track-back-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.track-refresh-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.track-sync-time {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.track-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--line);
+  background: var(--bg-surface);
+  color: var(--maroon);
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 700;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.track-refresh-btn:hover {
+  border-color: var(--gold);
+  background: var(--bg-warm);
+}
+
+.track-refresh-btn.spinning svg {
+  animation: spinIcon 0.8s linear infinite;
+}
+
+@keyframes spinIcon {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Header Summary Card */
+.track-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 24px 26px;
+  margin-bottom: 22px;
+  box-shadow: var(--shadow-sm);
+}
+
+.track-order-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.track-order-head h1 {
+  font-family: var(--serif);
+  font-size: clamp(24px, 3vw, 34px);
+  font-weight: 600;
+  color: var(--maroon);
+  margin: 6px 0 6px;
+}
+
+.track-order-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.track-order-meta strong {
+  color: var(--charcoal);
+}
+
+.track-head-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.track-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  background: #F5EEDB;
+  color: #7B5B25;
+}
+
+.track-status-badge.confirmed,
+.track-status-badge.packed {
+  background: #EEF4FB;
+  color: #24568A;
+}
+
+.track-status-badge.shipped,
+.track-status-badge.out-for-delivery {
+  background: #FFF3E0;
+  color: #9A540E;
+}
+
+.track-status-badge.delivered {
+  background: #E6F4EA;
+  color: #1E6B42;
+}
+
+.track-status-badge.cancelled {
+  background: #FDEAEA;
+  color: #A52235;
+}
+
+.track-est-badge {
+  font-size: 12px;
+  color: #1E6B42;
+  font-weight: 600;
+}
+
+/* =========================================
+   FLIPKART-STYLE TRACKING STEPPER
+========================================= */
+
+.track-headline-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.track-headline-row h2 {
+  font-family: var(--serif);
+  font-size: 22px;
+  color: var(--charcoal);
+  margin: 0 0 4px;
+}
+
+.track-headline-row p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+}
+
+/* Desktop Horizontal Stepper */
+.fk-stepper-desktop {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px 0 8px;
+}
+
+.fk-stepper-desktop.cancelled {
+  grid-template-columns: repeat(2, minmax(0, 260px));
+  justify-content: start;
+  gap: 40px;
+}
+
+.fk-track-line-bg {
+  position: absolute;
+  top: 29px;
+  left: 8%;
+  right: 8%;
+  height: 4px;
+  background: #E6DFD3;
+  border-radius: 99px;
+  z-index: 1;
+}
+
+.fk-stepper-desktop.cancelled .fk-track-line-bg {
+  left: 120px;
+  right: auto;
+  width: 220px;
+}
+
+.fk-track-line-fill {
+  height: 100%;
+  background: #1E6B42;
+  border-radius: 99px;
+  transition: width 0.45s ease;
+}
+
+.fk-stepper-desktop.cancelled .fk-track-line-fill {
+  background: #B91C1C;
+}
+
+.fk-step {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.fk-step-dot {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 2.5px solid #D8CFC2;
+  color: #A0958C;
+  display: grid;
+  place-items: center;
+  transition: all 0.3s ease;
+}
+
+.fk-step.completed .fk-step-dot {
+  background: #1E6B42;
+  border-color: #1E6B42;
+  color: #FFFFFF;
+}
+
+.fk-step.active .fk-step-dot {
+  background: #1E6B42;
+  border-color: #1E6B42;
+  color: #FFFFFF;
+  box-shadow: 0 0 0 6px rgba(30, 107, 66, 0.16);
+}
+
+.fk-step.cancelled .fk-step-dot {
+  background: #B91C1C;
+  border-color: #B91C1C;
+  color: #FFFFFF;
+  box-shadow: 0 0 0 6px rgba(185, 28, 28, 0.14);
+}
+
+.fk-step-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.fk-step.completed .fk-step-title,
+.fk-step.active .fk-step-title {
+  color: var(--charcoal);
+}
+
+.fk-step.cancelled .fk-step-title {
+  color: #A52235;
+}
+
+.fk-step-date {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.fk-step-sub {
+  font-size: 11px;
+  color: var(--muted);
+  max-width: 145px;
+  line-height: 1.35;
+}
+
+/* Mobile Vertical Stepper */
+.fk-stepper-mobile {
+  display: none;
+}
+
+/* Courier & Live Tracking Info Box */
+.track-courier-strip {
+  margin-top: 22px;
+  padding: 16px 18px;
+  background: var(--bg-ivory);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--gold);
+  border-radius: var(--radius-sm);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+}
+
+.track-courier-field small {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.track-courier-field b {
+  font-size: 14px;
+  color: var(--charcoal);
+}
+
+.track-awb-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.track-copy-btn {
+  border: 1px solid var(--line);
+  background: var(--bg-surface);
+  color: var(--maroon);
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Detailed Activity Log (Flipkart Timeline Feed) */
+.track-activity-list {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.track-activity-toggle {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--maroon);
+}
+
+.track-logs-feed {
+  margin-top: 16px;
+  display: grid;
+  gap: 0;
+}
+
+.track-log-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 14px;
+  position: relative;
+  padding-bottom: 18px;
+}
+
+.track-log-row:last-child {
+  padding-bottom: 0;
+}
+
+.track-log-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.track-log-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #1E6B42;
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+
+.track-log-row.cancelled .track-log-dot {
+  background: #B91C1C;
+}
+
+.track-log-line {
+  width: 2px;
+  flex: 1;
+  background: #DFD6C7;
+  margin-top: 4px;
+}
+
+.track-log-row:last-child .track-log-line {
+  display: none;
+}
+
+.track-log-content strong {
+  font-size: 14px;
+  color: var(--charcoal);
+  display: block;
+}
+
+.track-log-content p {
+  margin: 3px 0 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.track-log-meta {
+  font-size: 11px;
+  color: #887D77;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* =========================================
+   ORDERED PRODUCTS CARD
+========================================= */
+
+.track-section-title {
+  font-family: var(--serif);
+  font-size: 22px;
+  color: var(--maroon);
+  margin: 0 0 18px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.track-items-list {
+  display: grid;
+  gap: 16px;
+}
+
+.track-item-row {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr) auto;
+  gap: 18px;
+  align-items: center;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.track-item-row:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.track-item-img {
+  width: 88px;
+  height: 112px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--bg-ivory);
+}
+
+.track-item-info h3 {
+  font-family: var(--serif);
+  font-size: 19px;
+  color: var(--charcoal);
+  margin: 0 0 6px;
+}
+
+.track-item-info a:hover h3 {
+  color: var(--maroon);
+}
+
+.track-item-attrs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.track-attr-pill {
+  font-size: 11px;
+  background: var(--bg-ivory);
+  border: 1px solid var(--line);
+  padding: 3px 9px;
+  border-radius: 99px;
+  color: var(--charcoal);
+}
+
+.track-item-unit {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.track-item-total {
+  text-align: right;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--maroon);
+}
+
+/* =========================================
+   TWO-COLUMN DETAILS GRID (ADDRESS & PRICE)
+========================================= */
+
+.track-bottom-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+}
+
+.track-address-lines {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--charcoal);
+  line-height: 1.6;
+}
+
+.track-address-lines span {
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.track-price-rows {
+  display: grid;
+  gap: 11px;
+  font-size: 14px;
+}
+
+.track-price-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--charcoal);
+}
+
+.track-price-line.discount {
+  color: #1E6B42;
+  font-weight: 600;
+}
+
+.track-price-line.total {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--maroon);
+}
+
+.track-payment-pill {
+  margin-top: 14px;
+  padding: 10px 14px;
+  background: var(--bg-warm);
+  border-radius: var(--radius-sm);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.track-help-btn {
+  margin-top: 16px;
+  width: 100%;
+}
+
+@media (max-width: 820px) {
+  .fk-stepper-desktop {
+    display: none;
+  }
+
+  .fk-stepper-mobile {
+    display: grid;
+    gap: 0;
+  }
+
+  .fk-m-step {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 14px;
+    padding-bottom: 18px;
+  }
+
+  .fk-m-step:last-child {
+    padding-bottom: 0;
+  }
+
+  .fk-m-rail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .fk-m-line {
+    width: 3px;
+    flex: 1;
+    background: #E6DFD3;
+    margin-top: 4px;
+  }
+
+  .fk-m-step.completed .fk-m-line {
+    background: #1E6B42;
+  }
+
+  .fk-m-step:last-child .fk-m-line {
+    display: none;
+  }
+
+  .fk-m-body {
+    padding-top: 4px;
+  }
+
+  .fk-m-body strong {
+    display: block;
+    font-size: 14px;
+    color: var(--charcoal);
+  }
+
+  .fk-m-body small {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .track-bottom-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .track-card {
+    padding: 18px 16px;
+  }
+
+  .track-head-right {
+    align-items: flex-start;
+  }
+
+  .track-item-row {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .track-item-img {
+    width: 72px;
+    height: 92px;
+  }
+
+  .track-item-total {
+    grid-column: 2;
+    text-align: left;
+  }
+}

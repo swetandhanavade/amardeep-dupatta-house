@@ -2,7 +2,7 @@
 import "./Account.css";
 
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import {
   LayoutDashboard,
@@ -21,6 +21,7 @@ import {
 import api, { imageUrl } from "../api";
 import { useStore } from "../context/StoreContext";
 import ProductCard from "../components/ProductCard";
+import { getStatusClassName, getStatusDisplayLabel } from "../utils/orderTrackingHelpers";
 
 export default function Account() {
   const {
@@ -31,9 +32,18 @@ export default function Account() {
   } = useStore();
 
   const nav = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
 
   const [mode, setMode] = useState("login");
-  const [tab, setTab] = useState("dashboard");
+  const [tab, setTab] = useState(searchParams.get("tab") || "dashboard");
+
+  useEffect(() => {
+    const qTab = searchParams.get("tab");
+    if (qTab && ["dashboard", "profile", "orders", "history", "wishlist", "password"].includes(qTab)) {
+      setTab(qTab);
+    }
+  }, [searchParams]);
 
   const [form, setForm] = useState({
     name: "",
@@ -111,7 +121,8 @@ export default function Account() {
       // CUSTOMER LOGIN
       login(r.data);
 
-      nav("/account", { replace: true });
+      const redirectTarget = location.state?.from || "/account";
+      nav(redirectTarget, { replace: true });
 
     } catch (e) {
       setError(
@@ -802,7 +813,11 @@ function OrderCards({ orders }) {
 
       {orders.map((o) => (
 
-        <article className="account-order" key={o._id}>
+        <Link
+          to={`/orders/${o._id}`}
+          className="account-order account-order-link"
+          key={o._id}
+        >
 
           <div className="account-order-top">
 
@@ -823,8 +838,8 @@ function OrderCards({ orders }) {
               </small>
             </div>
 
-            <span className={`status-pill ${o.status?.toLowerCase()}`}>
-              {o.status}
+            <span className={`status-pill ${getStatusClassName(o.status)}`}>
+              {getStatusDisplayLabel(o.status)}
             </span>
 
           </div>
@@ -849,6 +864,8 @@ function OrderCards({ orders }) {
 
                   <small>
                     Qty: {it.quantity} · {money(it.price)}
+                    {it.color ? ` · ${it.color}` : ""}
+                    {it.size ? ` · ${it.size}` : ""}
                   </small>
                 </span>
 
@@ -860,15 +877,27 @@ function OrderCards({ orders }) {
 
           <div className="account-order-bottom">
 
-            <span>
-              {o.items?.length || 0} item type(s)
-            </span>
+            <div>
+              <span>
+                {o.items?.length || 0} item type(s)
+              </span>
+              {o.trackingNumber && (
+                <small className="account-order-track-meta">
+                  {" "}· AWB: {o.trackingNumber}
+                </small>
+              )}
+            </div>
 
-            <b>{money(o.total)}</b>
+            <div className="account-order-bottom-right">
+              <b>{money(o.total)}</b>
+              <span className="account-order-track-cta">
+                Track Order &amp; Details →
+              </span>
+            </div>
 
           </div>
 
-        </article>
+        </Link>
 
       ))}
 

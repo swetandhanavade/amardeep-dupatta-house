@@ -1038,9 +1038,41 @@ img {
 }
 
 .account-order {
+  display: block;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   padding: 17px;
+  background: #FFFFFF;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.account-order-link:hover {
+  border-color: var(--gold);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-2px);
+}
+
+.account-order-bottom-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.account-order-track-cta {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--maroon);
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-warm);
+  border: 1px solid var(--line);
+}
+
+.account-order-track-meta {
+  font-size: 11px;
+  color: var(--maroon);
+  font-weight: 600;
 }
 
 .account-order-top,
@@ -1483,16 +1515,30 @@ img {
 }
 
 .status-pill {
-  font-size: 9px;
-  padding: 5px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 5px 10px;
   background: #F3EAD8;
   color: #7B5B25;
-  border-radius: 3px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+
+.status-pill.confirmed,
+.status-pill.packed {
+  background: #E8F1FB;
+  color: #24568A;
+}
+
+.status-pill.shipped,
+.status-pill.out-for-delivery {
+  background: #FFF3E0;
+  color: #9A540E;
 }
 
 .status-pill.delivered {
   background: #E4F1E7;
-  color: #376E45;
+  color: #266A3A;
 }
 
 .status-pill.cancelled {

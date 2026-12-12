@@ -172,7 +172,21 @@ router.post("/razorpay/verify", protect, async (req, res) => {
       razorpayOrderId: razorpay_order_id,
       razorpayPaymentId: razorpay_payment_id,
       razorpaySignature: razorpay_signature,
-      status: "Confirmed"
+      status: "Confirmed",
+      statusHistory: [
+        {
+          status: "Pending",
+          note: "Order initiated by customer.",
+          location: "Surat, Gujarat",
+          timestamp: new Date()
+        },
+        {
+          status: "Confirmed",
+          note: "Online payment verified via Razorpay. Order accepted.",
+          location: "Surat, Gujarat",
+          timestamp: new Date()
+        }
+      ]
     });
 
     return res.status(201).json({

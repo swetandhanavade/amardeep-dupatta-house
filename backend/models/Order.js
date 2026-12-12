@@ -48,6 +48,31 @@ const orderItemSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const statusHistorySchema = new mongoose.Schema(
+  {
+    status: {
+      type: String,
+      required: true,
+      trim: true
+    },
+    note: {
+      type: String,
+      default: "",
+      trim: true
+    },
+    location: {
+      type: String,
+      default: "",
+      trim: true
+    },
+    timestamp: {
+      type: Date,
+      default: Date.now
+    }
+  },
+  { _id: false }
+);
+
 const orderSchema = new mongoose.Schema(
   {
     customer: {
@@ -147,11 +172,37 @@ const orderSchema = new mongoose.Schema(
       enum: [
         "Pending",
         "Confirmed",
+        "Packed",
         "Shipped",
+        "Out for Delivery",
         "Delivered",
         "Cancelled"
       ],
       default: "Pending"
+    },
+    courierName: {
+      type: String,
+      default: "",
+      trim: true
+    },
+    trackingNumber: {
+      type: String,
+      default: "",
+      trim: true
+    },
+    estimatedDelivery: {
+      type: String,
+      default: "",
+      trim: true
+    },
+    trackingNote: {
+      type: String,
+      default: "",
+      trim: true
+    },
+    statusHistory: {
+      type: [statusHistorySchema],
+      default: []
     }
   },
   { timestamps: true }

@@ -24,12 +24,18 @@ import {
   FileText,
   Search,
   X,
-  Menu
+  Menu,
+  Truck
 } from "lucide-react";
 
 import api, { imageUrl, uploadImage } from "../api";
 import { useStore } from "../context/StoreContext";
 import ConfirmModal from "../components/ConfirmModal";
+import {
+  ORDER_STATUS_OPTIONS,
+  getStatusClassName,
+  getStatusDisplayLabel
+} from "../utils/orderTrackingHelpers";
 import Discounts from "./Discounts";
 import AdminCategories from "./admin/AdminCategories";
 import WebsiteCustomizer from "./admin/WebsiteCustomizer";
@@ -144,6 +150,23 @@ export default function Admin() {
 
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [customerOrders, setCustomerOrders] = useState([]);
+
+  const [editingOrder, setEditingOrder] = useState(null);
+  const [orderForm, setOrderForm] = useState({
+    status: "Pending",
+    courierName: "",
+    trackingNumber: "",
+    estimatedDelivery: "",
+    location: "Surat, Gujarat",
+    trackingNote: "",
+    customerName: "",
+    phone: "",
+    address: "",
+    city: "",
+    pincode: "",
+    paymentStatus: "pending"
+  });
+  const [savingOrder, setSavingOrder] = useState(false);
 
   const [profile, setProfile] = useState({
     name: user?.name || "",
@@ -717,6 +740,65 @@ export default function Admin() {
     }
   };
 
+  const openOrderManager = (order) => {
+    setEditingOrder(order);
+    setOrderForm({
+      status: order.status || "Pending",
+      courierName: order.courierName || "",
+      trackingNumber: order.trackingNumber || "",
+      estimatedDelivery: order.estimatedDelivery || "",
+      location:
+        order.statusHistory?.length > 0
+          ? order.statusHistory[order.statusHistory.length - 1].location || "Surat, Gujarat"
+          : "Surat, Gujarat",
+      trackingNote: order.trackingNote || "",
+      customerName: order.customerName || "",
+      phone: order.phone || "",
+      address: order.address || "",
+      city: order.city || "",
+      pincode: order.pincode || "",
+      paymentStatus: order.paymentStatus || "pending"
+    });
+  };
+
+  const saveOrderDetails = async (e) => {
+    e.preventDefault();
+    if (!editingOrder) return;
+    setSavingOrder(true);
+
+    try {
+      try {
+        await api.patch(`/orders/${editingOrder._id}`, orderForm);
+      } catch (err) {
+        if (err.response?.status === 404) {
+          await api.patch(`/orders/${editingOrder._id}/status`, {
+            status: orderForm.status,
+            courierName: orderForm.courierName,
+            trackingNumber: orderForm.trackingNumber,
+            estimatedDelivery: orderForm.estimatedDelivery,
+            trackingNote: orderForm.trackingNote,
+            location: orderForm.location
+          });
+        } else {
+          throw err;
+        }
+      }
+
+      setMessage("Order details & live tracking updated.");
+      setEditingOrder(null);
+      await load();
+
+      if (selectedCustomer) {
+        const r = await api.get(`/auth/customers/${selectedCustomer._id}`);
+        setCustomerOrders(r.data.orders || []);
+      }
+    } catch (err) {
+      setMessage(err.response?.data?.message || "Failed to update order details.");
+    } finally {
+      setSavingOrder(false);
+    }
+  };
+
   // ==========================================
   // OPEN CUSTOMER DETAILS
   // ==========================================
@@ -1146,6 +1228,7 @@ export default function Admin() {
               <OrderTable
                 orders={orders.slice(0, 6)}
                 onStatus={status}
+                onEditOrder={openOrderManager}
               />
             </section>
 
@@ -1285,6 +1368,7 @@ export default function Admin() {
               <OrderTable
                 orders={customerOrders}
                 onStatus={status}
+                onEditOrder={openOrderManager}
                 onDelete={deleteOrder}
               />
             </section>
@@ -2092,13 +2176,11 @@ export default function Admin() {
                   onChange={(e) => setOrderStatusFilter(e.target.value)}
                 >
                   <option value="all">All statuses</option>
-                  {["Pending", "Confirmed", "Shipped", "Delivered", "Cancelled"].map(
-                    (st) => (
-                      <option key={st} value={st}>
-                        {st}
-                      </option>
-                    )
-                  )}
+                  {ORDER_STATUS_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>
@@ -2106,11 +2188,225 @@ export default function Admin() {
             <OrderTable
               orders={filteredOrders}
               onStatus={status}
+              onEditOrder={openOrderManager}
               onDelete={deleteOrder}
             />
           </section>
         )}
       </main>
+
+      {editingOrder && (
+        <div
+          className="coupon-modal-overlay"
+          onClick={() => !savingOrder && setEditingOrder(null)}
+        >
+          <div
+            className="coupon-modal order-manage-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="coupon-modal-header">
+              <div>
+                <h2>
+                  Manage Order #{String(editingOrder._id).slice(-7).toUpperCase()}
+                </h2>
+                <p>
+                  Update order status, courier tracking, and delivery details shown
+                  to the customer.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="coupon-close"
+                onClick={() => setEditingOrder(null)}
+                aria-label="Close"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={saveOrderDetails}>
+              <div className="coupon-form-grid">
+                <label>
+                  Order Status
+                  <select
+                    value={orderForm.status}
+                    onChange={(e) =>
+                      setOrderForm({ ...orderForm, status: e.target.value })
+                    }
+                  >
+                    {ORDER_STATUS_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label>
+                  Payment Status
+                  <select
+                    value={orderForm.paymentStatus}
+                    onChange={(e) =>
+                      setOrderForm({
+                        ...orderForm,
+                        paymentStatus: e.target.value
+                      })
+                    }
+                  >
+                    <option value="pending">Pending</option>
+                    <option value="paid">Paid</option>
+                    <option value="failed">Failed</option>
+                    <option value="refunded">Refunded</option>
+                  </select>
+                </label>
+
+                <label>
+                  Courier Partner
+                  <input
+                    placeholder="e.g. Delhivery, BlueDart, DTDC"
+                    value={orderForm.courierName}
+                    onChange={(e) =>
+                      setOrderForm({
+                        ...orderForm,
+                        courierName: e.target.value
+                      })
+                    }
+                  />
+                </label>
+
+                <label>
+                  Tracking / AWB Number
+                  <input
+                    placeholder="e.g. DLH983412009"
+                    value={orderForm.trackingNumber}
+                    onChange={(e) =>
+                      setOrderForm({
+                        ...orderForm,
+                        trackingNumber: e.target.value
+                      })
+                    }
+                  />
+                </label>
+
+                <label>
+                  Estimated Delivery
+                  <input
+                    placeholder="e.g. 16 Dec 2026"
+                    value={orderForm.estimatedDelivery}
+                    onChange={(e) =>
+                      setOrderForm({
+                        ...orderForm,
+                        estimatedDelivery: e.target.value
+                      })
+                    }
+                  />
+                </label>
+
+                <label>
+                  Current Hub / Location
+                  <input
+                    placeholder="e.g. Surat Dispatch Hub"
+                    value={orderForm.location}
+                    onChange={(e) =>
+                      setOrderForm({ ...orderForm, location: e.target.value })
+                    }
+                  />
+                </label>
+
+                <label className="full-width">
+                  Customer Tracking Update Note
+                  <input
+                    placeholder="e.g. Dispatched via express air parcel with bridal gift box."
+                    value={orderForm.trackingNote}
+                    onChange={(e) =>
+                      setOrderForm({
+                        ...orderForm,
+                        trackingNote: e.target.value
+                      })
+                    }
+                  />
+                </label>
+
+                <label>
+                  Customer Name
+                  <input
+                    required
+                    value={orderForm.customerName}
+                    onChange={(e) =>
+                      setOrderForm({
+                        ...orderForm,
+                        customerName: e.target.value
+                      })
+                    }
+                  />
+                </label>
+
+                <label>
+                  Phone Number
+                  <input
+                    required
+                    value={orderForm.phone}
+                    onChange={(e) =>
+                      setOrderForm({ ...orderForm, phone: e.target.value })
+                    }
+                  />
+                </label>
+
+                <label className="full-width">
+                  Delivery Address
+                  <input
+                    required
+                    value={orderForm.address}
+                    onChange={(e) =>
+                      setOrderForm({ ...orderForm, address: e.target.value })
+                    }
+                  />
+                </label>
+
+                <label>
+                  City
+                  <input
+                    required
+                    value={orderForm.city}
+                    onChange={(e) =>
+                      setOrderForm({ ...orderForm, city: e.target.value })
+                    }
+                  />
+                </label>
+
+                <label>
+                  PIN Code
+                  <input
+                    required
+                    value={orderForm.pincode}
+                    onChange={(e) =>
+                      setOrderForm({ ...orderForm, pincode: e.target.value })
+                    }
+                  />
+                </label>
+              </div>
+
+              <div className="coupon-form-actions">
+                <button
+                  type="button"
+                  className="coupon-cancel"
+                  onClick={() => setEditingOrder(null)}
+                  disabled={savingOrder}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="coupon-save"
+                  disabled={savingOrder}
+                >
+                  {savingOrder ? "Saving..." : "Save & Update Tracking"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       <ConfirmModal
         open={confirmDelete.open}
@@ -2559,7 +2855,7 @@ function CustomerTable({ customers, onOpen, onDelete }) {
 // ORDER TABLE
 // ==========================================
 
-function OrderTable({ orders, onStatus, onDelete }) {
+function OrderTable({ orders, onStatus, onEditOrder, onDelete }) {
   return (
     <div className="table-wrap">
       <table className="admin-table order-admin-table">
@@ -2571,7 +2867,7 @@ function OrderTable({ orders, onStatus, onDelete }) {
             <th>Total</th>
             <th>Status</th>
             <th>Update</th>
-            {onDelete && <th>Action</th>}
+            {(onEditOrder || onDelete) && <th>Action</th>}
           </tr>
         </thead>
 
@@ -2628,13 +2924,20 @@ function OrderTable({ orders, onStatus, onDelete }) {
                 <small>
                   {o.paymentMethod || "Cash on Delivery"}
                 </small>
+
+                {o.trackingNumber && (
+                  <small>
+                    {o.courierName ? `${o.courierName}: ` : "AWB: "}
+                    {o.trackingNumber}
+                  </small>
+                )}
               </td>
 
               <td>
                 <span
-                  className={`status-pill ${o.status?.toLowerCase()}`}
+                  className={`status-pill ${getStatusClassName(o.status)}`}
                 >
-                  {o.status}
+                  {getStatusDisplayLabel(o.status)}
                 </span>
               </td>
 
@@ -2646,28 +2949,39 @@ function OrderTable({ orders, onStatus, onDelete }) {
                   }
                   disabled={!onStatus}
                 >
-                  {[
-                    "Pending",
-                    "Confirmed",
-                    "Shipped",
-                    "Delivered",
-                    "Cancelled"
-                  ].map((x) => (
-                    <option key={x}>{x}</option>
+                  {ORDER_STATUS_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
                   ))}
                 </select>
               </td>
 
-              {onDelete && (
+              {(onEditOrder || onDelete) && (
                 <td>
-                  <button
-                    type="button"
-                    className="table-action danger"
-                    onClick={() => onDelete(o._id)}
-                    title="Delete order"
-                  >
-                    <Trash2 size={17} />
-                  </button>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    {onEditOrder && (
+                      <button
+                        type="button"
+                        className="table-action"
+                        onClick={() => onEditOrder(o)}
+                        title="Manage tracking & order details"
+                      >
+                        <Truck size={17} />
+                      </button>
+                    )}
+
+                    {onDelete && (
+                      <button
+                        type="button"
+                        className="table-action danger"
+                        onClick={() => onDelete(o._id)}
+                        title="Delete order"
+                      >
+                        <Trash2 size={17} />
+                      </button>
+                    )}
+                  </div>
                 </td>
               )}
             </tr>
@@ -2675,7 +2989,7 @@ function OrderTable({ orders, onStatus, onDelete }) {
 
           {!orders.length && (
             <tr>
-              <td colSpan={onDelete ? 7 : 6}>
+              <td colSpan={onEditOrder || onDelete ? 7 : 6}>
                 No orders yet.
               </td>
             </tr>
