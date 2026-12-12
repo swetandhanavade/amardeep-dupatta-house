@@ -13,6 +13,7 @@ import {
 import api, { imageUrl } from "../api";
 import { useStore } from "../context/StoreContext";
 import { useSiteConfig } from "../context/SiteConfigContext";
+import { FREE_SHIPPING_THRESHOLD } from "../utils/productHelpers";
 
 export default function Checkout() {
   const {

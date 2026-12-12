@@ -33,6 +33,7 @@ import {
   getProductOccasions,
   getProductSku
 } from "../utils/productHelpers";
+import { buildProductFilterUrl } from "../utils/productUrls";
 
 export default function ProductDetails() {
   const { slug, id } = useParams();
@@ -304,7 +305,7 @@ export default function ProductDetails() {
           <span>/</span>
           <Link to="/products">Collections</Link>
           <span>/</span>
-          <Link to={`/products?category=${encodeURIComponent(product.category)}`}>
+          <Link to={buildProductFilterUrl({ category: product.category })}>
             {product.category}
           </Link>
           <span>/</span>

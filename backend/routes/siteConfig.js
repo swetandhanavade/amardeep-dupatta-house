@@ -4,6 +4,7 @@ import {
   ensureSiteConfig,
   normalizeSnapshot
 } from "../utils/ensureSiteDefaults.js";
+import { DEFAULT_SITE_SNAPSHOT } from "../utils/defaultSiteConfig.js";
 
 const router = Router();
 
@@ -132,6 +133,43 @@ router.post("/publish", protect, adminOnly, async (req, res) => {
     console.error("Publish site config error:", error);
     res.status(500).json({
       message: "Could not publish website changes."
+    });
+  }
+});
+
+// ADMIN: RESTORE BUILT-IN WEBSITE DEFAULTS
+router.post("/reset-defaults", protect, adminOnly, async (req, res) => {
+  try {
+    const doc = await ensureSiteConfig();
+    const defaults = JSON.parse(JSON.stringify(DEFAULT_SITE_SNAPSHOT));
+    const now = new Date();
+    const publishNow = req.body?.publishNow === true;
+
+    doc.draft = defaults;
+    doc.lastDraftSavedAt = now;
+    doc.markModified("draft");
+
+    if (publishNow) {
+      doc.published = JSON.parse(JSON.stringify(defaults));
+      doc.lastPublishedAt = now;
+      doc.markModified("published");
+    }
+
+    await doc.save();
+
+    res.json({
+      message: publishNow
+        ? "Built-in website defaults published."
+        : "Draft reset to built-in website defaults.",
+      draft: normalizeSnapshot(doc.draft),
+      published: normalizeSnapshot(doc.published),
+      lastDraftSavedAt: doc.lastDraftSavedAt,
+      lastPublishedAt: doc.lastPublishedAt
+    });
+  } catch (error) {
+    console.error("Reset website defaults error:", error);
+    res.status(500).json({
+      message: "Could not reset website defaults."
     });
   }
 });

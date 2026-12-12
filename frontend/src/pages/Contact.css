@@ -2,3 +2,18 @@
    Shared design tokens and existing layout rules are maintained in ../styles/global.css.
    Keep styles specific to this page in this file. */
 
+.contact-details,
+.contact-details section {
+  min-width: 0;
+}
+
+.contact-details section a {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 850px) {
+  .contact-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+

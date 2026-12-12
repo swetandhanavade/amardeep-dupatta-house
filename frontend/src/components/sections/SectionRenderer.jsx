@@ -20,10 +20,24 @@ import {
   getProductColors,
   getProductOccasions
 } from "../../utils/productHelpers";
+import {
+  buildProductFilterUrl,
+  normalizeProductFilterUrl
+} from "../../utils/productUrls";
 import { useSiteConfig } from "../../context/SiteConfigContext";
 import "./SectionRenderer.css";
 
 const normalize = (v) => String(v || "").trim().toLowerCase();
+
+const getSwatchForeground = (hex) => {
+  const match = /^#?([0-9a-f]{6})$/i.exec(String(hex || ""));
+  if (!match) return "#FFFFFF";
+  const [red, green, blue] = match[1]
+    .match(/.{2}/g)
+    .map((channel) => parseInt(channel, 16));
+  const brightness = (red * 299 + green * 587 + blue * 114) / 1000;
+  return brightness > 150 ? "#581118" : "#FFFFFF";
+};
 
 const safeImgError = (e, fallbackSrc) => {
   if (e.currentTarget.dataset.fallbackApplied) return;
@@ -145,7 +159,7 @@ export default function SectionRenderer({
                     <p>{card.description}</p>
                     {card.ctaText && (
                       <Link
-                        to={card.ctaLink || "/products"}
+                        to={normalizeProductFilterUrl(card.ctaLink || "/products")}
                         className={`btn ${
                           card.theme === "light" ? "btn-dark" : "btn-gold"
                         }`}
@@ -206,13 +220,16 @@ export default function SectionRenderer({
               <p>{s.description}</p>
               <div className="hero-cta-group">
                 {s.ctaText && (
-                  <Link to={s.ctaLink || "/about"} className="btn btn-dark">
+                  <Link
+                    to={normalizeProductFilterUrl(s.ctaLink || "/about")}
+                    className="btn btn-dark"
+                  >
                     {s.ctaText}
                   </Link>
                 )}
                 {s.secondaryText && (
                   <Link
-                    to={s.secondaryLink || "/contact"}
+                    to={normalizeProductFilterUrl(s.secondaryLink || "/contact")}
                     className="btn btn-outline-light"
                   >
                     {s.secondaryText}
@@ -249,7 +266,10 @@ export default function SectionRenderer({
                 </h2>
               </div>
               {s.ctaText && (
-                <Link to={s.ctaLink || "/products"} className="text-link">
+                <Link
+                  to={normalizeProductFilterUrl(s.ctaLink || "/products")}
+                  className="text-link"
+                >
                   {s.ctaText}
                 </Link>
               )}
@@ -259,7 +279,7 @@ export default function SectionRenderer({
               {(s.items || []).map((item, idx) => (
                 <Link
                   key={`${item.title}-${idx}`}
-                  to={item.link || "/products"}
+                  to={normalizeProductFilterUrl(item.link || "/products")}
                   className="lookbook-card"
                 >
                   <img
@@ -345,7 +365,10 @@ export default function SectionRenderer({
                 >
                   {s.ctaText || "Get Directions ↗"}
                 </a>
-                <Link className="btn btn-outline-light" to="/contact">
+                <Link
+                  className="btn btn-outline-light"
+                  to={normalizeProductFilterUrl(s.secondaryLink || "/contact")}
+                >
                   {s.secondaryText || "Contact Store"}
                 </Link>
               </div>
@@ -417,13 +440,16 @@ function HeroBannerBlock({ settings, sectionStyle }) {
               <p>{slide.subtitle}</p>
               <div className="hero-cta-group">
                 {slide.ctaText && (
-                  <Link to={slide.ctaLink || "/products"} className="btn btn-gold">
+                  <Link
+                    to={normalizeProductFilterUrl(slide.ctaLink || "/products")}
+                    className="btn btn-gold"
+                  >
                     {slide.ctaText}
                   </Link>
                 )}
                 {slide.secondaryText && (
                   <Link
-                    to={slide.secondaryLink || "/products"}
+                    to={normalizeProductFilterUrl(slide.secondaryLink || "/products")}
                     className="btn btn-outline"
                   >
                     {slide.secondaryText}
@@ -526,7 +552,11 @@ function FeaturedCategoriesBlock({ settings, sectionStyle, categories }) {
 
         <div className="fabric-grid">
           {items.map((item) => (
-            <Link key={item.name} to={item.query} className="fabric-card">
+            <Link
+              key={item.name}
+              to={normalizeProductFilterUrl(item.query)}
+              className="fabric-card"
+            >
               <div className="fabric-thumb-ring">
                 <img
                   src={imageUrl(item.image)}
@@ -554,7 +584,12 @@ function FeaturedProductsBlock({
   const [curatedTab, setCuratedTab] = useState(
     settings.defaultTab || "bestsellers"
   );
+  const tabLabels = settings.tabLabels || {};
   const limit = Number(settings.limit) || 4;
+
+  useEffect(() => {
+    setCuratedTab(settings.defaultTab || "bestsellers");
+  }, [settings.defaultTab]);
 
   const curatedProducts = useMemo(() => {
     if (curatedTab === "bestsellers") {
@@ -605,7 +640,7 @@ function FeaturedProductsBlock({
                 }`}
                 onClick={() => setCuratedTab("bestsellers")}
               >
-                Best Sellers
+                {tabLabels.bestsellers || "Best Sellers"}
               </button>
               <button
                 type="button"
@@ -614,7 +649,7 @@ function FeaturedProductsBlock({
                 className={`curated-tab ${curatedTab === "new" ? "active" : ""}`}
                 onClick={() => setCuratedTab("new")}
               >
-                New Arrivals
+                {tabLabels.new || "New Arrivals"}
               </button>
               <button
                 type="button"
@@ -625,7 +660,7 @@ function FeaturedProductsBlock({
                 }`}
                 onClick={() => setCuratedTab("bridal")}
               >
-                Bridal Edit
+                {tabLabels.bridal || "Bridal Edit"}
               </button>
             </div>
           )}
@@ -675,7 +710,7 @@ function NewArrivalsBlock({ settings, sectionStyle, activeProducts, loading }) {
           </div>
           {settings.ctaText && (
             <Link
-              to={settings.ctaLink || "/products?collection=New%20Arrivals"}
+              to={normalizeProductFilterUrl(settings.ctaLink || "/new-arrivals")}
               className="text-link"
             >
               {settings.ctaText}
@@ -698,14 +733,22 @@ function NewArrivalsBlock({ settings, sectionStyle, activeProducts, loading }) {
 }
 
 function ColorPaletteBlock({ settings, sectionStyle, activeProducts }) {
-  const [activeColor, setActiveColor] = useState("Red");
+  const colors = Array.isArray(settings.colors) ? settings.colors : COLOR_PALETTE;
+  const [activeColor, setActiveColor] = useState(
+    settings.defaultColor || colors[0]?.name || ""
+  );
   const limit = Number(settings.limit) || 4;
+  useEffect(() => {
+    if (!colors.some((swatch) => swatch.name === activeColor)) {
+      setActiveColor(colors[0]?.name || "");
+    }
+  }, [activeColor, colors]);
 
   const colorFilteredProducts = useMemo(() => {
     return activeProducts
-      .filter((p) => getProductColors(p).includes(activeColor))
+      .filter((product) => getProductColors(product, colors).includes(activeColor))
       .slice(0, limit);
-  }, [activeProducts, activeColor, limit]);
+  }, [activeProducts, activeColor, colors, limit]);
 
   return (
     <section className="color-swatch-section section-pad" style={sectionStyle}>
@@ -721,9 +764,8 @@ function ColorPaletteBlock({ settings, sectionStyle, activeProducts }) {
         </div>
 
         <div className="color-swatch-row">
-          {COLOR_PALETTE.map((swatch) => {
+          {colors.map((swatch) => {
             const isSelected = activeColor === swatch.name;
-            const isLight = swatch.name === "Ivory" || swatch.name === "Gold";
             return (
               <button
                 type="button"
@@ -738,7 +780,7 @@ function ColorPaletteBlock({ settings, sectionStyle, activeProducts }) {
                     border: swatch.border
                       ? `1px solid ${swatch.border}`
                       : "none",
-                    color: isLight ? "#7A1C24" : "#FFFFFF"
+                    color: getSwatchForeground(swatch.hex)
                   }}
                 >
                   {isSelected && <Check size={20} strokeWidth={2.5} />}
@@ -769,7 +811,7 @@ function ColorPaletteBlock({ settings, sectionStyle, activeProducts }) {
 
         <div className="swatch-cta-wrap">
           <Link
-            to={`/products?color=${encodeURIComponent(activeColor)}`}
+            to={buildProductFilterUrl({ colors: [activeColor] })}
             className="btn btn-outline-light"
           >
             Explore All {activeColor} Dupattas →

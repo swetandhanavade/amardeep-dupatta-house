@@ -23,6 +23,7 @@ import {
   getProductColors,
   getProductFabrics,
 } from "../utils/productHelpers";
+import { normalizeProductFilterUrl } from "../utils/productUrls";
 
 // FALLBACK CATEGORY MENU
 const FALLBACK_CATEGORY_ITEMS = [
@@ -232,10 +233,9 @@ export default function Header() {
   );
   const headerSec = homepageSections.find((s) => s.type === "header");
 
-  const showAnnouncement =
-    announcementSec
-      ? announcementSec.visible !== false
-      : navigation.announcementBar?.enabled !== false;
+  const showAnnouncement = Boolean(
+    announcementSec && announcementSec.visible !== false
+  );
 
   const announcementText =
     announcementSec?.settings?.text ||
@@ -260,7 +260,7 @@ export default function Header() {
       : {}),
   };
 
-  const showHeader = headerSec ? headerSec.visible !== false : true;
+  const showHeader = Boolean(headerSec && headerSec.visible !== false);
   const headerSettings = headerSec?.settings || {};
 
   const headerCategoryItems = useMemo(() => {
@@ -380,7 +380,10 @@ export default function Header() {
       {showAnnouncement && (
         <div className="announcement-bar" style={announcementStyle}>
           {announcementLink ? (
-            <Link to={announcementLink} style={{ color: "inherit" }}>
+            <Link
+              to={normalizeProductFilterUrl(announcementLink)}
+              style={{ color: "inherit" }}
+            >
               {announcementText}
             </Link>
           ) : (
@@ -589,7 +592,7 @@ export default function Header() {
               return (
                 <NavLink
                   key={navItem.id || navItem.label}
-                  to={navItem.url || "/products"}
+                  to={normalizeProductFilterUrl(navItem.url || "/products")}
                   className="nav-item-link"
                   onMouseEnter={() => setActiveMenu(null)}
                   onClick={closeAll}

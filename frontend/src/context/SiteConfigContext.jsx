@@ -65,8 +65,8 @@ export const FALLBACK_NAVIGATION = {
     textColor: "#FAF8F5"
   },
   headerLinks: [
-    { id: "nav-new", label: "New Arrivals", url: "/products?collection=New%20Arrivals", visible: true, type: "link" },
-    { id: "nav-best", label: "Best Sellers", url: "/products?collection=Best%20Sellers", visible: true, type: "link" },
+    { id: "nav-new", label: "New Arrivals", url: "/new-arrivals", visible: true, type: "link" },
+    { id: "nav-best", label: "Best Sellers", url: "/best-sellers", visible: true, type: "link" },
     { id: "nav-fabric", label: "Shop by Fabric", url: "/products", visible: true, type: "mega_fabric" },
     { id: "nav-occasion", label: "Shop by Occasion", url: "/products", visible: true, type: "mega_occasion" },
     { id: "nav-color", label: "Shop by Color", url: "/products", visible: true, type: "mega_color" },
@@ -79,11 +79,11 @@ export const FALLBACK_NAVIGATION = {
       id: "col-shop",
       title: "Shop by Edit",
       links: [
-        { id: "fl-1", label: "New Arrivals", url: "/products?collection=New%20Arrivals", visible: true },
-        { id: "fl-2", label: "Best Sellers", url: "/products?collection=Best%20Sellers", visible: true },
-        { id: "fl-3", label: "Banarasi Dupattas", url: "/products?fabric=Banarasi", visible: true },
-        { id: "fl-4", label: "Bridal Edit", url: "/products?category=Bridal%20Dupatta", visible: true },
-        { id: "fl-5", label: "Bandhani Collection", url: "/products?category=Bandhani", visible: true }
+        { id: "fl-1", label: "New Arrivals", url: "/new-arrivals", visible: true },
+        { id: "fl-2", label: "Best Sellers", url: "/best-sellers", visible: true },
+        { id: "fl-3", label: "Banarasi Dupattas", url: "/fabrics/banarasi", visible: true },
+        { id: "fl-4", label: "Bridal Edit", url: "/category/bridal-dupatta", visible: true },
+        { id: "fl-5", label: "Bandhani Collection", url: "/category/bandhani", visible: true }
       ]
     },
     {
@@ -151,7 +151,7 @@ export const FALLBACK_HOMEPAGE_SECTIONS = [
           subtitle:
             "Heirloom red and antique gold Zari, Gota Patti, and hand-embroidered bridal dupattas crafted for timeless wedding memories.",
           ctaText: "Shop Bridal Collection",
-          ctaLink: "/products?occasion=Bridal",
+          ctaLink: "/occasions/bridal",
           secondaryText: "Explore All Dupattas",
           secondaryLink: "/products",
           image: "/images/red-embroidered-dupatta.jfif",
@@ -165,9 +165,9 @@ export const FALLBACK_HOMEPAGE_SECTIONS = [
           subtitle:
             "Celebrate sangeet, mehendi, and festive gatherings with vibrant Gujarati Bandhani and lustrous Banarasi weaves.",
           ctaText: "Shop Festive Edit",
-          ctaLink: "/products?category=Bandhani",
+          ctaLink: "/category/bandhani",
           secondaryText: "View Best Sellers",
-          secondaryLink: "/products?collection=Best%20Sellers",
+          secondaryLink: "/best-sellers",
           image: "/images/magenta-embroidered-dupatta.jfif",
           fallback: "/images/magenta-embroidered-dupatta.jfif"
         },
@@ -179,9 +179,9 @@ export const FALLBACK_HOMEPAGE_SECTIONS = [
           subtitle:
             "Delicate floral resham and Chanderi drapes tailored for effortless grace from daytime pujas to evening soirées.",
           ctaText: "Shop New Arrivals",
-          ctaLink: "/products?collection=New%20Arrivals",
+          ctaLink: "/new-arrivals",
           secondaryText: "Shop Ivory Edit",
-          secondaryLink: "/products?color=Ivory",
+          secondaryLink: "/colors/ivory",
           image: "/images/cream-embroidered-dupatta-model.jfif",
           fallback: "/images/cream-embroidered-dupatta-model.jfif"
         }
@@ -251,7 +251,7 @@ export const FALLBACK_HOMEPAGE_SECTIONS = [
           description:
             "Auspicious crimson and antique zari drapes crafted to pair effortlessly with bridal lehengas.",
           ctaText: "Shop Bridal Edit",
-          ctaLink: "/products?occasion=Bridal",
+          ctaLink: "/occasions/bridal",
           image: "/images/red-embroidered-dupatta.jfif",
           theme: "dark"
         },
@@ -261,7 +261,7 @@ export const FALLBACK_HOMEPAGE_SECTIONS = [
           description:
             "Breathable Chanderi, cotton, and subtle floral embroidery designed for all-day Indian elegance.",
           ctaText: "Shop Daily Wear",
-          ctaLink: "/products?fabric=Cotton",
+          ctaLink: "/fabrics/cotton",
           image: "/images/white-floral-dupatta.jfif",
           theme: "light"
         }
@@ -298,10 +298,10 @@ export const FALLBACK_HOMEPAGE_SECTIONS = [
       ctaText: "Shop Styled Looks →",
       ctaLink: "/products",
       items: [
-        { title: "Royal Sindoori Bridal Drape", tag: "Bridal Edit", image: "/images/red-embroidered-dupatta.jfif", fallback: "/images/red-embroidered-dupatta.jfif", link: "/products?category=Bridal%20Dupatta" },
-        { title: "Bandhani Festive Heritage", tag: "Gujarati Craft", image: "/images/magenta-embroidered-dupatta.jfif", fallback: "/images/magenta-embroidered-dupatta.jfif", link: "/products?category=Bandhani" },
-        { title: "Ivory Resham Grace", tag: "Daytime Floral", image: "/images/cream-embroidered-dupatta-model.jfif", fallback: "/images/cream-embroidered-dupatta-model.jfif", link: "/products?color=Ivory" },
-        { title: "Rani Phulkari Statement", tag: "Party Wear", image: "/images/white-floral-dupatta.jfif", fallback: "/images/white-floral-dupatta.jfif", link: "/products?category=Party%20Wear" }
+        { title: "Royal Sindoori Bridal Drape", tag: "Bridal Edit", image: "/images/red-embroidered-dupatta.jfif", fallback: "/images/red-embroidered-dupatta.jfif", link: "/category/bridal-dupatta" },
+        { title: "Bandhani Festive Heritage", tag: "Gujarati Craft", image: "/images/magenta-embroidered-dupatta.jfif", fallback: "/images/magenta-embroidered-dupatta.jfif", link: "/category/bandhani" },
+        { title: "Ivory Resham Grace", tag: "Daytime Floral", image: "/images/cream-embroidered-dupatta-model.jfif", fallback: "/images/cream-embroidered-dupatta-model.jfif", link: "/colors/ivory" },
+        { title: "Rani Phulkari Statement", tag: "Party Wear", image: "/images/white-floral-dupatta.jfif", fallback: "/images/white-floral-dupatta.jfif", link: "/category/party-wear" }
       ]
     }
   },
@@ -549,8 +549,7 @@ export function SiteConfigProvider({ children }) {
         }
       },
       homepageSections:
-        Array.isArray(activeConfig.homepageSections) &&
-        activeConfig.homepageSections.length > 0
+        Array.isArray(activeConfig.homepageSections)
           ? activeConfig.homepageSections
           : FALLBACK_HOMEPAGE_SECTIONS,
       categories,

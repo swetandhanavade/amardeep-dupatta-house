@@ -74,6 +74,7 @@ export default function App() {
 
         {/* ALL PRODUCTS */}
         <Route path="/products" element={<Products />} />
+        <Route path="/products/*" element={<Products />} />
 
         {/* NEW ARRIVALS */}
         <Route path="/new-arrivals" element={<Products />} />
@@ -101,6 +102,11 @@ export default function App() {
 
         {/* CRAFT URLS */}
         <Route path="/craft/:craft" element={<Products />} />
+        <Route path="/crafts/:craft" element={<Products />} />
+
+        {/* PRICE FILTER URLS */}
+        <Route path="/price/:price" element={<Products />} />
+        <Route path="/prices/:price" element={<Products />} />
 
         {/* PRODUCT DETAILS */}
         <Route

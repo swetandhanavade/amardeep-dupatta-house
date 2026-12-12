@@ -3,7 +3,6 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import {
   useSearchParams,
-  useParams,
   useNavigate,
   useLocation,
   Link,
@@ -33,19 +32,12 @@ import {
   getProductFabrics,
   getProductOccasions,
 } from "../utils/productHelpers";
+import {
+  buildProductFilterUrl,
+  normalizeProductFilterUrl
+} from "../utils/productUrls";
 
 /* ---------------- CATEGORY CONFIG ---------------- */
-
-const CATEGORIES = [
-  "",
-  "Bridal Dupatta",
-  "Bandhani",
-  "Designer Dupatta",
-  "Floral Dupatta",
-  "White Embroidery",
-  "Red Net Dupatta",
-  "Party Wear",
-];
 
 const categorySlugMap = {
   "Bridal Dupatta": "bridal-dupatta",
@@ -204,13 +196,69 @@ const getColorNameFromSlug = (slug = "") => {
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 };
 
+const parseProductPathFilters = (pathname) => {
+  const filters = {
+    category: [],
+    colors: [],
+    fabrics: [],
+    crafts: [],
+    occasions: [],
+    prices: [],
+    collections: []
+  };
+  const segments = pathname.split("/").filter(Boolean);
+
+  if (segments[0] === "products") {
+    const segmentFields = {
+      categories: "category",
+      colors: "colors",
+      fabrics: "fabrics",
+      crafts: "crafts",
+      occasions: "occasions",
+      prices: "prices",
+      collections: "collections"
+    };
+
+    for (let index = 1; index + 1 < segments.length; index += 2) {
+      const field = segmentFields[segments[index]];
+      if (field) filters[field].push(segments[index + 1]);
+    }
+
+    return filters;
+  }
+
+  const [route, value] = segments;
+  if (!value) {
+    if (route === "new-arrivals") filters.collections.push("New Arrivals");
+    if (route === "best-sellers") filters.collections.push("Best Sellers");
+    return filters;
+  }
+
+  const routeFields = {
+    category: "category",
+    color: "colors",
+    colors: "colors",
+    fabric: "fabrics",
+    fabrics: "fabrics",
+    craft: "crafts",
+    crafts: "crafts",
+    occasion: "occasions",
+    occasions: "occasions",
+    price: "prices",
+    prices: "prices"
+  };
+  const field = route === "collections" ? "category" : routeFields[route];
+  if (field) filters[field].push(value);
+
+  return filters;
+};
+
 /* ---------------- PRODUCTS PAGE ---------------- */
 
 export default function Products() {
   const { categories: siteCategories, businessInfo } = useSiteConfig();
   const [params] = useSearchParams();
 
-  const routeParams = useParams();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -227,11 +275,11 @@ export default function Products() {
   const [selectedOccasions, setSelectedOccasions] = useState([]);
 
   const [openGroups, setOpenGroups] = useState({
-    price: true,
-    fabric: true,
-    craft: true,
-    color: true,
-    occasion: true,
+    price: false,
+    fabric: false,
+    craft: false,
+    color: false,
+    occasion: false,
   });
 
   const [mobileFilterOpen, setMobileFilterOpen] =
@@ -245,64 +293,22 @@ export default function Products() {
   /* ---------------- READ CLEAN URL PARAMETERS ---------------- */
 
   const pathname = location.pathname;
-
-  // /fabrics/banarasi OR /fabric/banarasi
-  const fabricSlug = routeParams.fabric || "";
-
-  const routeFabricName = fabricSlug
-    ? getFacetNameFromSlug(fabricSlug, FABRICS)
-    : "";
-
-  // /collections/bridal-dupatta OR /category/bridal-dupatta
-  const routeCategory =
-    routeParams.category ||
-    (pathname.startsWith("/category/")
-      ? pathname.split("/").filter(Boolean).pop()
-      : "");
-
-  const urlCategory = routeCategory
-    ? getCategoryName(routeCategory)
+  const pathFilters = useMemo(
+    () => parseProductPathFilters(pathname),
+    [pathname]
+  );
+  const urlCategory = pathFilters.category.length
+    ? getCategoryName(pathFilters.category[0])
     : params.get("category") || "";
-
-  // /colors/royal-maroon
-  const colorRouteSlug = routeParams.color || "";
-
-  const routeColorName = colorRouteSlug
-    ? getColorNameFromSlug(colorRouteSlug)
-    : "";
-
-  // /occasions/festive
-  const occasionSlug = routeParams.occasion || "";
-
-  const routeOccasionName = occasionSlug
-    ? getFacetNameFromSlug(occasionSlug, OCCASIONS)
-    : "";
-
-  // /craft/zari-work
-  const craftSlug = routeParams.craft || "";
-
-  const routeCraftName = craftSlug
-    ? getFacetNameFromSlug(craftSlug, CRAFTS)
-    : "";
-
-  // /new-arrivals OR /best-sellers
-  const urlCollection =
-    params.get("collection") ||
-    (pathname === "/new-arrivals"
-      ? "New Arrivals"
-      : pathname === "/best-sellers"
-      ? "Best Sellers"
-      : "");
+  const urlCollection = pathFilters.collections.length
+    ? getFacetNameFromSlug(pathFilters.collections[0], [
+        "New Arrivals",
+        "Best Sellers"
+      ])
+    : params.get("collection") || "";
 
   const selectedCollection =
     normalizeCollection(urlCollection);
-
-  const dynamicCategoryList = useMemo(() => {
-    if (siteCategories && siteCategories.length > 0) {
-      return ["", ...siteCategories.map((c) => c.name)];
-    }
-    return CATEGORIES;
-  }, [siteCategories]);
 
   const resolvedUrlCategory = useMemo(() => {
     if (!urlCategory) return "";
@@ -324,53 +330,51 @@ export default function Products() {
     };
   }, []);
 
+  useEffect(() => {
+    const currentUrl = `${location.pathname}${location.search}`;
+    const cleanUrl = normalizeProductFilterUrl(currentUrl);
+    if (cleanUrl !== currentUrl) {
+      navigate(cleanUrl, { replace: true });
+    }
+  }, [location.pathname, location.search, navigate]);
+
   /* ---------------- SET FILTERS FROM URL ---------------- */
 
   useEffect(() => {
     setCategory(resolvedUrlCategory);
 
-    const queryFabric = params.get("fabric");
-    const activeFabric = routeFabricName || queryFabric;
-
     setSelectedFabrics(
-      activeFabric ? [activeFabric] : []
+      pathFilters.fabrics.length
+        ? pathFilters.fabrics.map((slug) =>
+            getFacetNameFromSlug(slug, FABRICS)
+          )
+        : params.getAll("fabric")
     );
-
-    const queryColor = params.get("color");
-    const activeColor = routeColorName || queryColor;
-
     setSelectedColors(
-      activeColor ? [activeColor] : []
+      pathFilters.colors.length
+        ? pathFilters.colors.map(getColorNameFromSlug)
+        : params.getAll("color")
     );
-
-    const queryOccasion = params.get("occasion");
-    const activeOccasion =
-      routeOccasionName || queryOccasion;
-
     setSelectedOccasions(
-      activeOccasion ? [activeOccasion] : []
+      pathFilters.occasions.length
+        ? pathFilters.occasions.map((slug) =>
+            getFacetNameFromSlug(slug, OCCASIONS)
+          )
+        : params.getAll("occasion")
     );
-
-    const queryCraft = params.get("craft");
-    const activeCraft = routeCraftName || queryCraft;
-
     setSelectedCrafts(
-      activeCraft ? [activeCraft] : []
+      pathFilters.crafts.length
+        ? pathFilters.crafts.map((slug) =>
+            getFacetNameFromSlug(slug, CRAFTS)
+          )
+        : params.getAll("craft")
     );
-
-    const priceParam = params.get("price");
-
     setSelectedPrices(
-      priceParam ? [priceParam] : []
+      pathFilters.prices.length
+        ? pathFilters.prices
+        : params.getAll("price")
     );
-  }, [
-    resolvedUrlCategory,
-    routeFabricName,
-    routeColorName,
-    routeOccasionName,
-    routeCraftName,
-    params,
-  ]);
+  }, [resolvedUrlCategory, pathFilters, params]);
 
   /* ---------------- FETCH PRODUCTS ---------------- */
 
@@ -438,14 +442,6 @@ export default function Products() {
 
   /* ---------------- FILTER HELPERS ---------------- */
 
-  const toggleItem = (setter, value) => {
-    setter((previous) =>
-      previous.includes(value)
-        ? previous.filter((item) => item !== value)
-        : [...previous, value]
-    );
-  };
-
   const toggleGroup = (key) => {
     setOpenGroups((previous) => ({
       ...previous,
@@ -453,24 +449,26 @@ export default function Products() {
     }));
   };
 
-  /* ---------------- CATEGORY NAVIGATION ---------------- */
+  const currentFilterUrlState = {
+    category,
+    colors: selectedColors,
+    fabrics: selectedFabrics,
+    crafts: selectedCrafts,
+    occasions: selectedOccasions,
+    prices: selectedPrices,
+    collection: selectedCollection,
+    search
+  };
 
-  const handleCategoryPillClick = (nextCategory) => {
-    setCategory(nextCategory);
+  const getFilterUrl = (field, currentValues, value) => {
+    const nextValues = currentValues.includes(value)
+      ? currentValues.filter((item) => item !== value)
+      : [...currentValues, value];
 
-    const nextParams = new URLSearchParams(params);
-
-    if (nextCategory) {
-      nextParams.set("category", nextCategory);
-    } else {
-      nextParams.delete("category");
-    }
-
-    const queryString = nextParams.toString();
-
-    navigate(
-      queryString ? `/products?${queryString}` : "/products"
-    );
+    return buildProductFilterUrl({
+      ...currentFilterUrlState,
+      [field]: nextValues
+    });
   };
 
   /* ---------------- CLEAR FILTERS ---------------- */
@@ -659,20 +657,19 @@ export default function Products() {
         {openGroups.price && (
           <div className="filter-options">
             {PRICE_RANGES.map((range) => (
-              <label
+              <Link
                 key={range.id}
-                className="filter-checkbox"
+                to={getFilterUrl("prices", selectedPrices, range.id)}
+                className={`filter-checkbox ${
+                  selectedPrices.includes(range.id) ? "selected" : ""
+                }`}
+                aria-current={
+                  selectedPrices.includes(range.id) ? "true" : undefined
+                }
               >
-                <input
-                  type="checkbox"
-                  checked={selectedPrices.includes(range.id)}
-                  onChange={() =>
-                    toggleItem(setSelectedPrices, range.id)
-                  }
-                />
-
+                <span className="filter-checkbox-mark" aria-hidden="true" />
                 <span>{range.label}</span>
-              </label>
+              </Link>
             ))}
           </div>
         )}
@@ -694,20 +691,19 @@ export default function Products() {
         {openGroups.fabric && (
           <div className="filter-options">
             {FABRICS.map((fabric) => (
-              <label
+              <Link
                 key={fabric}
-                className="filter-checkbox"
+                to={getFilterUrl("fabrics", selectedFabrics, fabric)}
+                className={`filter-checkbox ${
+                  selectedFabrics.includes(fabric) ? "selected" : ""
+                }`}
+                aria-current={
+                  selectedFabrics.includes(fabric) ? "true" : undefined
+                }
               >
-                <input
-                  type="checkbox"
-                  checked={selectedFabrics.includes(fabric)}
-                  onChange={() =>
-                    toggleItem(setSelectedFabrics, fabric)
-                  }
-                />
-
+                <span className="filter-checkbox-mark" aria-hidden="true" />
                 <span>{fabric}</span>
-              </label>
+              </Link>
             ))}
           </div>
         )}
@@ -729,20 +725,19 @@ export default function Products() {
         {openGroups.craft && (
           <div className="filter-options">
             {CRAFTS.map((craft) => (
-              <label
+              <Link
                 key={craft}
-                className="filter-checkbox"
+                to={getFilterUrl("crafts", selectedCrafts, craft)}
+                className={`filter-checkbox ${
+                  selectedCrafts.includes(craft) ? "selected" : ""
+                }`}
+                aria-current={
+                  selectedCrafts.includes(craft) ? "true" : undefined
+                }
               >
-                <input
-                  type="checkbox"
-                  checked={selectedCrafts.includes(craft)}
-                  onChange={() =>
-                    toggleItem(setSelectedCrafts, craft)
-                  }
-                />
-
+                <span className="filter-checkbox-mark" aria-hidden="true" />
                 <span>{craft}</span>
-              </label>
+              </Link>
             ))}
           </div>
         )}
@@ -764,23 +759,17 @@ export default function Products() {
         {openGroups.color && (
           <div className="filter-options">
             {COLOR_PALETTE.map((swatch) => (
-              <label
+              <Link
                 key={swatch.name}
-                className="filter-checkbox"
+                to={getFilterUrl("colors", selectedColors, swatch.name)}
+                className={`filter-checkbox ${
+                  selectedColors.includes(swatch.name) ? "selected" : ""
+                }`}
+                aria-current={
+                  selectedColors.includes(swatch.name) ? "true" : undefined
+                }
               >
-                <input
-                  type="checkbox"
-                  checked={selectedColors.includes(
-                    swatch.name
-                  )}
-                  onChange={() =>
-                    toggleItem(
-                      setSelectedColors,
-                      swatch.name
-                    )
-                  }
-                />
-
+                <span className="filter-checkbox-mark" aria-hidden="true" />
                 <span
                   className="filter-color-dot"
                   style={{
@@ -792,7 +781,7 @@ export default function Products() {
                 />
 
                 <span>{swatch.name}</span>
-              </label>
+              </Link>
             ))}
           </div>
         )}
@@ -814,25 +803,19 @@ export default function Products() {
         {openGroups.occasion && (
           <div className="filter-options">
             {OCCASIONS.map((occasion) => (
-              <label
+              <Link
                 key={occasion}
-                className="filter-checkbox"
+                to={getFilterUrl("occasions", selectedOccasions, occasion)}
+                className={`filter-checkbox ${
+                  selectedOccasions.includes(occasion) ? "selected" : ""
+                }`}
+                aria-current={
+                  selectedOccasions.includes(occasion) ? "true" : undefined
+                }
               >
-                <input
-                  type="checkbox"
-                  checked={selectedOccasions.includes(
-                    occasion
-                  )}
-                  onChange={() =>
-                    toggleItem(
-                      setSelectedOccasions,
-                      occasion
-                    )
-                  }
-                />
-
+                <span className="filter-checkbox-mark" aria-hidden="true" />
                 <span>{occasion}</span>
-              </label>
+              </Link>
             ))}
           </div>
         )}
@@ -886,57 +869,30 @@ export default function Products() {
       </section>
 
       <div className="container plp-shell">
-        {/* CATEGORY PILLS */}
-        <div className="plp-category-pills">
-          {dynamicCategoryList.map((item) => {
-            const active =
-              normalizeSlug(category) === normalizeSlug(item);
+        <div className="plp-filter-bar" aria-label="Product filters">
+          <div className="plp-filter-bar-heading">
+            <SlidersHorizontal size={17} />
+            <span>Filters</span>
+          </div>
 
-            return (
-              <button
-                type="button"
-                key={item || "all"}
-                className={`plp-cat-pill ${
-                  active ? "active" : ""
-                }`}
-                onClick={() =>
-                  handleCategoryPillClick(item)
-                }
-              >
-                {item || "All Categories"}
-              </button>
-            );
-          })}
+          <div className="plp-filter-menu-list">
+            {renderFilterSections()}
+          </div>
+
+          {activeFilterCount > 0 && (
+            <button
+              type="button"
+              className="plp-filter-clear"
+              onClick={clearAllFilters}
+            >
+              Clear All
+            </button>
+          )}
         </div>
 
         <div className="plp-layout">
-          {/* FILTER SIDEBAR */}
-          <aside
-            className="plp-sidebar"
-            aria-label="Filter Products"
-          >
-            <div className="plp-sidebar-head">
-              <h2>
-                <SlidersHorizontal size={17} />
-                Filters
-              </h2>
-
-              {activeFilterCount > 0 && (
-                <button
-                  type="button"
-                  className="plp-clear-btn"
-                  onClick={clearAllFilters}
-                >
-                  Clear All
-                </button>
-              )}
-            </div>
-
-            {renderFilterSections()}
-          </aside>
-
           {/* PRODUCT CATALOG */}
-          <div>
+          <div className="plp-catalog">
             <div className="plp-toolbar">
               <p className="plp-count">
                 Showing{" "}
@@ -974,26 +930,15 @@ export default function Products() {
             {activeFilterCount > 0 && (
               <div className="active-filter-chips">
                 {category && (
-                  <button
-                    type="button"
+                  <Link
+                    to={buildProductFilterUrl({
+                      ...currentFilterUrlState,
+                      category: ""
+                    })}
                     className="filter-chip"
-                    onClick={() => {
-                      setCategory("");
-
-                      const nextParams =
-                        new URLSearchParams(params);
-
-                      nextParams.delete("category");
-
-                      navigate(
-                        nextParams.toString()
-                          ? `/products?${nextParams}`
-                          : "/products"
-                      );
-                    }}
                   >
                     Category: {category} <X size={13} />
-                  </button>
+                  </Link>
                 )}
 
                 {selectedPrices.map((id) => {
@@ -1003,72 +948,54 @@ export default function Products() {
                     )?.label || id;
 
                   return (
-                    <button
-                      type="button"
+                    <Link
                       key={id}
                       className="filter-chip"
-                      onClick={() =>
-                        toggleItem(setSelectedPrices, id)
-                      }
+                      to={getFilterUrl("prices", selectedPrices, id)}
                     >
                       {label} <X size={13} />
-                    </button>
+                    </Link>
                   );
                 })}
 
                 {selectedFabrics.map((fabric) => (
-                  <button
-                    type="button"
+                  <Link
                     key={fabric}
                     className="filter-chip"
-                    onClick={() =>
-                      toggleItem(setSelectedFabrics, fabric)
-                    }
+                    to={getFilterUrl("fabrics", selectedFabrics, fabric)}
                   >
                     Fabric: {fabric} <X size={13} />
-                  </button>
+                  </Link>
                 ))}
 
                 {selectedCrafts.map((craft) => (
-                  <button
-                    type="button"
+                  <Link
                     key={craft}
                     className="filter-chip"
-                    onClick={() =>
-                      toggleItem(setSelectedCrafts, craft)
-                    }
+                    to={getFilterUrl("crafts", selectedCrafts, craft)}
                   >
                     Craft: {craft} <X size={13} />
-                  </button>
+                  </Link>
                 ))}
 
                 {selectedColors.map((color) => (
-                  <button
-                    type="button"
+                  <Link
                     key={color}
                     className="filter-chip"
-                    onClick={() =>
-                      toggleItem(setSelectedColors, color)
-                    }
+                    to={getFilterUrl("colors", selectedColors, color)}
                   >
                     Colour: {color} <X size={13} />
-                  </button>
+                  </Link>
                 ))}
 
                 {selectedOccasions.map((occasion) => (
-                  <button
-                    type="button"
+                  <Link
                     key={occasion}
                     className="filter-chip"
-                    onClick={() =>
-                      toggleItem(
-                        setSelectedOccasions,
-                        occasion
-                      )
-                    }
+                    to={getFilterUrl("occasions", selectedOccasions, occasion)}
                   >
                     Occasion: {occasion} <X size={13} />
-                  </button>
+                  </Link>
                 ))}
               </div>
             )}

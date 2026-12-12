@@ -124,8 +124,8 @@ export const DEFAULT_SITE_SNAPSHOT = {
       textColor: "#FAF8F5"
     },
     headerLinks: [
-      { id: "nav-new", label: "New Arrivals", url: "/products?collection=New%20Arrivals", visible: true, type: "link" },
-      { id: "nav-best", label: "Best Sellers", url: "/products?collection=Best%20Sellers", visible: true, type: "link" },
+      { id: "nav-new", label: "New Arrivals", url: "/new-arrivals", visible: true, type: "link" },
+      { id: "nav-best", label: "Best Sellers", url: "/best-sellers", visible: true, type: "link" },
       { id: "nav-fabric", label: "Shop by Fabric", url: "/products", visible: true, type: "mega_fabric" },
       { id: "nav-occasion", label: "Shop by Occasion", url: "/products", visible: true, type: "mega_occasion" },
       { id: "nav-color", label: "Shop by Color", url: "/products", visible: true, type: "mega_color" },
@@ -138,11 +138,11 @@ export const DEFAULT_SITE_SNAPSHOT = {
         id: "col-shop",
         title: "Shop by Edit",
         links: [
-          { id: "fl-1", label: "New Arrivals", url: "/products?collection=New%20Arrivals", visible: true },
-          { id: "fl-2", label: "Best Sellers", url: "/products?collection=Best%20Sellers", visible: true },
-          { id: "fl-3", label: "Banarasi Dupattas", url: "/products?fabric=Banarasi", visible: true },
-          { id: "fl-4", label: "Bridal Edit", url: "/products?category=Bridal%20Dupatta", visible: true },
-          { id: "fl-5", label: "Bandhani Collection", url: "/products?category=Bandhani", visible: true }
+          { id: "fl-1", label: "New Arrivals", url: "/new-arrivals", visible: true },
+          { id: "fl-2", label: "Best Sellers", url: "/best-sellers", visible: true },
+          { id: "fl-3", label: "Banarasi Dupattas", url: "/fabrics/banarasi", visible: true },
+          { id: "fl-4", label: "Bridal Edit", url: "/category/bridal-dupatta", visible: true },
+          { id: "fl-5", label: "Bandhani Collection", url: "/category/bandhani", visible: true }
         ]
       },
       {
@@ -214,7 +214,7 @@ export const DEFAULT_SITE_SNAPSHOT = {
             subtitle:
               "Heirloom red and antique gold Zari, Gota Patti, and hand-embroidered bridal dupattas crafted for timeless wedding memories.",
             ctaText: "Shop Bridal Collection",
-            ctaLink: "/products?occasion=Bridal",
+            ctaLink: "/occasions/bridal",
             secondaryText: "Explore All Dupattas",
             secondaryLink: "/products",
             image:
@@ -229,9 +229,9 @@ export const DEFAULT_SITE_SNAPSHOT = {
             subtitle:
               "Celebrate sangeet, mehendi, and festive gatherings with vibrant Gujarati Bandhani and lustrous Banarasi weaves.",
             ctaText: "Shop Festive Edit",
-            ctaLink: "/products?category=Bandhani",
+            ctaLink: "/category/bandhani",
             secondaryText: "View Best Sellers",
-            secondaryLink: "/products?collection=Best%20Sellers",
+            secondaryLink: "/best-sellers",
             image: "/images/magenta-embroidered-dupatta.jfif",
             fallback: "/images/magenta-embroidered-dupatta.jfif"
           },
@@ -243,9 +243,9 @@ export const DEFAULT_SITE_SNAPSHOT = {
             subtitle:
               "Delicate floral resham and Chanderi drapes tailored for effortless grace from daytime pujas to evening soirées.",
             ctaText: "Shop New Arrivals",
-            ctaLink: "/products?collection=New%20Arrivals",
+            ctaLink: "/new-arrivals",
             secondaryText: "Shop Ivory Edit",
-            secondaryLink: "/products?color=Ivory",
+            secondaryLink: "/colors/ivory",
             image:
               "https://res.cloudinary.com/ecwe1pgq/image/upload/v1796288251/amardeep-dupatta-house/products/hfggokehybucbpjoeipy.jpg",
             fallback: "/images/cream-embroidered-dupatta-model.jfif"
@@ -271,42 +271,42 @@ export const DEFAULT_SITE_SNAPSHOT = {
           {
             name: "Banarasi",
             tagline: "Katan Silk & Zari",
-            query: "/products?fabric=Banarasi",
+            query: "/fabrics/banarasi",
             image: "/images/red-embroidered-dupatta.jfif",
             fallback: "/images/red-embroidered-dupatta.jfif"
           },
           {
             name: "Phulkari",
             tagline: "Handcrafted Floral",
-            query: "/products?fabric=Phulkari",
+            query: "/fabrics/phulkari",
             image: "/images/magenta-embroidered-dupatta.jfif",
             fallback: "/images/magenta-embroidered-dupatta.jfif"
           },
           {
             name: "Bandhani",
             tagline: "Authentic Tie-Dye",
-            query: "/products?category=Bandhani",
+            query: "/category/bandhani",
             image: "/images/magenta-embroidered-dupatta.jfif",
             fallback: "/images/magenta-embroidered-dupatta.jfif"
           },
           {
             name: "Organza",
             tagline: "Sheer Grace",
-            query: "/products?fabric=Organza",
+            query: "/fabrics/organza",
             image: "/images/white-floral-dupatta.jfif",
             fallback: "/images/white-floral-dupatta.jfif"
           },
           {
             name: "Bridal Dupattas",
             tagline: "Red & Gold Heirlooms",
-            query: "/products?category=Bridal%20Dupatta",
+            query: "/category/bridal-dupatta",
             image: "/images/red-embroidered-dupatta.jfif",
             fallback: "/images/red-embroidered-dupatta.jfif"
           },
           {
             name: "Chanderi & Cotton",
             tagline: "Everyday Elegance",
-            query: "/products?fabric=Chanderi",
+            query: "/fabrics/chanderi",
             image: "/images/cream-embroidered-dupatta-model.jfif",
             fallback: "/images/cream-embroidered-dupatta-model.jfif"
           }
@@ -342,7 +342,7 @@ export const DEFAULT_SITE_SNAPSHOT = {
         highlightWord: "Arrivals",
         description: "Latest bridal, festive, and handloom dupattas added to our Surat boutique.",
         ctaText: "View All New Arrivals →",
-        ctaLink: "/products?collection=New%20Arrivals",
+        ctaLink: "/new-arrivals",
         limit: 4
       }
     },
@@ -376,7 +376,7 @@ export const DEFAULT_SITE_SNAPSHOT = {
             description:
               "Auspicious crimson and antique zari drapes crafted to pair effortlessly with bridal lehengas.",
             ctaText: "Shop Bridal Edit",
-            ctaLink: "/products?occasion=Bridal",
+            ctaLink: "/occasions/bridal",
             image: "/images/red-embroidered-dupatta.jfif",
             theme: "dark"
           },
@@ -386,7 +386,7 @@ export const DEFAULT_SITE_SNAPSHOT = {
             description:
               "Breathable Chanderi, cotton, and subtle floral embroidery designed for all-day Indian elegance.",
             ctaText: "Shop Daily Wear",
-            ctaLink: "/products?fabric=Cotton",
+            ctaLink: "/fabrics/cotton",
             image: "/images/white-floral-dupatta.jfif",
             theme: "light"
           }
@@ -465,14 +465,14 @@ export const DEFAULT_SITE_SNAPSHOT = {
             image:
               "https://res.cloudinary.com/ecwe1pgq/image/upload/v1796289063/amardeep-dupatta-house/products/lntphwj8atrshk1gxyj3.jpg",
             fallback: "/images/red-embroidered-dupatta.jfif",
-            link: "/products?category=Bridal%20Dupatta"
+            link: "/category/bridal-dupatta"
           },
           {
             title: "Bandhani Festive Heritage",
             tag: "Gujarati Craft",
             image: "/images/magenta-embroidered-dupatta.jfif",
             fallback: "/images/magenta-embroidered-dupatta.jfif",
-            link: "/products?category=Bandhani"
+            link: "/category/bandhani"
           },
           {
             title: "Ivory Resham Grace",
@@ -480,7 +480,7 @@ export const DEFAULT_SITE_SNAPSHOT = {
             image:
               "https://res.cloudinary.com/ecwe1pgq/image/upload/v1796288590/amardeep-dupatta-house/products/olfivd7abdzzy18aldil.jpg",
             fallback: "/images/cream-embroidered-dupatta-model.jfif",
-            link: "/products?color=Ivory"
+            link: "/colors/ivory"
           },
           {
             title: "Rani Phulkari Statement",
@@ -488,7 +488,7 @@ export const DEFAULT_SITE_SNAPSHOT = {
             image:
               "https://res.cloudinary.com/ecwe1pgq/image/upload/v1796288626/amardeep-dupatta-house/products/gi7yp1phfjklekfqfynx.jpg",
             fallback: "/images/magenta-embroidered-dupatta.jfif",
-            link: "/products?category=Party%20Wear"
+            link: "/category/party-wear"
           }
         ]
       }

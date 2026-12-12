@@ -19,10 +19,12 @@ import {
   Tag,
   Layers,
   LayoutTemplate,
+  ChevronDown,
   Palette,
   FileText,
   Search,
-  X
+  X,
+  Menu
 } from "lucide-react";
 
 import api, { imageUrl, uploadImage } from "../api";
@@ -94,6 +96,13 @@ const tabToPath = {
   profile: "/admin/profile"
 };
 
+const CUSTOMIZE_TABS = [
+  { key: "customize", icon: LayoutTemplate, label: "Customize Website" },
+  { key: "categories", icon: Layers, label: "Categories" },
+  { key: "theme", icon: Palette, label: "Theme Settings" },
+  { key: "content", icon: FileText, label: "Content & Pages" }
+];
+
 // ==========================================
 // ADMIN COMPONENT
 // ==========================================
@@ -103,9 +112,15 @@ export default function Admin() {
 
   const nav = useNavigate();
   const location = useLocation();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const [tab, setTab] = useState(
     pathToTab[location.pathname] || "dashboard"
+  );
+  const [customizeMenuOpen, setCustomizeMenuOpen] = useState(() =>
+    CUSTOMIZE_TABS.some(
+      (item) => item.key === (pathToTab[location.pathname] || "dashboard")
+    )
   );
 
   const [products, setProducts] = useState([]);
@@ -211,6 +226,12 @@ export default function Admin() {
     load();
   }, []);
 
+  useEffect(() => {
+    if (CUSTOMIZE_TABS.some((item) => item.key === tab)) {
+      setCustomizeMenuOpen(true);
+    }
+  }, [tab]);
+
   // ==========================================
   // UPDATE TAB WHEN URL CHANGES
   // ==========================================
@@ -230,6 +251,10 @@ export default function Admin() {
   const openTab = (key) => {
     setTab(key);
     setMessage("");
+    setMobileNavOpen(false);
+    if (CUSTOMIZE_TABS.some((item) => item.key === key)) {
+      setCustomizeMenuOpen(true);
+    }
 
     if (tabToPath[key]) {
       nav(tabToPath[key]);
@@ -844,6 +869,7 @@ export default function Admin() {
     form: editing ? "Edit product" : "Add product",
     "customer-detail": "Customer details"
   };
+  const isCustomizeTab = CUSTOMIZE_TABS.some((item) => item.key === tab);
 
   const categoryOptions = Array.from(
     new Set([
@@ -902,11 +928,23 @@ export default function Admin() {
 
       {/* SIDEBAR */}
 
-      <aside className="admin-sidebar">
+      {mobileNavOpen && (
+        <button
+          type="button"
+          className="admin-drawer-overlay"
+          aria-label="Close admin menu"
+          onClick={() => setMobileNavOpen(false)}
+        />
+      )}
+
+      <aside className={`admin-sidebar${mobileNavOpen ? " mobile-open" : ""}`}>
         <Link
           to="/admin"
           className="brand admin-brand"
-          onClick={() => setTab("dashboard")}
+          onClick={() => {
+            setTab("dashboard");
+            setMobileNavOpen(false);
+          }}
         >
           <img
             src="/amardeep-logo.png"
@@ -915,35 +953,113 @@ export default function Admin() {
           />
         </Link>
 
+        <div className="admin-drawer-head">
+          <span>Admin Menu</span>
+          <button
+            type="button"
+            className="admin-drawer-close"
+            aria-label="Close admin menu"
+            onClick={() => setMobileNavOpen(false)}
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        <button
+          type="button"
+          className="admin-mobile-menu"
+          aria-label={mobileNavOpen ? "Close admin menu" : "Open admin menu"}
+          aria-expanded={mobileNavOpen}
+          aria-controls="admin-navigation"
+          onClick={() => setMobileNavOpen((open) => !open)}
+        >
+          {mobileNavOpen ? <X size={22} /> : <Menu size={22} />}
+        </button>
+
         <p className="admin-label">WORKSPACE</p>
 
-        {[
-          ["dashboard", LayoutDashboard, "Dashboard"],
-          ["analytics", BarChart3, "Analytics"],
-          ["customize", LayoutTemplate, "Customize Website"],
-          ["products", Package, "Products"],
-          ["categories", Layers, "Categories"],
-          ["orders", ShoppingCart, "Orders"],
-          ["customers", Users, "Customers"],
-          ["discounts", Tag, "Discounts"],
-          ["theme", Palette, "Theme Settings"],
-          ["content", FileText, "Content & Pages"],
-          ["profile", Pencil, "My profile"]
-        ].map(([key, Icon, label]) => (
-          <button
-            key={key}
-            className={
-              tab === key ||
-              (key === "customers" && tab === "customer-detail")
-                ? "selected"
-                : ""
-            }
-            onClick={() => openTab(key)}
-          >
-            <Icon size={15} />
-            {label}
-          </button>
-        ))}
+        <nav className="admin-navigation" id="admin-navigation" aria-label="Admin navigation">
+          {[
+            ["dashboard", LayoutDashboard, "Dashboard"],
+            ["analytics", BarChart3, "Analytics"]
+          ].map(([key, Icon, label]) => (
+            <button
+              key={key}
+              className={`admin-nav-button ${
+                tab === key ||
+                (key === "customers" && tab === "customer-detail")
+                  ? "selected"
+                  : ""
+              }`}
+              onClick={() => openTab(key)}
+            >
+              <Icon size={15} />
+              {label}
+            </button>
+          ))}
+
+          {[
+            ["products", Package, "Products"],
+            ["orders", ShoppingCart, "Orders"],
+            ["customers", Users, "Customers"],
+            ["discounts", Tag, "Discounts"],
+            ["profile", Pencil, "My profile"]
+          ].map(([key, Icon, label]) => (
+            <button
+              key={key}
+              className={`admin-nav-button ${
+                tab === key ||
+                (key === "customers" && tab === "customer-detail")
+                  ? "selected"
+                  : ""
+              }`}
+              onClick={() => openTab(key)}
+            >
+              <Icon size={15} />
+              {label}
+            </button>
+          ))}
+
+          <div className="admin-customize-group">
+            <button
+              type="button"
+              className={`admin-nav-button admin-customize-toggle ${
+                isCustomizeTab ? "selected" : ""
+              }`}
+              aria-expanded={customizeMenuOpen}
+              aria-controls="admin-customize-subnav"
+              onClick={() => setCustomizeMenuOpen((open) => !open)}
+            >
+              <LayoutTemplate size={15} />
+              <span>Customize</span>
+              <ChevronDown
+                size={15}
+                className={customizeMenuOpen ? "expanded" : ""}
+              />
+            </button>
+            {customizeMenuOpen && (
+              <div
+                className="admin-customize-subnav"
+                id="admin-customize-subnav"
+                aria-label="Customize options"
+              >
+                {CUSTOMIZE_TABS.map(({ key, icon: Icon, label }) => (
+                  <button
+                    type="button"
+                    key={key}
+                    className={`admin-subnav-button ${
+                      tab === key ? "selected" : ""
+                    }`}
+                    onClick={() => openTab(key)}
+                  >
+                    <Icon size={14} />
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </nav>
 
         <div className="admin-side-bottom">
           <button onClick={load}>

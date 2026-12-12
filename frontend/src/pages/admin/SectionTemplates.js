@@ -60,7 +60,7 @@ export const SECTION_TEMPLATES = [
             ctaText: "Shop Collection",
             ctaLink: "/products",
             secondaryText: "View Best Sellers",
-            secondaryLink: "/products?collection=Best%20Sellers",
+            secondaryLink: "/best-sellers",
             image: "/images/red-embroidered-dupatta.jfif",
             fallback: "/images/red-embroidered-dupatta.jfif"
           }
@@ -128,7 +128,7 @@ export const SECTION_TEMPLATES = [
         highlightWord: "Arrivals",
         description: "Latest bridal, festive, and handloom drapes added to our boutique.",
         ctaText: "View All New Arrivals →",
-        ctaLink: "/products?collection=New%20Arrivals",
+        ctaLink: "/new-arrivals",
         limit: 4
       }
     })
@@ -171,7 +171,7 @@ export const SECTION_TEMPLATES = [
             heading: "Bridal Red & Gold Edit",
             description: "Crafted to pair effortlessly with bridal lehengas.",
             ctaText: "Shop Bridal Edit",
-            ctaLink: "/products?occasion=Bridal",
+            ctaLink: "/occasions/bridal",
             image: "/images/red-embroidered-dupatta.jfif",
             theme: "dark"
           }
@@ -290,7 +290,7 @@ export const SECTION_TEMPLATES = [
             tag: "Bridal Edit",
             image: "/images/red-embroidered-dupatta.jfif",
             fallback: "/images/red-embroidered-dupatta.jfif",
-            link: "/products?category=Bridal%20Dupatta"
+            link: "/category/bridal-dupatta"
           }
         ]
       }

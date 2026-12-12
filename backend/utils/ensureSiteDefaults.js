@@ -39,8 +39,7 @@ export const normalizeSnapshot = (snapshot = {}) => {
         ? snapshot.navigation.footerColumns
         : defaults.navigation.footerColumns
     },
-    homepageSections: Array.isArray(snapshot.homepageSections) &&
-      snapshot.homepageSections.length > 0
+    homepageSections: Array.isArray(snapshot.homepageSections)
       ? snapshot.homepageSections
       : defaults.homepageSections
   };

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { imageUrl } from "../api";
 import { useSiteConfig } from "../context/SiteConfigContext";
+import { normalizeProductFilterUrl } from "../utils/productUrls";
 
 export default function Footer() {
   const {
@@ -22,7 +23,7 @@ export default function Footer() {
   } = useSiteConfig();
 
   const footerSection = homepageSections.find((s) => s.type === "footer");
-  if (footerSection && footerSection.visible === false) {
+  if (!footerSection || footerSection.visible === false) {
     return null;
   }
 
@@ -37,6 +38,13 @@ export default function Footer() {
     ? navigation.footerColumns
     : [];
   const social = businessInfo.socialLinks || {};
+  const trustPills = Array.isArray(footerSettings.trustPills)
+    ? footerSettings.trustPills
+    : [
+        { id: "cod", text: "COD Available" },
+        { id: "shipping", text: `Free Shipping ₹${threshold}+` },
+        { id: "craft", text: "Authentic Craft" }
+      ];
 
   const renderConciergeHeading = () => {
     const heading =
@@ -99,11 +107,13 @@ export default function Footer() {
             />
           </Link>
           <p className="footer-about-text">{businessInfo.aboutSummary}</p>
-          <div className="footer-trust-pills">
-            <span>COD Available</span>
-            <span>Free Shipping ₹{threshold}+</span>
-            <span>Authentic Craft</span>
-          </div>
+          {trustPills.length > 0 && (
+            <div className="footer-trust-pills">
+              {trustPills.map((pill, index) => (
+                <span key={pill.id || `${pill.text}-${index}`}>{pill.text}</span>
+              ))}
+            </div>
+          )}
 
           {(social.instagram || social.facebook || social.youtube) && (
             <div
@@ -158,7 +168,10 @@ export default function Footer() {
               {(col.links || [])
                 .filter((l) => l.visible !== false)
                 .map((link) => (
-                  <Link key={link.id || link.label} to={link.url || "/"}>
+                  <Link
+                    key={link.id || link.label}
+                    to={normalizeProductFilterUrl(link.url || "/")}
+                  >
                     {link.label}
                   </Link>
                 ))}
