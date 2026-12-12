@@ -175,7 +175,7 @@ export const FALLBACK_NAVIGATION = {
           url: "/wishlist",
           visible: true,
         },
-        { id: "fc-3", label: "Shopping Bag", url: "/cart", visible: true },
+        { id: "fc-3", label: "Shopping Cart", url: "/cart", visible: true },
         {
           id: "fc-4",
           label: "Our Heritage Story",

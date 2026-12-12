@@ -106,13 +106,15 @@ export default function Checkout() {
     }
 
     if (!cart || cart.length === 0) {
-      setError("Your shopping bag is empty.");
+      setError("Your shopping cart is empty.");
       return;
     }
 
     const orderItems = cart.map((product) => ({
       product: product._id,
       variationId: product.variationId || null,
+      selectedColor: product.color || "",
+      selectedSize: product.size || "",
       quantity: product.quantity
     }));
 
@@ -234,7 +236,7 @@ export default function Checkout() {
         <div className="empty-state">
           <ShoppingBag size={45} />
 
-          <h2>Your bag is empty.</h2>
+          <h2>Your cart is empty.</h2>
 
           <p>
             Discover something beautiful for your collection.

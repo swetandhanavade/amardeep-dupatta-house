@@ -90,7 +90,18 @@ export function StoreProvider({ children }) {
         variation?._id ||
         null;
 
-      const cartItemId = `${product._id}_${variationId || "default"}`;
+      const selectedColor = variation?.color || product.color || "";
+      const selectedSize = variation?.size || product.size || "";
+
+      const optionKey = [
+        variationId || "default",
+        selectedColor || "",
+        selectedSize || ""
+      ]
+        .filter(Boolean)
+        .join("_");
+
+      const cartItemId = `${product._id}_${optionKey}`;
 
       const cartProduct = {
         ...product,
@@ -104,9 +115,9 @@ export function StoreProvider({ children }) {
 
         image: variation?.image || product.image,
 
-        color: variation?.color || product.color || "",
+        color: selectedColor,
         fabric: variation?.fabric || product.fabric || "",
-        size: variation?.size || product.size || "",
+        size: selectedSize,
         sku: variation?.sku || product.sku || "",
 
         stock: Number(variation?.stock ?? product.stock ?? 0)
@@ -158,12 +169,12 @@ export function StoreProvider({ children }) {
       });
 
       if (hitLimit) {
-        showToast("Maximum available stock reached in your bag.", "error");
+        showToast("Maximum available stock reached in your cart.", "error");
         return false;
       }
 
       if (added) {
-        showToast(`Added "${product.name}" to your bag`, "success");
+        showToast(`Added "${product.name}" to your cart`, "success");
         if (options?.openDrawer !== false) {
           setIsCartOpen(true);
         }
