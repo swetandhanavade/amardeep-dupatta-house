@@ -4,7 +4,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
-  useState
+  useState,
 } from "react";
 import { useLocation } from "react-router-dom";
 import api from "../api";
@@ -28,7 +28,7 @@ export const FALLBACK_THEME = {
   buttonRadius: 4,
   sectionSpacing: 72,
   logoUrl: "/amardeep-logo.png",
-  faviconUrl: "/favicon.svg"
+  faviconUrl: "/favicon.svg",
 };
 
 export const FALLBACK_BUSINESS_INFO = {
@@ -52,8 +52,8 @@ export const FALLBACK_BUSINESS_INFO = {
     instagram: "https://instagram.com",
     facebook: "https://facebook.com",
     youtube: "",
-    pinterest: ""
-  }
+    pinterest: "",
+  },
 };
 
 export const FALLBACK_NAVIGATION = {
@@ -62,52 +62,165 @@ export const FALLBACK_NAVIGATION = {
     text: "✦ Free Shipping Across India on Orders Above ₹999 | Cash on Delivery Available ✦",
     link: "/products",
     backgroundColor: "#581118",
-    textColor: "#FAF8F5"
+    textColor: "#FAF8F5",
   },
   headerLinks: [
-    { id: "nav-new", label: "New Arrivals", url: "/new-arrivals", visible: true, type: "link" },
-    { id: "nav-best", label: "Best Sellers", url: "/best-sellers", visible: true, type: "link" },
-    { id: "nav-fabric", label: "Shop by Fabric", url: "/products", visible: true, type: "mega_fabric" },
-    { id: "nav-occasion", label: "Shop by Occasion", url: "/products", visible: true, type: "mega_occasion" },
-    { id: "nav-color", label: "Shop by Color", url: "/products", visible: true, type: "mega_color" },
-    { id: "nav-all", label: "All Dupattas", url: "/products", visible: true, type: "link" },
-    { id: "nav-about", label: "About", url: "/about", visible: true, type: "link" },
-    { id: "nav-contact", label: "Contact", url: "/contact", visible: true, type: "link" }
+    {
+      id: "nav-new",
+      label: "New Arrivals",
+      url: "/new-arrivals",
+      visible: true,
+      type: "link",
+    },
+    {
+      id: "nav-best",
+      label: "Best Sellers",
+      url: "/best-sellers",
+      visible: true,
+      type: "link",
+    },
+    {
+      id: "nav-fabric",
+      label: "Shop by Fabric",
+      url: "/products",
+      visible: true,
+      type: "mega_fabric",
+    },
+    {
+      id: "nav-occasion",
+      label: "Shop by Occasion",
+      url: "/products",
+      visible: true,
+      type: "mega_occasion",
+    },
+    {
+      id: "nav-color",
+      label: "Shop by Color",
+      url: "/products",
+      visible: true,
+      type: "mega_color",
+    },
+    {
+      id: "nav-all",
+      label: "All Dupattas",
+      url: "/products",
+      visible: true,
+      type: "link",
+    },
+    {
+      id: "nav-about",
+      label: "About",
+      url: "/about",
+      visible: true,
+      type: "link",
+    },
+    {
+      id: "nav-contact",
+      label: "Contact",
+      url: "/contact",
+      visible: true,
+      type: "link",
+    },
   ],
   footerColumns: [
     {
       id: "col-shop",
       title: "Shop by Edit",
       links: [
-        { id: "fl-1", label: "New Arrivals", url: "/new-arrivals", visible: true },
-        { id: "fl-2", label: "Best Sellers", url: "/best-sellers", visible: true },
-        { id: "fl-3", label: "Banarasi Dupattas", url: "/fabrics/banarasi", visible: true },
-        { id: "fl-4", label: "Bridal Edit", url: "/category/bridal-dupatta", visible: true },
-        { id: "fl-5", label: "Bandhani Collection", url: "/category/bandhani", visible: true }
-      ]
+        {
+          id: "fl-1",
+          label: "New Arrivals",
+          url: "/new-arrivals",
+          visible: true,
+        },
+        {
+          id: "fl-2",
+          label: "Best Sellers",
+          url: "/best-sellers",
+          visible: true,
+        },
+        {
+          id: "fl-3",
+          label: "Banarasi Dupattas",
+          url: "/fabrics/banarasi",
+          visible: true,
+        },
+        {
+          id: "fl-4",
+          label: "Bridal Edit",
+          url: "/category/bridal-dupatta",
+          visible: true,
+        },
+        {
+          id: "fl-5",
+          label: "Bandhani Collection",
+          url: "/category/bandhani",
+          visible: true,
+        },
+      ],
     },
     {
       id: "col-care",
       title: "Customer Care",
       links: [
-        { id: "fc-1", label: "My Account & Orders", url: "/account", visible: true },
-        { id: "fc-2", label: "Saved Wishlist", url: "/wishlist", visible: true },
+        {
+          id: "fc-1",
+          label: "My Account & Orders",
+          url: "/account",
+          visible: true,
+        },
+        {
+          id: "fc-2",
+          label: "Saved Wishlist",
+          url: "/wishlist",
+          visible: true,
+        },
         { id: "fc-3", label: "Shopping Bag", url: "/cart", visible: true },
-        { id: "fc-4", label: "Our Heritage Story", url: "/about", visible: true },
-        { id: "fc-5", label: "Contact & Store", url: "/contact", visible: true }
-      ]
+        {
+          id: "fc-4",
+          label: "Our Heritage Story",
+          url: "/about",
+          visible: true,
+        },
+        {
+          id: "fc-5",
+          label: "Contact & Store",
+          url: "/contact",
+          visible: true,
+        },
+      ],
     },
     {
       id: "col-policies",
       title: "Policies",
       links: [
-        { id: "fp-1", label: "Shipping Policy", url: "/shipping-policy", visible: true },
-        { id: "fp-2", label: "Return & Exchange Policy", url: "/return-policy", visible: true },
-        { id: "fp-3", label: "Privacy Policy", url: "/privacy-policy", visible: true },
-        { id: "fp-4", label: "Terms & Conditions", url: "/terms-and-conditions", visible: true }
-      ]
-    }
-  ]
+        {
+          id: "fp-1",
+          label: "Shipping Policy",
+          url: "/shipping-policy",
+          visible: true,
+        },
+        {
+          id: "fp-2",
+          label: "Return & Exchange Policy",
+          url: "/return-policy",
+          visible: true,
+        },
+        {
+          id: "fp-3",
+          label: "Privacy Policy",
+          url: "/privacy-policy",
+          visible: true,
+        },
+        {
+          id: "fp-4",
+          label: "Terms & Conditions",
+          url: "/terms-and-conditions",
+          visible: true,
+        },
+      ],
+    },
+  ],
 };
 
 export const FALLBACK_HOMEPAGE_SECTIONS = [
@@ -120,8 +233,8 @@ export const FALLBACK_HOMEPAGE_SECTIONS = [
     textColor: "#FAF8F5",
     settings: {
       text: "✦ Free Shipping Across India on Orders Above ₹999 | Cash on Delivery Available ✦",
-      link: "/products"
-    }
+      link: "/products",
+    },
   },
   {
     id: "sec-header",
@@ -130,7 +243,12 @@ export const FALLBACK_HOMEPAGE_SECTIONS = [
     visible: true,
     backgroundColor: "#FFFFFF",
     textColor: "#222222",
-    settings: { sticky: true, showSearch: true, showWishlist: true, showBag: true }
+    settings: {
+      sticky: true,
+      showSearch: true,
+      showWishlist: true,
+      showBag: true,
+    },
   },
   {
     id: "sec-hero",
@@ -155,7 +273,7 @@ export const FALLBACK_HOMEPAGE_SECTIONS = [
           secondaryText: "Explore All Dupattas",
           secondaryLink: "/products",
           image: "/images/red-embroidered-dupatta.jfif",
-          fallback: "/images/red-embroidered-dupatta.jfif"
+          fallback: "/images/red-embroidered-dupatta.jfif",
         },
         {
           id: "festive",
@@ -169,7 +287,7 @@ export const FALLBACK_HOMEPAGE_SECTIONS = [
           secondaryText: "View Best Sellers",
           secondaryLink: "/best-sellers",
           image: "/images/magenta-embroidered-dupatta.jfif",
-          fallback: "/images/magenta-embroidered-dupatta.jfif"
+          fallback: "/images/magenta-embroidered-dupatta.jfif",
         },
         {
           id: "organza",
@@ -183,10 +301,10 @@ export const FALLBACK_HOMEPAGE_SECTIONS = [
           secondaryText: "Shop Ivory Edit",
           secondaryLink: "/colors/ivory",
           image: "/images/cream-embroidered-dupatta-model.jfif",
-          fallback: "/images/cream-embroidered-dupatta-model.jfif"
-        }
-      ]
-    }
+          fallback: "/images/cream-embroidered-dupatta-model.jfif",
+        },
+      ],
+    },
   },
   {
     id: "sec-categories",
@@ -202,8 +320,8 @@ export const FALLBACK_HOMEPAGE_SECTIONS = [
       viewAllText: "View All Fabrics →",
       viewAllLink: "/products",
       useDatabaseCategories: true,
-      items: []
-    }
+      items: [],
+    },
   },
   {
     id: "sec-featured-products",
@@ -218,8 +336,8 @@ export const FALLBACK_HOMEPAGE_SECTIONS = [
       highlightWord: "Collections",
       showTabs: true,
       defaultTab: "bestsellers",
-      limit: 4
-    }
+      limit: 4,
+    },
   },
   {
     id: "sec-color-palette",
@@ -232,9 +350,10 @@ export const FALLBACK_HOMEPAGE_SECTIONS = [
       eyebrow: "INTERACTIVE PALETTE",
       heading: "Shop by Colour",
       highlightWord: "Colour",
-      description: "Tap a shade below to preview matching dupattas from our collection.",
-      limit: 4
-    }
+      description:
+        "Tap a shade below to preview matching dupattas from our collection.",
+      limit: 4,
+    },
   },
   {
     id: "sec-promo-banners",
@@ -253,7 +372,7 @@ export const FALLBACK_HOMEPAGE_SECTIONS = [
           ctaText: "Shop Bridal Edit",
           ctaLink: "/occasions/bridal",
           image: "/images/red-embroidered-dupatta.jfif",
-          theme: "dark"
+          theme: "dark",
         },
         {
           eyebrow: "EFFORTLESS GRACE",
@@ -263,10 +382,10 @@ export const FALLBACK_HOMEPAGE_SECTIONS = [
           ctaText: "Shop Daily Wear",
           ctaLink: "/fabrics/cotton",
           image: "/images/white-floral-dupatta.jfif",
-          theme: "light"
-        }
-      ]
-    }
+          theme: "light",
+        },
+      ],
+    },
   },
   {
     id: "sec-trust",
@@ -277,12 +396,31 @@ export const FALLBACK_HOMEPAGE_SECTIONS = [
     textColor: "#222222",
     settings: {
       items: [
-        { icon: "Award", title: "100% Authentic Handloom", description: "Curated directly from master weavers & heritage karigars." },
-        { icon: "Truck", title: "Pan-India Delivery", description: "Free shipping on orders above ₹999 with Cash on Delivery." },
-        { icon: "RotateCcw", title: "Easy Returns", description: "Hassle-free 7-day return & exchange assurance." },
-        { icon: "ShieldCheck", title: "Decades of Trust", description: "Serving Indian families from Kashi Market, Surat since generations." }
-      ]
-    }
+        {
+          icon: "Award",
+          title: "100% Authentic Handloom",
+          description:
+            "Curated directly from master weavers & heritage karigars.",
+        },
+        {
+          icon: "Truck",
+          title: "Pan-India Delivery",
+          description:
+            "Free shipping on orders above ₹999 with Cash on Delivery.",
+        },
+        {
+          icon: "RotateCcw",
+          title: "Easy Returns",
+          description: "Hassle-free 7-day return & exchange assurance.",
+        },
+        {
+          icon: "ShieldCheck",
+          title: "Decades of Trust",
+          description:
+            "Serving Indian families from Kashi Market, Surat since generations.",
+        },
+      ],
+    },
   },
   {
     id: "sec-social",
@@ -298,12 +436,36 @@ export const FALLBACK_HOMEPAGE_SECTIONS = [
       ctaText: "Shop Styled Looks →",
       ctaLink: "/products",
       items: [
-        { title: "Royal Sindoori Bridal Drape", tag: "Bridal Edit", image: "/images/red-embroidered-dupatta.jfif", fallback: "/images/red-embroidered-dupatta.jfif", link: "/category/bridal-dupatta" },
-        { title: "Bandhani Festive Heritage", tag: "Gujarati Craft", image: "/images/magenta-embroidered-dupatta.jfif", fallback: "/images/magenta-embroidered-dupatta.jfif", link: "/category/bandhani" },
-        { title: "Ivory Resham Grace", tag: "Daytime Floral", image: "/images/cream-embroidered-dupatta-model.jfif", fallback: "/images/cream-embroidered-dupatta-model.jfif", link: "/colors/ivory" },
-        { title: "Rani Phulkari Statement", tag: "Party Wear", image: "/images/white-floral-dupatta.jfif", fallback: "/images/white-floral-dupatta.jfif", link: "/category/party-wear" }
-      ]
-    }
+        {
+          title: "Royal Sindoori Bridal Drape",
+          tag: "Bridal Edit",
+          image: "/images/red-embroidered-dupatta.jfif",
+          fallback: "/images/red-embroidered-dupatta.jfif",
+          link: "/category/bridal-dupatta",
+        },
+        {
+          title: "Bandhani Festive Heritage",
+          tag: "Gujarati Craft",
+          image: "/images/magenta-embroidered-dupatta.jfif",
+          fallback: "/images/magenta-embroidered-dupatta.jfif",
+          link: "/category/bandhani",
+        },
+        {
+          title: "Ivory Resham Grace",
+          tag: "Daytime Floral",
+          image: "/images/cream-embroidered-dupatta-model.jfif",
+          fallback: "/images/cream-embroidered-dupatta-model.jfif",
+          link: "/colors/ivory",
+        },
+        {
+          title: "Rani Phulkari Statement",
+          tag: "Party Wear",
+          image: "/images/white-floral-dupatta.jfif",
+          fallback: "/images/white-floral-dupatta.jfif",
+          link: "/category/party-wear",
+        },
+      ],
+    },
   },
   {
     id: "sec-testimonials",
@@ -317,11 +479,29 @@ export const FALLBACK_HOMEPAGE_SECTIONS = [
       heading: "Loved Across India",
       highlightWord: "India",
       items: [
-        { quote: "Ordered a red bridal zari dupatta for my sister's wedding in Jaipur. The border detailing and 2.5m fall looked truly royal, and delivery arrived in 3 days!", author: "Ananya Sharma", city: "Jaipur, Rajasthan", rating: 5 },
-        { quote: "The Bandhani silk dupatta has such rich colourfast dye and soft drape. Amardeep Dupatta House is my go-to boutique for festive gifting.", author: "Meera Patel", city: "Ahmedabad, Gujarat", rating: 5 },
-        { quote: "Bought three ivory floral and Chanderi dupattas for summer ceremonies. Authentic handloom feel and seamless Cash on Delivery experience.", author: "Ritu Malhotra", city: "New Delhi", rating: 5 }
-      ]
-    }
+        {
+          quote:
+            "Ordered a red bridal zari dupatta for my sister's wedding in Jaipur. The border detailing and 2.5m fall looked truly royal, and delivery arrived in 3 days!",
+          author: "Ananya Sharma",
+          city: "Jaipur, Rajasthan",
+          rating: 5,
+        },
+        {
+          quote:
+            "The Bandhani silk dupatta has such rich colourfast dye and soft drape. Amardeep Dupatta House is my go-to boutique for festive gifting.",
+          author: "Meera Patel",
+          city: "Ahmedabad, Gujarat",
+          rating: 5,
+        },
+        {
+          quote:
+            "Bought three ivory floral and Chanderi dupattas for summer ceremonies. Authentic handloom feel and seamless Cash on Delivery experience.",
+          author: "Ritu Malhotra",
+          city: "New Delhi",
+          rating: 5,
+        },
+      ],
+    },
   },
   {
     id: "sec-store",
@@ -335,8 +515,8 @@ export const FALLBACK_HOMEPAGE_SECTIONS = [
       heading: "Amardeep Dupatta House, Surat",
       highlightWord: "Surat",
       ctaText: "Get Directions ↗",
-      secondaryText: "Contact Store"
-    }
+      secondaryText: "Contact Store",
+    },
   },
   {
     id: "sec-footer",
@@ -350,9 +530,9 @@ export const FALLBACK_HOMEPAGE_SECTIONS = [
       conciergeEyebrow: "THE AMARDEEP STYLING CONCIERGE",
       conciergeHeading: "Find the drape that tells your story.",
       conciergeHighlight: "your story.",
-      conciergeButtonText: "Chat on WhatsApp ↗"
-    }
-  }
+      conciergeButtonText: "Chat on WhatsApp ↗",
+    },
+  },
 ];
 
 const adjustHex = (hex, amount) => {
@@ -397,21 +577,33 @@ const applyThemeToDocument = (theme = {}) => {
   const headingFont = merged.headingFont || bodyFont;
   root.style.setProperty(
     "--sans",
-    `"${bodyFont}", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`
+    `"${bodyFont}", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`,
   );
   root.style.setProperty(
     "--serif",
-    `"${headingFont}", "${bodyFont}", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`
+    `"${headingFont}", "${bodyFont}", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`,
   );
   root.style.setProperty(
     "--display",
-    `"${headingFont}", "${bodyFont}", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`
+    `"${headingFont}", "${bodyFont}", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`,
   );
 
-  root.style.setProperty("--radius-sm", `${Number(merged.buttonRadius ?? 4)}px`);
-  root.style.setProperty("--section-spacing", `${Number(merged.sectionSpacing ?? 72)}px`);
-  root.style.setProperty("--body-font-size", `${Number(merged.bodyFontSize ?? 14)}px`);
-  root.style.setProperty("--heading-scale", String(Number(merged.headingScale ?? 100) / 100));
+  root.style.setProperty(
+    "--radius-sm",
+    `${Number(merged.buttonRadius ?? 4)}px`,
+  );
+  root.style.setProperty(
+    "--section-spacing",
+    `${Number(merged.sectionSpacing ?? 72)}px`,
+  );
+  root.style.setProperty(
+    "--body-font-size",
+    `${Number(merged.bodyFontSize ?? 14)}px`,
+  );
+  root.style.setProperty(
+    "--heading-scale",
+    String(Number(merged.headingScale ?? 100) / 100),
+  );
 
   document.body.style.fontSize = `${Number(merged.bodyFontSize ?? 14)}px`;
 
@@ -460,7 +652,7 @@ export function SiteConfigProvider({ children }) {
     theme: FALLBACK_THEME,
     businessInfo: FALLBACK_BUSINESS_INFO,
     navigation: FALLBACK_NAVIGATION,
-    homepageSections: FALLBACK_HOMEPAGE_SECTIONS
+    homepageSections: FALLBACK_HOMEPAGE_SECTIONS,
   });
   const [previewOverride, setPreviewOverride] = useState(null);
   const [categories, setCategories] = useState([]);
@@ -473,7 +665,7 @@ export function SiteConfigProvider({ children }) {
     try {
       const [siteRes, catRes] = await Promise.all([
         api.get("/site/public"),
-        api.get("/categories")
+        api.get("/categories"),
       ]);
 
       if (siteRes.data?.config) {
@@ -509,7 +701,7 @@ export function SiteConfigProvider({ children }) {
     if (window.parent && window.parent !== window) {
       window.parent.postMessage(
         { type: "AMARDEEP_PREVIEW_READY" },
-        window.location.origin
+        window.location.origin,
       );
     }
 
@@ -537,27 +729,26 @@ export function SiteConfigProvider({ children }) {
         ...(activeConfig.businessInfo || {}),
         socialLinks: {
           ...FALLBACK_BUSINESS_INFO.socialLinks,
-          ...(activeConfig.businessInfo?.socialLinks || {})
-        }
+          ...(activeConfig.businessInfo?.socialLinks || {}),
+        },
       },
       navigation: {
         ...FALLBACK_NAVIGATION,
         ...(activeConfig.navigation || {}),
         announcementBar: {
           ...FALLBACK_NAVIGATION.announcementBar,
-          ...(activeConfig.navigation?.announcementBar || {})
-        }
+          ...(activeConfig.navigation?.announcementBar || {}),
+        },
       },
-      homepageSections:
-        Array.isArray(activeConfig.homepageSections)
-          ? activeConfig.homepageSections
-          : FALLBACK_HOMEPAGE_SECTIONS,
+      homepageSections: Array.isArray(activeConfig.homepageSections)
+        ? activeConfig.homepageSections
+        : FALLBACK_HOMEPAGE_SECTIONS,
       categories,
       loadingConfig,
       isPreviewMode,
-      refreshSiteConfig
+      refreshSiteConfig,
     }),
-    [activeConfig, categories, loadingConfig, isPreviewMode, refreshSiteConfig]
+    [activeConfig, categories, loadingConfig, isPreviewMode, refreshSiteConfig],
   );
 
   return (

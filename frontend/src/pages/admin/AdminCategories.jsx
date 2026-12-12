@@ -7,7 +7,7 @@ import {
   Search,
   Trash2,
   Upload,
-  X
+  X,
 } from "lucide-react";
 import api, { imageUrl, uploadImage } from "../../api";
 import ConfirmModal from "../../components/ConfirmModal";
@@ -22,7 +22,7 @@ const EMPTY_CATEGORY = {
   image: "",
   displayOrder: 0,
   isActive: true,
-  showInHeader: true
+  showInHeader: true,
 };
 
 export default function AdminCategories({ onCategoriesChanged }) {
@@ -47,7 +47,7 @@ export default function AdminCategories({ onCategoriesChanged }) {
     } catch (err) {
       setFeedback({
         type: "error",
-        text: err.response?.data?.message || "Failed to load categories."
+        text: err.response?.data?.message || "Failed to load categories.",
       });
     } finally {
       setLoading(false);
@@ -62,7 +62,7 @@ export default function AdminCategories({ onCategoriesChanged }) {
     setEditingId(null);
     setForm({
       ...EMPTY_CATEGORY,
-      displayOrder: categories.length + 1
+      displayOrder: categories.length + 1,
     });
     setFormOpen(true);
     setFeedback({ type: "", text: "" });
@@ -78,7 +78,7 @@ export default function AdminCategories({ onCategoriesChanged }) {
       image: cat.image || "",
       displayOrder: cat.displayOrder ?? 0,
       isActive: cat.isActive !== false,
-      showInHeader: cat.showInHeader !== false
+      showInHeader: cat.showInHeader !== false,
     });
     setFormOpen(true);
     setFeedback({ type: "", text: "" });
@@ -95,7 +95,8 @@ export default function AdminCategories({ onCategoriesChanged }) {
     } catch (err) {
       setFeedback({
         type: "error",
-        text: err.response?.data?.message || err.message || "Image upload failed."
+        text:
+          err.response?.data?.message || err.message || "Image upload failed.",
       });
     } finally {
       setUploading(false);
@@ -111,10 +112,16 @@ export default function AdminCategories({ onCategoriesChanged }) {
     try {
       if (editingId) {
         await api.put(`/categories/${editingId}`, form);
-        setFeedback({ type: "success", text: "Category updated successfully." });
+        setFeedback({
+          type: "success",
+          text: "Category updated successfully.",
+        });
       } else {
         await api.post("/categories", form);
-        setFeedback({ type: "success", text: "Category created successfully." });
+        setFeedback({
+          type: "success",
+          text: "Category created successfully.",
+        });
       }
       setFormOpen(false);
       setEditingId(null);
@@ -124,7 +131,7 @@ export default function AdminCategories({ onCategoriesChanged }) {
     } catch (err) {
       setFeedback({
         type: "error",
-        text: err.response?.data?.message || "Unable to save category."
+        text: err.response?.data?.message || "Unable to save category.",
       });
     } finally {
       setBusy(false);
@@ -141,7 +148,7 @@ export default function AdminCategories({ onCategoriesChanged }) {
 
     const updatedWithOrder = reordered.map((c, idx) => ({
       ...c,
-      displayOrder: idx + 1
+      displayOrder: idx + 1,
     }));
     setCategories(updatedWithOrder);
 
@@ -149,15 +156,15 @@ export default function AdminCategories({ onCategoriesChanged }) {
       await api.patch("/categories/reorder", {
         items: updatedWithOrder.map((c) => ({
           id: c._id,
-          displayOrder: c.displayOrder
-        }))
+          displayOrder: c.displayOrder,
+        })),
       });
       await refreshSiteConfig();
       if (onCategoriesChanged) onCategoriesChanged();
     } catch (err) {
       setFeedback({
         type: "error",
-        text: err.response?.data?.message || "Failed to update display order."
+        text: err.response?.data?.message || "Failed to update display order.",
       });
       loadCategories();
     }
@@ -170,7 +177,7 @@ export default function AdminCategories({ onCategoriesChanged }) {
       await api.delete(`/categories/${deleteTarget._id}`);
       setFeedback({
         type: "success",
-        text: `Category "${deleteTarget.name}" deleted.`
+        text: `Category "${deleteTarget.name}" deleted.`,
       });
       setDeleteTarget(null);
       await loadCategories();
@@ -179,7 +186,7 @@ export default function AdminCategories({ onCategoriesChanged }) {
     } catch (err) {
       setFeedback({
         type: "error",
-        text: err.response?.data?.message || "Could not delete category."
+        text: err.response?.data?.message || "Could not delete category.",
       });
       setDeleteTarget(null);
     } finally {
@@ -332,7 +339,11 @@ export default function AdminCategories({ onCategoriesChanged }) {
               className="admin-primary"
               disabled={busy || uploading}
             >
-              {busy ? "SAVING..." : editingId ? "UPDATE CATEGORY" : "CREATE CATEGORY"}
+              {busy
+                ? "SAVING..."
+                : editingId
+                  ? "UPDATE CATEGORY"
+                  : "CREATE CATEGORY"}
             </button>
           </div>
         </form>
@@ -390,7 +401,9 @@ export default function AdminCategories({ onCategoriesChanged }) {
                         <button
                           type="button"
                           className="admin-icon-btn"
-                          disabled={Boolean(search) || idx === filtered.length - 1}
+                          disabled={
+                            Boolean(search) || idx === filtered.length - 1
+                          }
                           onClick={() => handleMove(idx, 1)}
                           title="Move down"
                         >
@@ -400,10 +413,7 @@ export default function AdminCategories({ onCategoriesChanged }) {
                     </td>
                     <td>
                       <div className="table-product">
-                        <img
-                          src={imageUrl(cat.image)}
-                          alt={cat.name}
-                        />
+                        <img src={imageUrl(cat.image)} alt={cat.name} />
                         <div>
                           <b>{cat.name}</b>
                           <small>/{cat.slug}</small>
