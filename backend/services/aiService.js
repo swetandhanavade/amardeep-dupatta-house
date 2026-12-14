@@ -1,9 +1,47 @@
-const DEFAULT_GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.0-flash";
+const DEFAULT_GEMINI_MODEL =
+  process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const DEFAULT_GEMINI_EMBEDDING =
-  process.env.GEMINI_EMBEDDING_MODEL || "text-embedding-004";
+  process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-001";
 const DEFAULT_OPENAI_MODEL = process.env.OPENAI_MODEL || "gpt-4o-mini";
 const DEFAULT_OPENAI_EMBEDDING =
   process.env.OPENAI_EMBEDDING_MODEL || "text-embedding-3-small";
+
+const GEMINI_CHAT_FALLBACKS = [
+  "gemini-3.5-flash-lite",
+  "gemini-flash-lite-latest",
+  "gemini-3.5-flash"
+];
+
+const GEMINI_EMBEDDING_FALLBACKS = [
+  "gemini-embedding-001",
+  "gemini-embedding-2"
+];
+
+const DEPRECATED_GEMINI_MODELS = new Set([
+  "gemini-1.5-flash",
+  "gemini-1.5-flash-latest",
+  "gemini-1.5-pro",
+  "gemini-2.0-flash",
+  "gemini-2.0-flash-exp",
+  "gemini-2.0-flash-lite",
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite"
+]);
+
+const DEPRECATED_GEMINI_EMBEDDINGS = new Set([
+  "text-embedding-004",
+  "embedding-001"
+]);
+
+function normalizeGeminiModel(rawModel, fallback, deprecatedSet) {
+  const cleaned = String(rawModel || "")
+    .trim()
+    .replace(/^models\//i, "");
+  if (!cleaned || deprecatedSet.has(cleaned.toLowerCase())) {
+    return fallback;
+  }
+  return cleaned;
+}
 
 export function getAiStatus(settings = {}) {
   const provider = settings.provider || process.env.AI_PROVIDER || "gemini";
@@ -13,19 +51,31 @@ export function getAiStatus(settings = {}) {
   const activeConfigured =
     provider === "openai" ? hasOpenAI : hasGemini;
 
+  const model =
+    provider === "openai"
+      ? settings.model || DEFAULT_OPENAI_MODEL
+      : normalizeGeminiModel(
+          settings.model,
+          DEFAULT_GEMINI_MODEL,
+          DEPRECATED_GEMINI_MODELS
+        );
+
+  const embeddingModel =
+    provider === "openai"
+      ? settings.embeddingModel || DEFAULT_OPENAI_EMBEDDING
+      : normalizeGeminiModel(
+          settings.embeddingModel,
+          DEFAULT_GEMINI_EMBEDDING,
+          DEPRECATED_GEMINI_EMBEDDINGS
+        );
+
   return {
     provider,
     configured: activeConfigured,
     hasGemini,
     hasOpenAI,
-    model:
-      settings.model ||
-      (provider === "openai" ? DEFAULT_OPENAI_MODEL : DEFAULT_GEMINI_MODEL),
-    embeddingModel:
-      settings.embeddingModel ||
-      (provider === "openai"
-        ? DEFAULT_OPENAI_EMBEDDING
-        : DEFAULT_GEMINI_EMBEDDING)
+    model,
+    embeddingModel
   };
 }
 
@@ -55,21 +105,34 @@ export async function generateEmbedding(text, settings = {}) {
       return data?.data?.[0]?.embedding || [];
     }
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-      status.embeddingModel
-    )}:embedContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY.trim())}`;
+    const candidates = Array.from(
+      new Set([status.embeddingModel, ...GEMINI_EMBEDDING_FALLBACKS])
+    );
 
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        content: { parts: [{ text: clean }] }
-      }),
-      signal: AbortSignal.timeout(10000)
-    });
-    if (!res.ok) return [];
-    const data = await res.json();
-    return data?.embedding?.values || [];
+    for (const modelName of candidates) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+        modelName
+      )}:embedContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY.trim())}`;
+
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            content: { parts: [{ text: clean }] }
+          }),
+          signal: AbortSignal.timeout(10000)
+        });
+        if (!res.ok) continue;
+        const data = await res.json();
+        const values = data?.embedding?.values;
+        if (Array.isArray(values) && values.length > 0) return values;
+      } catch {
+        // Try next embedding model candidate
+      }
+    }
+
+    return [];
   } catch {
     return [];
   }
@@ -118,7 +181,7 @@ export async function generateChatAnswer({
   }
 
   const systemInstruction = buildSystemInstruction(contexts);
-  const safeHistory = Array.isArray(history)
+  const rawHistory = Array.isArray(history)
     ? history
         .slice(-6)
         .filter((m) => m && typeof m.content === "string" && m.content.trim())
@@ -127,6 +190,14 @@ export async function generateChatAnswer({
           content: m.content.trim().slice(0, 1000)
         }))
     : [];
+
+  const lastHistoryItem = rawHistory[rawHistory.length - 1];
+  const safeHistory =
+    lastHistoryItem &&
+    lastHistoryItem.role === "user" &&
+    lastHistoryItem.content === question.trim()
+      ? rawHistory.slice(0, -1)
+      : rawHistory;
 
   if (status.provider === "openai") {
     const messages = [
@@ -145,7 +216,7 @@ export async function generateChatAnswer({
         model: status.model,
         messages,
         temperature: settings.temperature ?? 0.2,
-        max_tokens: 500
+        max_tokens: 1024
       }),
       signal: AbortSignal.timeout(20000)
     });
@@ -161,7 +232,7 @@ export async function generateChatAnswer({
     return { answer, aiConfigured: true, model: status.model };
   }
 
-  // Gemini API
+  // Gemini API with automatic fallback across supported flash models
   const contents = [
     ...safeHistory.map((m) => ({
       role: m.role === "assistant" ? "model" : "user",
@@ -170,31 +241,68 @@ export async function generateChatAnswer({
     { role: "user", parts: [{ text: question }] }
   ];
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    status.model
-  )}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY.trim())}`;
+  const candidateModels = Array.from(
+    new Set([status.model, ...GEMINI_CHAT_FALLBACKS])
+  );
+  const apiKey = process.env.GEMINI_API_KEY.trim();
+  let lastError = null;
 
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: systemInstruction }] },
-      contents,
-      generationConfig: {
-        temperature: settings.temperature ?? 0.2,
-        maxOutputTokens: 500
+  for (const modelName of candidateModels) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      modelName
+    )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemInstruction }] },
+          contents,
+          generationConfig: {
+            temperature: settings.temperature ?? 0.2,
+            maxOutputTokens: 1024
+          }
+        }),
+        signal: AbortSignal.timeout(15000)
+      });
+
+      if (!res.ok) {
+        const errText = await res.text().catch(() => "");
+        lastError = new Error(
+          `Gemini API error (${res.status}) on ${modelName}: ${errText.slice(0, 200)}`
+        );
+        if ([404, 429, 500, 503].includes(res.status)) {
+          continue;
+        }
+        throw lastError;
       }
-    }),
-    signal: AbortSignal.timeout(20000)
-  });
 
-  if (!res.ok) {
-    const errText = await res.text().catch(() => "");
-    throw new Error(`Gemini API error (${res.status}): ${errText.slice(0, 200)}`);
+      const data = await res.json();
+      const parts = data?.candidates?.[0]?.content?.parts || [];
+      const answer = parts
+        .filter((p) => !p.thought && typeof p.text === "string")
+        .map((p) => p.text)
+        .join("")
+        .trim();
+
+      if (!answer) {
+        lastError = new Error(`Empty response from Gemini API (${modelName}).`);
+        continue;
+      }
+
+      return { answer, aiConfigured: true, model: modelName };
+    } catch (err) {
+      lastError = err;
+      if (err.name === "TimeoutError" || err.name === "AbortError") {
+        continue;
+      }
+      if (!String(err.message || "").includes("Gemini API error")) {
+        continue;
+      }
+      throw err;
+    }
   }
 
-  const data = await res.json();
-  const answer = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-  if (!answer) throw new Error("Empty response from Gemini API.");
-  return { answer, aiConfigured: true, model: status.model };
+  throw lastError || new Error("Gemini API request failed.");
 }

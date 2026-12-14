@@ -7,7 +7,7 @@ export default function AdminChatbotPanel() {
   const [targetUrl, setTargetUrl] = useState("https://amardeep-dupatta-house.vercel.app");
   const [enabled, setEnabled] = useState(true);
   const [provider, setProvider] = useState("gemini");
-  const [model, setModel] = useState("gemini-2.0-flash");
+  const [model, setModel] = useState("gemini-3.5-flash-lite");
   const [welcomeMessage, setWelcomeMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [scanning, setScanning] = useState(false);
@@ -26,7 +26,7 @@ export default function AdminChatbotPanel() {
       if (data.settings) {
         setEnabled(data.settings.enabled !== false);
         setProvider(data.settings.provider || "gemini");
-        setModel(data.settings.model || "gemini-2.0-flash");
+        setModel(data.aiStatus?.model || data.settings.model || "gemini-3.5-flash-lite");
         setWelcomeMessage(data.settings.welcomeMessage || "");
       }
     } catch (err) {
@@ -232,7 +232,7 @@ export default function AdminChatbotPanel() {
               type="text"
               value={model}
               onChange={(e) => setModel(e.target.value)}
-              placeholder="gemini-2.0-flash"
+              placeholder="gemini-3.5-flash-lite"
             />
           </label>
 

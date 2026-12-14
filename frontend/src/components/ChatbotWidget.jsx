@@ -82,7 +82,8 @@ export default function ChatbotWidget() {
     setLoading(true);
 
     try {
-      const history = nextMessages
+      const history = messages
+        .filter((m) => !m.isError)
         .slice(-8)
         .map((m) => ({ role: m.role, content: m.content }));
 

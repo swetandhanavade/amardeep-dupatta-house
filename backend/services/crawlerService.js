@@ -6,6 +6,10 @@ import * as cheerio from "cheerio";
 import KnowledgeChunk from "../models/KnowledgeChunk.js";
 import WebsiteScan from "../models/WebsiteScan.js";
 import Product from "../models/Product.js";
+import Category from "../models/Category.js";
+import ContentPage from "../models/ContentPage.js";
+import WebsiteConfig from "../models/WebsiteConfig.js";
+import { DEFAULT_SITE_SNAPSHOT } from "../utils/defaultSiteConfig.js";
 import { generateEmbedding } from "./aiService.js";
 
 const MAX_PAGES = 30;
@@ -154,7 +158,7 @@ function hashContent(str) {
   return crypto.createHash("sha256").update(str).digest("hex");
 }
 
-async function indexDocument({
+async function buildChunksForDocument({
   url,
   title,
   sourceType,
@@ -165,7 +169,7 @@ async function indexDocument({
   seenHashes
 }) {
   const chunks = chunkText(text);
-  let savedCount = 0;
+  const docsToInsert = [];
 
   for (let i = 0; i < chunks.length; i++) {
     const content = chunks[i];
@@ -174,7 +178,7 @@ async function indexDocument({
     seenHashes.add(contentHash);
 
     const embedding = await generateEmbedding(`${title}\n${content}`, settings);
-    await KnowledgeChunk.create({
+    docsToInsert.push({
       url,
       title,
       sourceType,
@@ -185,10 +189,147 @@ async function indexDocument({
       metadata,
       scanId
     });
-    savedCount += 1;
   }
 
-  return savedCount;
+  return docsToInsert;
+}
+
+async function indexDocument(params) {
+  const docsToInsert = await buildChunksForDocument(params);
+  if (docsToInsert.length > 0) {
+    await KnowledgeChunk.insertMany(docsToInsert);
+  }
+  return docsToInsert.length;
+}
+
+export async function buildStoreKnowledgeDocs() {
+  const [products, categories, pages, siteConfig] = await Promise.all([
+    Product.find({ isActive: { $ne: false } }).lean(),
+    Category.find({ isActive: { $ne: false } }).sort({ displayOrder: 1, name: 1 }).lean(),
+    ContentPage.find({ isPublished: { $ne: false } }).lean(),
+    WebsiteConfig.findOne().lean()
+  ]);
+
+  const docs = [];
+  const fabricSet = new Set();
+
+  for (const p of products) {
+    if (p.fabric) fabricSet.add(p.fabric.trim());
+    const url = `/product/${p.slug || p._id}`;
+    const variationsText = Array.isArray(p.variations)
+      ? p.variations
+          .filter((v) => v.isActive !== false)
+          .map((v) => {
+            if (v.fabric) fabricSet.add(String(v.fabric).trim());
+            return `${v.color || ""} ${v.fabric || ""} ${v.size || ""} - ₹${v.price || p.price}`;
+          })
+          .join("; ")
+      : "";
+
+    const text = [
+      `Product: ${p.name}`,
+      `Category: ${p.category || "Dupatta"}`,
+      p.collection ? `Collection: ${p.collection}` : "",
+      p.fabric ? `Fabric: ${p.fabric}` : "",
+      p.craft ? `Craft: ${p.craft}` : "",
+      p.occasion ? `Occasion: ${p.occasion}` : "",
+      `Price: ₹${p.price}`,
+      p.compareAtPrice > p.price ? `MRP: ₹${p.compareAtPrice}` : "",
+      p.description ? `Description: ${p.description}` : "",
+      variationsText ? `Available Variations: ${variationsText}` : "",
+      `Stock: ${p.stock > 0 ? `${p.stock} in stock` : "Out of stock"}`
+    ]
+      .filter(Boolean)
+      .join(". ");
+
+    docs.push({
+      url,
+      title: p.name,
+      sourceType: "product",
+      text,
+      metadata: { price: p.price, category: p.category, fabric: p.fabric || "" }
+    });
+  }
+
+  for (const cat of categories) {
+    const text = [
+      `Category: ${cat.name}`,
+      cat.tagline ? `Tagline: ${cat.tagline}` : "",
+      cat.description ? `Description: ${cat.description}` : ""
+    ]
+      .filter(Boolean)
+      .join(". ");
+
+    docs.push({
+      url: `/products?category=${encodeURIComponent(cat.name)}`,
+      title: cat.name,
+      sourceType: "category",
+      text,
+      metadata: { slug: cat.slug }
+    });
+  }
+
+  if (categories.length > 0 || fabricSet.size > 0) {
+    const fabricsList = Array.from(fabricSet).filter(Boolean);
+    const summaryParts = [];
+    if (categories.length > 0) {
+      summaryParts.push(
+        `Available Categories: ${categories.map((c) => c.name).join(", ")}`
+      );
+    }
+    if (fabricsList.length > 0) {
+      summaryParts.push(`Available Fabrics in Catalog: ${fabricsList.join(", ")}`);
+    }
+    summaryParts.push(
+      "Signature Indian Weaves & Fabrics featured at Amardeep Dupatta House: Banarasi, Phulkari, Bandhani, Organza, Silk, Georgette, Cotton, Chanderi, and Bridal Net Dupattas."
+    );
+    docs.push({
+      url: "/products",
+      title: "Store Categories & Available Fabrics",
+      sourceType: "category",
+      text: summaryParts.join(". ")
+    });
+  }
+
+  const business = {
+    ...DEFAULT_SITE_SNAPSHOT.businessInfo,
+    ...(siteConfig?.businessInfo || {})
+  };
+  const freeShippingThreshold = business.freeShippingThreshold ?? 999;
+
+  docs.push(
+    {
+      url: "/about",
+      title: `About ${business.brandName}`,
+      sourceType: "page",
+      text: `${business.brandName} is a heritage Indian dupatta boutique located at ${business.address}. ${business.aboutSummary} We specialize in Bridal Dupattas, Banarasi Zari, Bandhani, Phulkari, Chanderi, Organza, and festive silk drapes.`
+    },
+    {
+      url: "/contact",
+      title: "Contact, Shipping & Store Information",
+      sourceType: "policy",
+      text: `Store Address: ${business.address}. Store Hours: ${business.storeHours}. Phone & WhatsApp Styling Assistance: ${business.phone}. Email: ${business.email}. Shipping Policy: Free shipping across India on orders above ₹${freeShippingThreshold}. Cash on Delivery (COD) is available. Returns: 7-day return and exchange assurance.`
+    }
+  );
+
+  for (const page of pages) {
+    const sectionText = Array.isArray(page.sections)
+      ? page.sections.map((s) => `${s.heading}: ${s.body}`).join(". ")
+      : "";
+    const text = [page.title, page.subtitle, page.content, sectionText]
+      .filter(Boolean)
+      .join(". ");
+    if (!text) continue;
+
+    docs.push({
+      url: `/${page.slug}`,
+      title: page.title,
+      sourceType: "page",
+      text
+    });
+  }
+
+  return docs;
 }
 
 export async function runWebsiteAnalysis({ targetUrl, settings = {} }) {
@@ -204,88 +345,42 @@ export async function runWebsiteAnalysis({ targetUrl, settings = {} }) {
   let totalChunksIndexed = 0;
 
   try {
-    // Clear previous knowledge base before rebuilding
-    await KnowledgeChunk.deleteMany({});
+    // 1 & 2. Build live MongoDB Product catalog, Categories, Pages & Store Policies chunks
+    const storeDocs = await buildStoreKnowledgeDocs();
+    const pendingChunks = [];
+    const batchSize = 5;
 
-    // 1. Index live MongoDB Product catalog (essential for React SPA + accurate pricing)
-    const products = await Product.find({ isActive: { $ne: false } }).lean();
-    for (const p of products) {
-      const url = `/product/${p.slug || p._id}`;
-      const variationsText = Array.isArray(p.variations)
-        ? p.variations
-            .filter((v) => v.isActive !== false)
-            .map(
-              (v) =>
-                `${v.color || ""} ${v.fabric || ""} ${v.size || ""} - ₹${v.price || p.price}`
-            )
-            .join("; ")
-        : "";
+    for (let i = 0; i < storeDocs.length; i += batchSize) {
+      const batch = storeDocs.slice(i, i + batchSize);
+      const batchResults = await Promise.all(
+        batch.map(async (doc) => {
+          const built = await buildChunksForDocument({
+            ...doc,
+            scanId: scan._id,
+            settings,
+            seenHashes
+          });
+          return { doc, built };
+        })
+      );
 
-      const text = [
-        `Product: ${p.name}`,
-        `Category: ${p.category || "Dupatta"}`,
-        p.collection ? `Collection: ${p.collection}` : "",
-        `Price: ₹${p.price}`,
-        p.compareAtPrice > p.price ? `MRP: ₹${p.compareAtPrice}` : "",
-        p.fabric ? `Fabric: ${p.fabric}` : "",
-        p.description ? `Description: ${p.description}` : "",
-        variationsText ? `Available Variations: ${variationsText}` : "",
-        `Stock: ${p.stock > 0 ? `${p.stock} in stock` : "Out of stock"}`
-      ]
-        .filter(Boolean)
-        .join(". ");
-
-      const count = await indexDocument({
-        url,
-        title: p.name,
-        sourceType: "product",
-        text,
-        metadata: { price: p.price, category: p.category },
-        scanId: scan._id,
-        settings,
-        seenHashes
-      });
-      totalChunksIndexed += count;
-      pageResults.push({
-        url,
-        title: p.name,
-        status: "indexed",
-        chunkCount: count,
-        scannedAt: new Date()
-      });
+      for (const { doc, built } of batchResults) {
+        pendingChunks.push(...built);
+        totalChunksIndexed += built.length;
+        pageResults.push({
+          url: doc.url,
+          title: doc.title,
+          status: "indexed",
+          chunkCount: built.length,
+          scannedAt: new Date()
+        });
+      }
     }
 
-    // 2. Index core Store Info & Policies
-    const storePolicies = [
-      {
-        url: "/about",
-        title: "About Amardeep Dupatta House",
-        sourceType: "page",
-        text: "Amardeep Dupatta House is a heritage Indian dupatta boutique located at Kashi Market, Ring Road, Surat, Gujarat, India. We specialize in Bridal Dupattas, Banarasi Zari, Bandhani, Phulkari, Chanderi, Organza, and festive silk drapes."
-      },
-      {
-        url: "/contact",
-        title: "Contact & Store Information",
-        sourceType: "policy",
-        text: "Store Address: Kashi Market, Ring Road, Surat, Gujarat, India. Phone & WhatsApp Styling Assistance: +91 86963 86967. Shipping Policy: Free shipping across India on orders above ₹999. Cash on Delivery (COD) is available. Returns: 7-day return and exchange assurance."
-      }
-    ];
-
-    for (const info of storePolicies) {
-      const count = await indexDocument({
-        ...info,
-        scanId: scan._id,
-        settings,
-        seenHashes
-      });
-      totalChunksIndexed += count;
-      pageResults.push({
-        url: info.url,
-        title: info.title,
-        status: "indexed",
-        chunkCount: count,
-        scannedAt: new Date()
-      });
+    // Replace previous knowledge base atomically once store docs are embedded
+    await KnowledgeChunk.deleteMany({});
+    if (pendingChunks.length > 0) {
+      await KnowledgeChunk.insertMany(pendingChunks);
     }
 
     // 3. Crawl public website URL if provided and valid
