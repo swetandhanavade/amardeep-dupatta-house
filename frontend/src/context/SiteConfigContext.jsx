@@ -59,7 +59,7 @@ export const FALLBACK_BUSINESS_INFO = {
 export const FALLBACK_NAVIGATION = {
   announcementBar: {
     enabled: true,
-    text: "✦ Free Shipping Across India on Orders Above ₹999 | Cash on Delivery Available ✦",
+    text: "Free Shipping Across India on Orders Above ₹999 | Cash on Delivery Available",
     link: "/products",
     backgroundColor: "#581118",
     textColor: "#FAF8F5",

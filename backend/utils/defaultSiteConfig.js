@@ -118,7 +118,7 @@ export const DEFAULT_SITE_SNAPSHOT = {
   navigation: {
     announcementBar: {
       enabled: true,
-      text: "✦ Free Shipping Across India on Orders Above ₹999 | Cash on Delivery Available ✦",
+      text: "Free Shipping Across India on Orders Above ₹999 | Cash on Delivery Available",
       link: "/products",
       backgroundColor: "#581118",
       textColor: "#FAF8F5"
@@ -177,7 +177,7 @@ export const DEFAULT_SITE_SNAPSHOT = {
       backgroundColor: "#581118",
       textColor: "#FAF8F5",
       settings: {
-        text: "✦ Free Shipping Across India on Orders Above ₹999 | Cash on Delivery Available ✦",
+        text: "Free Shipping Across India on Orders Above ₹999 | Cash on Delivery Available",
         link: "/products"
       }
     },
