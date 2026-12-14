@@ -55,6 +55,7 @@ export default function App() {
 
       {!isAdmin && <Header />}
 
+      <div key={location.pathname} className="page-fade-in">
       <Routes>
         {/* HOME */}
         <Route path="/" element={<Home />} />
@@ -216,6 +217,7 @@ export default function App() {
           }
         />
       </Routes>
+      </div>
 
       {/* GLOBAL STORE OVERLAYS */}
       {!isAdmin && <CartDrawer />}
