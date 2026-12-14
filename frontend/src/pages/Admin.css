@@ -485,6 +485,8 @@
     min-height: 100vh;
     min-height: 100dvh;
     padding: 0;
+    border: 0;
+    outline: none;
     overflow-x: hidden;
     overflow-y: auto;
     background: #FAF8F5;
@@ -511,7 +513,7 @@
     justify-content: space-between;
     min-height: 68px;
     padding: 10px 18px;
-    border-bottom: 1px solid #e8dfd7;
+    border-bottom: 0;
     background: #fff;
     box-sizing: border-box;
   }
@@ -559,7 +561,7 @@
     height: 44px;
     justify-self: end;
     padding: 0;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    border: 0;
     color: #fff;
     cursor: pointer;
   }
@@ -587,7 +589,7 @@
     width: 100%;
     min-height: 52px;
     padding: 14px 18px;
-    border-bottom: 1px solid #e8dfd7;
+    border: 0;
     border-radius: 0;
     color: #28101A;
     font-size: 15px;
@@ -608,7 +610,7 @@
   .admin-navigation .admin-customize-toggle {
     min-height: 52px;
     padding: 14px 18px;
-    border-bottom: 1px solid #e8dfd7;
+    border: 0;
     border-radius: 0;
     color: #28101A;
     font-size: 15px;
@@ -623,7 +625,7 @@
     gap: 0;
     margin: 0 0 8px 18px;
     padding-left: 10px;
-    border-color: #e8dfd7;
+    border-left: 0;
   }
 
   .admin-navigation .admin-subnav-button {
@@ -647,8 +649,7 @@
     gap: 4px;
     margin: 8px 0 0;
     padding: 8px 12px;
-    border-top: 1px solid #e8dfd7;
-    border-left: 0;
+    border: 0;
   }
 
   .admin-side-bottom button,
