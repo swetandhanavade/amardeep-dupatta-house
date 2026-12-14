@@ -25,8 +25,10 @@ import {
   Search,
   X,
   Menu,
-  Truck
+  Truck,
+  Bot
 } from "lucide-react";
+import AdminChatbotPanel from "../components/AdminChatbotPanel";
 
 import api, { imageUrl, uploadImage } from "../api";
 import { useStore } from "../context/StoreContext";
@@ -85,7 +87,8 @@ const pathToTab = {
   "/admin/customers": "customers",
   "/admin/profile": "profile",
   "/admin/analytics": "analytics",
-  "/admin/discounts": "discounts"
+  "/admin/discounts": "discounts",
+  "/admin/chatbot": "chatbot"
 };
 
 const tabToPath = {
@@ -1085,6 +1088,7 @@ export default function Admin() {
             ["orders", ShoppingCart, "Orders"],
             ["customers", Users, "Customers"],
             ["discounts", Tag, "Discounts"],
+          ["chatbot", Bot, "AI Chatbot"],
             ["profile", Pencil, "My profile"]
           ].map(([key, Icon, label]) => (
             <button
@@ -1280,6 +1284,8 @@ export default function Admin() {
         {/* DISCOUNTS */}
 
         {tab === "discounts" && <Discounts />}
+
+        {tab === "chatbot" && <AdminChatbotPanel />}
 
         {/* CUSTOMERS */}
 

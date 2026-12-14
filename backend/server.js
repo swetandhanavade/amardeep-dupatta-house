@@ -18,6 +18,8 @@ import siteConfigRoutes from "./routes/siteConfig.js";
 import pageRoutes from "./routes/pages.js";
 import newsletterRoutes from "./routes/newsletter.js";
 import paymentRoutes from "./routes/payments.js";
+import chatRoutes from "./routes/chat.js";
+import websiteRoutes from "./routes/website.js";
 
 if (!process.env.JWT_SECRET) {
   console.error("FATAL: JWT_SECRET environment variable is not set.");
@@ -144,6 +146,8 @@ app.use("/api/site", siteConfigRoutes);
 app.use("/api/pages", pageRoutes);
 app.use("/api/newsletter", newsletterRoutes);
 app.use("/api/payments", paymentRoutes);
+app.use("/api/chat", chatRoutes);
+app.use("/api/website", websiteRoutes);
 
 // ==========================================
 // 404 HANDLER

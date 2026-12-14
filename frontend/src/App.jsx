@@ -11,6 +11,7 @@ import Footer from "./components/Footer";
 import CartDrawer from "./components/CartDrawer";
 import QuickViewModal from "./components/QuickViewModal";
 import ToastContainer from "./components/ToastContainer";
+import ChatbotWidget from "./components/ChatbotWidget";
 
 import Home from "./pages/Home";
 import Products from "./pages/Products";
@@ -220,6 +221,7 @@ export default function App() {
       {!isAdmin && <CartDrawer />}
       {!isAdmin && <QuickViewModal />}
       {!isAdmin && <ToastContainer />}
+      {!isAdmin && <ChatbotWidget />}
 
       {!isAdmin && <Footer />}
     </SiteConfigProvider>
