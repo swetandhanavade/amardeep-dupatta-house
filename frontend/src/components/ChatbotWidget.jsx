@@ -90,7 +90,7 @@ export default function ChatbotWidget() {
       const res = await api.post(
         "/chat/message",
         { message: text, history },
-        { timeout: 25000 }
+        { timeout: 45000 }
       );
 
       setMessages((prev) => [

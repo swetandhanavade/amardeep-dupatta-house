@@ -218,7 +218,7 @@ export async function generateChatAnswer({
         temperature: settings.temperature ?? 0.2,
         max_tokens: 1024
       }),
-      signal: AbortSignal.timeout(20000)
+      signal: AbortSignal.timeout(15000)
     });
 
     if (!res.ok) {

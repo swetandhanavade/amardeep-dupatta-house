@@ -61,12 +61,35 @@ router.post("/message", chatLimiter, async (req, res) => {
       settings
     });
 
-    const aiResult = await generateChatAnswer({
-      question,
-      history,
-      contexts,
-      settings
-    });
+    let aiResult;
+    try {
+      aiResult = await generateChatAnswer({
+        question,
+        history,
+        contexts,
+        settings
+      });
+    } catch (aiErr) {
+      console.warn("AI FALLBACK (Gemini unavailable/timeout):", aiErr.message);
+      if (contexts.length > 0) {
+        const summary = contexts
+          .slice(0, 3)
+          .map((c) => `• ${c.title || "Info"}: ${c.content.slice(0, 220)}`)
+          .join("\n\n");
+        aiResult = {
+          answer: `Here is what I found on Amardeep Dupatta House:\n\n${summary}`,
+          aiConfigured: true,
+          model: "knowledge-fallback"
+        };
+      } else {
+        aiResult = {
+          answer:
+            "I could not find that information on the website. Please check our catalog or contact us at +91 86963 86967.",
+          aiConfigured: true,
+          model: "knowledge-fallback"
+        };
+      }
+    }
 
     const uniqueSources = [];
     const seenUrls = new Set();
