@@ -311,6 +311,93 @@ export const getProductSku = (product, selectedVariation = null) => {
   return `ADH-${suffix}`;
 };
 
+export const getDefaultVariationSelection = (product) => {
+  const activeVars = (product?.variations || []).filter(
+    (v) => v.isActive !== false
+  );
+  if (activeVars.length === 0) {
+    return { color: "", size: "" };
+  }
+  const sortedVars = [...activeVars].sort(
+    (a, b) => Number(a.price || 0) - Number(b.price || 0)
+  );
+  return {
+    color: sortedVars[0].color || "",
+    size: sortedVars[0].size || ""
+  };
+};
+
+// Resolves independent Colour + Size selections without overwriting either choice
+export const resolveVariationSelection = (
+  product,
+  selectedColor = "",
+  selectedSize = ""
+) => {
+  const activeVars = (product?.variations || []).filter(
+    (v) => v.isActive !== false
+  );
+
+  if (activeVars.length === 0) {
+    return {
+      variations: [],
+      colors: [],
+      sizes: [],
+      exactVariation: null,
+      effectiveVariation: null,
+      price: Number(product?.price || 0),
+      compareAtPrice: Number(product?.compareAtPrice || 0),
+      stock: Number(product?.stock || 0),
+      image: product?.image || "",
+      sku: getProductSku(product, null),
+      variationId: null
+    };
+  }
+
+  const colors = [...new Set(activeVars.map((v) => v.color).filter(Boolean))];
+  const sizes = [...new Set(activeVars.map((v) => v.size).filter(Boolean))];
+
+  const exactVariation =
+    activeVars.find(
+      (v) =>
+        (!selectedColor || v.color === selectedColor) &&
+        (!selectedSize || v.size === selectedSize)
+    ) || null;
+
+  const colorVariation =
+    (selectedColor && activeVars.find((v) => v.color === selectedColor)) || null;
+  const sizeVariation =
+    (selectedSize && activeVars.find((v) => v.size === selectedSize)) || null;
+
+  const source = exactVariation || colorVariation || sizeVariation || activeVars[0];
+  const resolvedImage =
+    colorVariation?.image || exactVariation?.image || source?.image || product?.image || "";
+
+  const effectiveVariation = {
+    _id: source._id,
+    color: selectedColor || source.color || "",
+    size: selectedSize || source.size || "",
+    price: Number(source.price),
+    compareAtPrice: Number(source.compareAtPrice || 0),
+    stock: Number(source.stock || 0),
+    image: resolvedImage,
+    sku: exactVariation?.sku || colorVariation?.sku || source.sku || ""
+  };
+
+  return {
+    variations: activeVars,
+    colors,
+    sizes,
+    exactVariation,
+    effectiveVariation,
+    price: effectiveVariation.price,
+    compareAtPrice: effectiveVariation.compareAtPrice,
+    stock: effectiveVariation.stock,
+    image: resolvedImage,
+    sku: getProductSku(product, effectiveVariation),
+    variationId: source._id
+  };
+};
+
 export const getPincodeEstimate = (pincode) => {
   const clean = String(pincode || "").trim();
 

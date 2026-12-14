@@ -486,7 +486,7 @@ export default function Header() {
                 type="button"
                 className="header-icon-btn"
                 onClick={openCart}
-                aria-label={`Shopping bag (${cartCount} items)`}
+                aria-label={`Shopping cart (${cartCount} items)`}
               >
                 <ShoppingBag size={20} />
 

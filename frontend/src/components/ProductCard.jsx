@@ -105,7 +105,7 @@ export default function ProductCard({ product }) {
         <div className="product-hover-bar">
           <button type="button" className="quick-add" onClick={handleQuickAdd}>
             <ShoppingBag size={14} />
-            {hasVariations ? "Select Options" : "Add to Bag"}
+            {hasVariations ? "Select Options" : "Add to Cart"}
           </button>
         </div>
       </div>

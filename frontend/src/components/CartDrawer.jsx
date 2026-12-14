@@ -64,18 +64,18 @@ export default function CartDrawer() {
         className="cart-drawer"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
-        aria-label="Shopping Bag"
+        aria-label="Shopping Cart"
       >
         <div className="cart-drawer-head">
           <h2>
             <ShoppingBag size={20} />
-            Your Bag ({cartCount})
+            Your Cart ({cartCount})
           </h2>
           <button
             type="button"
             className="cart-drawer-close"
             onClick={closeCart}
-            aria-label="Close bag"
+            aria-label="Close cart"
           >
             <X size={18} />
           </button>
@@ -105,7 +105,7 @@ export default function CartDrawer() {
           {cart.length === 0 ? (
             <div className="drawer-empty">
               <ShoppingBag size={42} />
-              <h3>Your bag is empty</h3>
+              <h3>Your cart is empty</h3>
               <p>Explore our handcrafted Banarasi, Bandhani, and Bridal dupattas.</p>
               <Link
                 to="/products"
@@ -198,7 +198,7 @@ export default function CartDrawer() {
             <p className="drawer-shipping-note">
               {unlocked
                 ? "Free shipping applied · Cash on Delivery available"
-                : "Apply discount coupons in full bag view · COD available"}
+                : "Apply discount coupons in full cart view · COD available"}
             </p>
             <button
               type="button"
@@ -212,7 +212,7 @@ export default function CartDrawer() {
               className="drawer-view-bag"
               onClick={closeCart}
             >
-              View Full Bag & Apply Coupon
+              View Full Cart & Apply Coupon
             </Link>
           </div>
         )}

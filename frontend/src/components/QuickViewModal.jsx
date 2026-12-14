@@ -7,10 +7,11 @@ import { imageUrl } from "../api";
 import { useStore } from "../context/StoreContext";
 import {
   formatINR,
+  getDefaultVariationSelection,
   getProductDiscount,
   getProductFabrics,
   getProductGallery,
-  getProductSku
+  resolveVariationSelection
 } from "../utils/productHelpers";
 
 export default function QuickViewModal() {
@@ -22,37 +23,43 @@ export default function QuickViewModal() {
     toggleWishlist
   } = useStore();
 
-  const [selectedVariationId, setSelectedVariationId] = useState("");
+  const [selectedColor, setSelectedColor] = useState("");
+  const [selectedSize, setSelectedSize] = useState("");
   const [activeImage, setActiveImage] = useState("");
   const [brokenUrls, setBrokenUrls] = useState([]);
 
-  const variations = (quickViewProduct?.variations || []).filter(
-    (v) => v.isActive !== false
-  );
-
-  const selectedVariation = variations.find(
-    (v) => String(v._id) === String(selectedVariationId)
-  );
+  const {
+    variations,
+    colors,
+    sizes,
+    effectiveVariation: selectedVariation,
+    price,
+    compareAtPrice,
+    stock,
+    image: resolvedImage,
+    sku,
+    variationId
+  } = resolveVariationSelection(quickViewProduct, selectedColor, selectedSize);
 
   useEffect(() => {
     if (!quickViewProduct) return;
     setBrokenUrls([]);
-    const activeVars = (quickViewProduct.variations || []).filter(
-      (v) => v.isActive !== false
+    const defaults = getDefaultVariationSelection(quickViewProduct);
+    setSelectedColor(defaults.color);
+    setSelectedSize(defaults.size);
+    const initialResolved = resolveVariationSelection(
+      quickViewProduct,
+      defaults.color,
+      defaults.size
     );
-    const sortedVars = [...activeVars].sort(
-      (a, b) => Number(a.price || 0) - Number(b.price || 0)
-    );
-    const firstVar = sortedVars[0] || null;
-    setSelectedVariationId(firstVar?._id || "");
-    setActiveImage(firstVar?.image || quickViewProduct.image || "");
+    setActiveImage(initialResolved.image || quickViewProduct.image || "");
   }, [quickViewProduct]);
 
   useEffect(() => {
-    if (selectedVariation?.image) {
-      setActiveImage(selectedVariation.image);
+    if (resolvedImage) {
+      setActiveImage(resolvedImage);
     }
-  }, [selectedVariation]);
+  }, [resolvedImage]);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -81,33 +88,9 @@ export default function QuickViewModal() {
       ? activeImage
       : gallery[0] || quickViewProduct.image;
 
-  const price = selectedVariation
-    ? Number(selectedVariation.price)
-    : Number(quickViewProduct.price || 0);
-  const compareAtPrice = selectedVariation
-    ? Number(selectedVariation.compareAtPrice || 0)
-    : Number(quickViewProduct.compareAtPrice || 0);
-  const stock = selectedVariation
-    ? Number(selectedVariation.stock || 0)
-    : Number(quickViewProduct.stock || 0);
   const discount = getProductDiscount(price, compareAtPrice);
   const fabrics = getProductFabrics(quickViewProduct);
-  const sku = getProductSku(quickViewProduct, selectedVariation);
   const saved = wishlist.some((item) => item._id === quickViewProduct._id);
-
-  const colors = [...new Set(variations.map((v) => v.color).filter(Boolean))];
-  const sizes = [...new Set(variations.map((v) => v.size).filter(Boolean))];
-
-  const updateVariation = (field, value) => {
-    if (!variations.length) return;
-    const current = selectedVariation || variations[0];
-    const desired = { color: current.color, size: current.size, [field]: value };
-    const match =
-      variations.find(
-        (v) => v.color === desired.color && v.size === desired.size
-      ) || variations.find((v) => v[field] === value);
-    if (match) setSelectedVariationId(match._id);
-  };
 
   const handleAdd = () => {
     const ok = addToCart({
@@ -115,15 +98,21 @@ export default function QuickViewModal() {
       price,
       compareAtPrice,
       stock,
-      image: selectedVariation?.image || quickViewProduct.image,
-      variationId: selectedVariation?._id || null,
+      image: resolvedImage || quickViewProduct.image,
+      color: selectedColor || selectedVariation?.color || "",
+      size: selectedSize || selectedVariation?.size || "",
+      sku,
+      variationId: variationId || null,
       selectedVariation: selectedVariation
         ? {
             _id: selectedVariation._id,
-            color: selectedVariation.color,
-            size: selectedVariation.size,
+            color: selectedColor || selectedVariation.color,
+            size: selectedSize || selectedVariation.size,
+            price,
+            compareAtPrice,
+            stock,
             sku: selectedVariation.sku,
-            image: selectedVariation.image
+            image: resolvedImage || selectedVariation.image
           }
         : null
     });
@@ -201,7 +190,7 @@ export default function QuickViewModal() {
               </span>
             ))}
             <span className="qv-spec-pill">
-              Length: {selectedVariation?.size || "2.5 meters"}
+              Length: {selectedSize || selectedVariation?.size || "2.5 meters"}
             </span>
             <span className="qv-spec-pill">
               {stock > 0 ? `In Stock (${stock})` : "Out of Stock"}
@@ -212,16 +201,16 @@ export default function QuickViewModal() {
             <div className="qv-variations">
               {colors.length > 0 && (
                 <div className="qv-var-group">
-                  <label>Colour: {selectedVariation?.color}</label>
+                  <label>Colour: {selectedColor || selectedVariation?.color}</label>
                   <div className="qv-var-pills">
                     {colors.map((c) => (
                       <button
                         type="button"
                         key={c}
                         className={`qv-var-pill ${
-                          selectedVariation?.color === c ? "active" : ""
+                          selectedColor === c ? "active" : ""
                         }`}
-                        onClick={() => updateVariation("color", c)}
+                        onClick={() => setSelectedColor(c)}
                       >
                         {c}
                       </button>
@@ -232,16 +221,16 @@ export default function QuickViewModal() {
 
               {sizes.length > 0 && (
                 <div className="qv-var-group">
-                  <label>Size / Length: {selectedVariation?.size}</label>
+                  <label>Size / Length: {selectedSize || selectedVariation?.size}</label>
                   <div className="qv-var-pills">
                     {sizes.map((s) => (
                       <button
                         type="button"
                         key={s}
                         className={`qv-var-pill ${
-                          selectedVariation?.size === s ? "active" : ""
+                          selectedSize === s ? "active" : ""
                         }`}
-                        onClick={() => updateVariation("size", s)}
+                        onClick={() => setSelectedSize(s)}
                       >
                         {s}
                       </button>
@@ -260,7 +249,7 @@ export default function QuickViewModal() {
               onClick={handleAdd}
             >
               <ShoppingBag size={16} />
-              {stock < 1 ? "Out of Stock" : "Add to Bag"}
+              {stock < 1 ? "Out of Stock" : "Add to Cart"}
             </button>
 
             <button

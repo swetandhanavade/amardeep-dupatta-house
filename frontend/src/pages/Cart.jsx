@@ -135,7 +135,7 @@ export default function Cart() {
       <main className="container section-pad">
         <div className="empty-state">
           <ShoppingBag size={45} />
-          <h2>Your shopping bag is empty</h2>
+          <h2>Your shopping cart is empty</h2>
           <p>Discover handcrafted Banarasi, Bandhani, and Bridal dupattas for your collection.</p>
           <Link to="/products" className="btn btn-dark">
             Shop Collection
@@ -147,8 +147,8 @@ export default function Cart() {
 
   return (
     <main className="container section-pad cart-page">
-      <span className="eyebrow">YOUR CURATED BAG</span>
-      <h1>Shopping Bag</h1>
+      <span className="eyebrow">YOUR CURATED CART</span>
+      <h1>Shopping Cart</h1>
 
       {/* Free Shipping Progress */}
       <div className="cart-shipping-banner">

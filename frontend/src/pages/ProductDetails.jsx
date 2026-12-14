@@ -24,6 +24,7 @@ import { useStore } from "../context/StoreContext";
 import {
   FALLBACK_PRODUCTS,
   formatINR,
+  getDefaultVariationSelection,
   getPincodeEstimate,
   getProductColors,
   getProductCrafts,
@@ -31,7 +32,7 @@ import {
   getProductFabrics,
   getProductGallery,
   getProductOccasions,
-  getProductSku
+  resolveVariationSelection
 } from "../utils/productHelpers";
 import { buildProductFilterUrl } from "../utils/productUrls";
 
@@ -43,7 +44,8 @@ export default function ProductDetails() {
   const [product, setProduct] = useState(null);
   const [related, setRelated] = useState([]);
   const [error, setError] = useState("");
-  const [selectedVariationId, setSelectedVariationId] = useState("");
+  const [selectedColor, setSelectedColor] = useState("");
+  const [selectedSize, setSelectedSize] = useState("");
   const [activeImage, setActiveImage] = useState("");
   const [quantity, setQuantity] = useState(1);
 
@@ -62,13 +64,18 @@ export default function ProductDetails() {
 
   const { addToCart, wishlist, toggleWishlist, user } = useStore();
 
-  const variations = (product?.variations || []).filter(
-    (variation) => variation.isActive !== false
-  );
-
-  const selectedVariation = variations.find(
-    (variation) => String(variation._id) === String(selectedVariationId)
-  );
+  const {
+    variations,
+    colors,
+    sizes,
+    effectiveVariation: selectedVariation,
+    price: resolvedPrice,
+    compareAtPrice: resolvedComparePrice,
+    stock: resolvedStock,
+    image: resolvedImage,
+    sku: resolvedSku,
+    variationId: resolvedVariationId
+  } = resolveVariationSelection(product, selectedColor, selectedSize);
 
   useEffect(() => {
     if (!productIdentifier) {
@@ -82,7 +89,8 @@ export default function ProductDetails() {
       setProduct(null);
       setError("");
       setRelated([]);
-      setSelectedVariationId("");
+      setSelectedColor("");
+      setSelectedSize("");
       setQuantity(1);
       setPincodeResult(null);
       setBrokenUrls([]);
@@ -113,19 +121,15 @@ export default function ProductDetails() {
           );
         }
 
-        const activeVariations = (currentProduct.variations || []).filter(
-          (variation) => variation.isActive !== false
+        const defaults = getDefaultVariationSelection(currentProduct);
+        setSelectedColor(defaults.color);
+        setSelectedSize(defaults.size);
+        const initialResolved = resolveVariationSelection(
+          currentProduct,
+          defaults.color,
+          defaults.size
         );
-
-        if (activeVariations.length > 0) {
-          const sortedVars = [...activeVariations].sort(
-            (a, b) => Number(a.price || 0) - Number(b.price || 0)
-          );
-          setSelectedVariationId(sortedVars[0]._id);
-          setActiveImage(sortedVars[0].image || currentProduct.image);
-        } else {
-          setActiveImage(currentProduct.image);
-        }
+        setActiveImage(initialResolved.image || currentProduct.image);
 
         try {
           const listResponse = await api.get("/products", {
@@ -172,10 +176,10 @@ export default function ProductDetails() {
   }, [productIdentifier, navigate]);
 
   useEffect(() => {
-    if (selectedVariation?.image) {
-      setActiveImage(selectedVariation.image);
+    if (resolvedImage) {
+      setActiveImage(resolvedImage);
     }
-  }, [selectedVariation]);
+  }, [resolvedImage]);
 
   if (!product && !error) {
     return <div className="notice">Loading product details...</div>;
@@ -194,23 +198,15 @@ export default function ProductDetails() {
 
   if (!product) return null;
 
-  const displayPrice = selectedVariation
-    ? Number(selectedVariation.price)
-    : Number(product.price || 0);
-
-  const displayComparePrice = selectedVariation
-    ? Number(selectedVariation.compareAtPrice || 0)
-    : Number(product.compareAtPrice || 0);
-
-  const displayStock = selectedVariation
-    ? Number(selectedVariation.stock || 0)
-    : Number(product.stock || 0);
+  const displayPrice = resolvedPrice;
+  const displayComparePrice = resolvedComparePrice;
+  const displayStock = resolvedStock;
 
   const markBroken = (url) => {
     setBrokenUrls((prev) => (prev.includes(url) ? prev : [...prev, url]));
   };
 
-  const displayImage = selectedVariation?.image || product.image;
+  const displayImage = resolvedImage || product.image;
   const gallery = getProductGallery(product, selectedVariation).filter(
     (img) => !brokenUrls.includes(img)
   );
@@ -220,30 +216,20 @@ export default function ProductDetails() {
       : gallery[0] || displayImage;
 
   const discount = getProductDiscount(displayPrice, displayComparePrice);
-  const sku = getProductSku(product, selectedVariation);
+  const sku = resolvedSku;
   const fabrics = getProductFabrics(product);
   const crafts = getProductCrafts(product);
   const occasions = getProductOccasions(product);
   const inferredColors = getProductColors(product);
 
-  const colors = [...new Set(variations.map((v) => v.color).filter(Boolean))];
-  const sizes = [...new Set(variations.map((v) => v.size).filter(Boolean))];
+  const handleSelectColor = (color) => {
+    setSelectedColor(color);
+    setQuantity(1);
+  };
 
-  const updateVariation = (field, value) => {
-    if (!variations.length) return;
-    const current = selectedVariation || variations[0];
-    const desired = { color: current.color, size: current.size, [field]: value };
-
-    let matching = variations.find(
-      (v) => v.color === desired.color && v.size === desired.size
-    );
-    if (!matching) {
-      matching = variations.find((v) => v[field] === value);
-    }
-    if (matching) {
-      setSelectedVariationId(matching._id);
-      setQuantity(1);
-    }
+  const handleSelectSize = (size) => {
+    setSelectedSize(size);
+    setQuantity(1);
   };
 
   const buildCartPayload = () => ({
@@ -252,14 +238,20 @@ export default function ProductDetails() {
     compareAtPrice: displayComparePrice,
     stock: displayStock,
     image: displayImage,
-    variationId: selectedVariation?._id || null,
+    color: selectedColor || selectedVariation?.color || "",
+    size: selectedSize || selectedVariation?.size || "",
+    sku,
+    variationId: resolvedVariationId || null,
     selectedVariation: selectedVariation
       ? {
           _id: selectedVariation._id,
-          color: selectedVariation.color,
-          size: selectedVariation.size,
+          color: selectedColor || selectedVariation.color,
+          size: selectedSize || selectedVariation.size,
+          price: displayPrice,
+          compareAtPrice: displayComparePrice,
+          stock: displayStock,
           sku: selectedVariation.sku,
-          image: selectedVariation.image
+          image: displayImage
         }
       : null
   });
@@ -413,7 +405,7 @@ export default function ProductDetails() {
                 {colors.length > 0 && (
                   <div className="pdp-variant-group">
                     <div className="pdp-variant-label">
-                      Colour: <span>{selectedVariation?.color}</span>
+                      Colour: <span>{selectedColor || selectedVariation?.color}</span>
                     </div>
                     <div className="pdp-variant-pills">
                       {colors.map((c) => (
@@ -421,9 +413,9 @@ export default function ProductDetails() {
                           type="button"
                           key={c}
                           className={`pdp-variant-pill ${
-                            selectedVariation?.color === c ? "active" : ""
+                            selectedColor === c ? "active" : ""
                           }`}
-                          onClick={() => updateVariation("color", c)}
+                          onClick={() => handleSelectColor(c)}
                         >
                           {c}
                         </button>
@@ -435,7 +427,7 @@ export default function ProductDetails() {
                 {sizes.length > 0 && (
                   <div className="pdp-variant-group">
                     <div className="pdp-variant-label">
-                      Size / Length: <span>{selectedVariation?.size}</span>
+                      Size / Length: <span>{selectedSize || selectedVariation?.size}</span>
                     </div>
                     <div className="pdp-variant-pills">
                       {sizes.map((s) => (
@@ -443,9 +435,9 @@ export default function ProductDetails() {
                           type="button"
                           key={s}
                           className={`pdp-variant-pill ${
-                            selectedVariation?.size === s ? "active" : ""
+                            selectedSize === s ? "active" : ""
                           }`}
-                          onClick={() => updateVariation("size", s)}
+                          onClick={() => handleSelectSize(s)}
                         >
                           {s}
                         </button>
@@ -635,7 +627,7 @@ export default function ProductDetails() {
                       </li>
                       <li>
                         <strong>Length:</strong>{" "}
-                        {selectedVariation?.size || "2.5 meters (approx. 98 inches)"}
+                        {selectedSize || selectedVariation?.size || "2.5 meters (approx. 98 inches)"}
                       </li>
                       <li>
                         <strong>Width:</strong> 1.05 meters (approx. 42 inches)

@@ -87,8 +87,8 @@ export const verifyCartAndCalculate = async (items, couponCode = null) => {
       unitPrice = Number(variation.price);
       itemImage = variation.image || product.image || "";
       variationId = String(variation._id);
-      color = variation.color || "";
-      size = variation.size || "";
+      color = String(item.selectedColor || variation.color || "").trim();
+      size = String(item.selectedSize || variation.size || "").trim();
       sku = variation.sku || "";
     } else if (typeof product.stock === "number" && product.stock < quantity) {
       const err = new Error(`Insufficient stock for ${product.name}.`);
