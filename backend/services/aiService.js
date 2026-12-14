@@ -147,7 +147,7 @@ export async function generateChatAnswer({
         temperature: settings.temperature ?? 0.2,
         max_tokens: 500
       }),
-      signal: AbortSignal.timeout(45000)
+      signal: AbortSignal.timeout(15000)
     });
 
     if (!res.ok) {
@@ -186,7 +186,7 @@ export async function generateChatAnswer({
           maxOutputTokens: 500
         }
       }),
-      signal: AbortSignal.timeout(45000)
+      signal: AbortSignal.timeout(15000)
     });
   };
 
