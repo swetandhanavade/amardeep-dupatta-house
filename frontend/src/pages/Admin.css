@@ -7,12 +7,12 @@
 /* Amardeep logo in the admin sidebar */
 .admin-sidebar .admin-brand {
   width: 100%;
-  max-width: 190px;
-  min-height: 48px;
+  max-width: 220px;
+  min-height: 58px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 4px 8px;
+  padding: 6px 10px;
   margin: 0 0 8px 0;
   background: #FAF8F5;
   border-radius: 7px;
@@ -23,8 +23,8 @@
 .admin-sidebar .admin-brand img {
   display: block;
   width: 100%;
-  max-width: 160px;
-  height: 38px;
+  max-width: 190px;
+  height: 44px;
   object-fit: contain;
 }
 
@@ -413,7 +413,7 @@
 
 @media (max-width: 850px) {
   .admin-shell {
-    grid-template-columns: 180px minmax(0, 1fr);
+    grid-template-columns: 220px minmax(0, 1fr);
   }
 
   .admin-main {
@@ -478,7 +478,7 @@
     flex-direction: column;
     align-items: stretch;
     gap: 0;
-    width: min(340px, 86vw);
+    width: clamp(340px, 72vw, 420px);
     max-width: 100%;
     height: 100vh;
     height: 100dvh;
@@ -518,7 +518,7 @@
 
   .admin-drawer-head span {
     color: #701d30;
-    font-size: 17px;
+    font-size: 18px;
     font-weight: 600;
   }
 
@@ -541,14 +541,14 @@
   }
 
   .admin-sidebar .admin-brand {
-    width: 112px;
-    height: 54px;
-    min-height: 54px;
+    width: 150px;
+    height: 62px;
+    min-height: 62px;
     margin: 0;
   }
 
   .admin-sidebar .admin-brand img {
-    height: 46px;
+    height: 52px;
   }
 
   .admin-sidebar > .admin-mobile-menu {
@@ -585,12 +585,12 @@
 
   .admin-navigation > button {
     width: 100%;
-    min-height: 48px;
-    padding: 12px 18px;
+    min-height: 52px;
+    padding: 14px 18px;
     border-bottom: 1px solid #e8dfd7;
     border-radius: 0;
     color: #28101A;
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .admin-navigation > button.selected {
@@ -598,13 +598,20 @@
     color: #701d30;
   }
 
+  .admin-navigation > button svg,
+  .admin-navigation .admin-customize-toggle svg,
+  .admin-navigation .admin-subnav-button svg {
+    width: 18px;
+    height: 18px;
+  }
+
   .admin-navigation .admin-customize-toggle {
-    min-height: 48px;
-    padding: 12px 18px;
+    min-height: 52px;
+    padding: 14px 18px;
     border-bottom: 1px solid #e8dfd7;
     border-radius: 0;
     color: #28101A;
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .admin-navigation .admin-customize-toggle.selected {
@@ -620,11 +627,11 @@
   }
 
   .admin-navigation .admin-subnav-button {
-    min-height: 44px;
-    padding: 10px 12px;
+    min-height: 48px;
+    padding: 12px 12px;
     border-radius: 0;
     color: #4b3833;
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .admin-navigation .admin-subnav-button:hover,

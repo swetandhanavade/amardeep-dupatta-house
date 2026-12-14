@@ -428,7 +428,8 @@ function HeroBannerBlock({ settings, sectionStyle }) {
           <img
             src={imageUrl(slide.image)}
             alt=""
-            className="hero-ambient-bg"
+            aria-hidden="true"
+            className="hero-background-image"
             onError={(e) => safeImgError(e, slide.fallback)}
           />
 
@@ -455,18 +456,6 @@ function HeroBannerBlock({ settings, sectionStyle }) {
                     {slide.secondaryText}
                   </Link>
                 )}
-              </div>
-            </div>
-
-            <div className="hero-visual-wrap">
-              <div className="hero-arch-frame">
-                <div className="hero-arch-img-box">
-                  <img
-                    src={imageUrl(slide.image)}
-                    alt={slide.eyebrow || slide.title}
-                    onError={(e) => safeImgError(e, slide.fallback)}
-                  />
-                </div>
               </div>
             </div>
           </div>
