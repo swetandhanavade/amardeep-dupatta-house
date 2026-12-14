@@ -9,8 +9,7 @@ import {
   Heart,
   Menu,
   X,
-  ChevronDown,
-  Sparkles,
+  ChevronDown
 } from "lucide-react";
 
 import api, { imageUrl } from "../api";
@@ -240,7 +239,7 @@ export default function Header() {
   const announcementText =
     announcementSec?.settings?.text ||
     navigation.announcementBar?.text ||
-    "✦ Free Shipping Across India on Orders Above ₹999 | Cash on Delivery Available ✦";
+    "Free Shipping Across India on Orders Above ₹999 | Cash on Delivery Available";
 
   const announcementLink =
     announcementSec?.settings?.link ||
@@ -597,7 +596,6 @@ export default function Header() {
                   onMouseEnter={() => setActiveMenu(null)}
                   onClick={closeAll}
                 >
-                  {navItem.label === "New Arrivals" && <Sparkles size={13} />}
                   {navItem.label}
                 </NavLink>
               );

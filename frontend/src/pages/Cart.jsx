@@ -8,8 +8,7 @@ import {
   Tag,
   X,
   ShoppingBag,
-  Truck,
-  Sparkles
+  Truck
 } from "lucide-react";
 
 import api, { imageUrl } from "../api";
@@ -153,7 +152,7 @@ export default function Cart() {
       {/* Free Shipping Progress */}
       <div className="cart-shipping-banner">
         <div className="shipping-progress-text">
-          {freeShippingUnlocked ? <Sparkles size={17} /> : <Truck size={17} />}
+          <Truck size={17} />
           {freeShippingUnlocked ? (
             <span>Congratulations! Your order qualifies for FREE Pan-India Shipping.</span>
           ) : (

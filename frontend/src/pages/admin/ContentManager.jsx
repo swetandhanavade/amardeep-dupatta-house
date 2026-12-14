@@ -1012,7 +1012,7 @@ export default function ContentManager() {
                           }
                         >
                           <option value="Award">Award</option>
-                          <option value="Sparkles">Sparkles</option>
+  
                           <option value="MapPin">MapPin</option>
                         </select>
                       </label>

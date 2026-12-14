@@ -377,7 +377,7 @@ export default function ProductDetails() {
                   </span>
                 </>
               ) : (
-                <span>✦ Authentic Amardeep Handloom Craft</span>
+                <span>Authentic Amardeep Handloom Craft</span>
               )}
             </div>
 

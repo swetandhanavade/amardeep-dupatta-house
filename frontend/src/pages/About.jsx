@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Award, MapPin, Sparkles } from "lucide-react";
+import { Award, MapPin, ShieldCheck } from "lucide-react";
 import api, { imageUrl } from "../api";
 import "./About.css";
 
@@ -18,7 +18,7 @@ const DEFAULT_ABOUT = {
         "Every weave is inspected for fine threadwork, rich colour fastness, and graceful 2.5-meter drape proportions."
     },
     {
-      icon: "Sparkles",
+      icon: "ShieldCheck",
       title: "Curated Bridal & Festive Edits",
       description:
         "From royal sindoori bridal borders to featherlight organza florals, find pieces tailored for every ceremony."
@@ -34,7 +34,7 @@ const DEFAULT_ABOUT = {
 
 const ICON_MAP = {
   Award,
-  Sparkles,
+  ShieldCheck,
   MapPin
 };
 

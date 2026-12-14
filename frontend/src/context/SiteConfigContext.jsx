@@ -232,7 +232,7 @@ export const FALLBACK_HOMEPAGE_SECTIONS = [
     backgroundColor: "#581118",
     textColor: "#FAF8F5",
     settings: {
-      text: "✦ Free Shipping Across India on Orders Above ₹999 | Cash on Delivery Available ✦",
+      text: "Free Shipping Across India on Orders Above ₹999 | Cash on Delivery Available",
       link: "/products",
     },
   },

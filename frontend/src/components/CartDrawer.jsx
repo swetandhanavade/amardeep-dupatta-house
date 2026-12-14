@@ -7,8 +7,7 @@ import {
   Trash2,
   Minus,
   Plus,
-  Truck,
-  Sparkles
+  Truck
 } from "lucide-react";
 
 import { imageUrl } from "../api";
@@ -84,7 +83,7 @@ export default function CartDrawer() {
         {/* Free Shipping Progress Bar */}
         <div className="shipping-progress-banner">
           <div className="shipping-progress-text">
-            {unlocked ? <Sparkles size={16} /> : <Truck size={16} />}
+            <Truck size={16} />
             {unlocked ? (
               <span>You've unlocked FREE Pan-India Shipping!</span>
             ) : (
