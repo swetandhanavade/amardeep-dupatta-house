@@ -7,11 +7,7 @@ export default function AdminChatbotPanel() {
   const [targetUrl, setTargetUrl] = useState("https://amardeep-dupatta-house.vercel.app");
   const [enabled, setEnabled] = useState(true);
   const [provider, setProvider] = useState("gemini");
-<<<<<<< HEAD
   const [model, setModel] = useState("gemini-3.5-flash-lite");
-=======
-  const [model, setModel] = useState("gemini-flash-latest");
->>>>>>> 81a1e613afcff492c953f0b0a84bc699dd4b9629
   const [welcomeMessage, setWelcomeMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [scanning, setScanning] = useState(false);
@@ -30,11 +26,7 @@ export default function AdminChatbotPanel() {
       if (data.settings) {
         setEnabled(data.settings.enabled !== false);
         setProvider(data.settings.provider || "gemini");
-<<<<<<< HEAD
         setModel(data.aiStatus?.model || data.settings.model || "gemini-3.5-flash-lite");
-=======
-        setModel(data.settings.model || "gemini-flash-latest");
->>>>>>> 81a1e613afcff492c953f0b0a84bc699dd4b9629
         setWelcomeMessage(data.settings.welcomeMessage || "");
       }
     } catch (err) {
@@ -240,11 +232,7 @@ export default function AdminChatbotPanel() {
               type="text"
               value={model}
               onChange={(e) => setModel(e.target.value)}
-<<<<<<< HEAD
               placeholder="gemini-3.5-flash-lite"
-=======
-              placeholder="gemini-flash-latest"
->>>>>>> 81a1e613afcff492c953f0b0a84bc699dd4b9629
             />
           </label>
 
