@@ -1,4 +1,4 @@
-const DEFAULT_GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.0-flash";
+const DEFAULT_GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-flash-latest";
 const DEFAULT_GEMINI_EMBEDDING =
   process.env.GEMINI_EMBEDDING_MODEL || "text-embedding-004";
 const DEFAULT_OPENAI_MODEL = process.env.OPENAI_MODEL || "gpt-4o-mini";
@@ -147,7 +147,7 @@ export async function generateChatAnswer({
         temperature: settings.temperature ?? 0.2,
         max_tokens: 500
       }),
-      signal: AbortSignal.timeout(20000)
+      signal: AbortSignal.timeout(45000)
     });
 
     if (!res.ok) {
@@ -170,23 +170,33 @@ export async function generateChatAnswer({
     { role: "user", parts: [{ text: question }] }
   ];
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    status.model
-  )}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY.trim())}`;
+  const callGemini = async (modelName) => {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      modelName
+    )}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY.trim())}`;
 
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: systemInstruction }] },
-      contents,
-      generationConfig: {
-        temperature: settings.temperature ?? 0.2,
-        maxOutputTokens: 500
-      }
-    }),
-    signal: AbortSignal.timeout(20000)
-  });
+    return fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        contents,
+        generationConfig: {
+          temperature: settings.temperature ?? 0.2,
+          maxOutputTokens: 500
+        }
+      }),
+      signal: AbortSignal.timeout(45000)
+    });
+  };
+
+  let usedModel = status.model;
+  let res = await callGemini(usedModel);
+
+  if ((res.status === 503 || res.status === 429) && usedModel !== "gemini-flash-lite-latest") {
+    usedModel = "gemini-flash-lite-latest";
+    res = await callGemini(usedModel);
+  }
 
   if (!res.ok) {
     const errText = await res.text().catch(() => "");
@@ -196,5 +206,5 @@ export async function generateChatAnswer({
   const data = await res.json();
   const answer = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
   if (!answer) throw new Error("Empty response from Gemini API.");
-  return { answer, aiConfigured: true, model: status.model };
+  return { answer, aiConfigured: true, model: usedModel };
 }

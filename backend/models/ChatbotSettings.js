@@ -8,7 +8,7 @@ const chatbotSettingsSchema = new mongoose.Schema(
       enum: ["gemini", "openai"],
       default: "gemini"
     },
-    model: { type: String, default: "gemini-2.0-flash" },
+    model: { type: String, default: "gemini-flash-latest" },
     embeddingModel: { type: String, default: "text-embedding-004" },
     welcomeMessage: {
       type: String,
